@@ -568,6 +568,7 @@ target_sources(
                 mwmechanics/pickpocket.hpp
                 mwmechanics/recharge.hpp
                 mwmechanics/repair.hpp
+                mwmechanics/runfatigue.hpp
                 mwmechanics/security.hpp
                 mwmechanics/setbaseaisetting.hpp
                 mwmechanics/spellcasting.hpp
