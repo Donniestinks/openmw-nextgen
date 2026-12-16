@@ -611,7 +611,7 @@ namespace MWInput
     {
         // On a controller, one stick axis moves both ways, so the four movement actions have no binding of their
         // own. Name the stick that moves the player instead.
-        std::int32_t axisAction;
+        std::int32_t axisAction = 0;
         if (action == A_MoveForward || action == A_MoveBackward)
             axisAction = A_MoveForwardBackward;
         else if (action == A_MoveLeft || action == A_MoveRight)

@@ -147,7 +147,7 @@ namespace MWGui
         const std::int32_t x = sMargin;
         std::int32_t ty = sMargin;
         const std::int32_t imageH = leftW / 2;
-        MyGUI::ImageBox* image = mPanel->createWidget<MyGUI::ImageBox>(
+        auto* image = mPanel->createWidget<MyGUI::ImageBox>(
             "ImageBox", MyGUI::IntCoord(x, ty, leftW, imageH), MyGUI::Align::Default);
         setClassImage(image, mClassImageId);
         image->setNeedMouseFocus(false);
@@ -188,7 +188,7 @@ namespace MWGui
             const bool focused = i == mControllerFocus;
             const bool chosen
                 = std::find(mSpentAttributes.begin(), mSpentAttributes.end(), attribute.mId) != mSpentAttributes.end();
-            const std::int32_t base = static_cast<std::int32_t>(pcStats.getAttribute(attribute.mId).getBase());
+            const auto base = static_cast<std::int32_t>(pcStats.getAttribute(attribute.mId).getBase());
             const bool maxed = base >= 100;
             const std::int32_t bonus = std::min(pcStats.getLevelupAttributeMultiplier(attribute.mId), 100 - base);
             if (focused)

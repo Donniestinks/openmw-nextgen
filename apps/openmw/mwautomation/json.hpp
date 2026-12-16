@@ -18,51 +18,64 @@ namespace MWAutomation
         using Object = std::vector<std::pair<std::string, Json>>;
 
         Json() = default;
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(std::nullptr_t) {}
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(bool value)
             : mValue(value)
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(std::int32_t value)
             : mValue(static_cast<double>(value))
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(std::uint32_t value)
             : mValue(static_cast<double>(value))
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(std::int64_t value)
             : mValue(static_cast<double>(value))
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(std::uint64_t value)
             : mValue(static_cast<double>(value))
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(float value)
             : mValue(static_cast<double>(value))
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(double value)
             : mValue(value)
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(const char* value)
             : mValue(std::string(value))
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(std::string_view value)
             : mValue(std::string(value))
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(std::string value)
             : mValue(std::move(value))
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(Array value)
             : mValue(std::move(value))
         {
         }
+        // NOLINTNEXTLINE(google-explicit-constructor): a value turns into JSON where it is written
         Json(Object value)
             : mValue(std::move(value))
         {

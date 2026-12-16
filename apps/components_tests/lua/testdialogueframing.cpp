@@ -10,7 +10,6 @@
 #include <osg/Vec3f>
 
 #include <components/lua/luastate.hpp>
-#include <components/lua/scriptscontainer.hpp>
 #include <components/lua/utilpackage.hpp>
 #include <components/testing/util.hpp>
 
@@ -81,8 +80,8 @@ namespace
             // The speaker's face is three quarters of the way up from the middle of its bounding box.
             mSpeaker = sol::table(lua, sol::create);
             mSpeaker["enabled"] = true;
-            mSpeaker["isValid"] = [this](sol::table) { return mSpeakerValid; };
-            mSpeaker["getBoundingBox"] = [this](sol::table) {
+            mSpeaker["isValid"] = [this](const sol::table&) { return mSpeakerValid; };
+            mSpeaker["getBoundingBox"] = [this](const sol::table&) {
                 return sol::state_view(mLua.unsafeState())
                     .create_table_with("center", mFace - osg::Vec3f(0, 0, 30), "halfSize", osg::Vec3f(20, 20, 40));
             };

@@ -8,7 +8,6 @@
 #include <MyGUI_ILayer.h>
 #include <MyGUI_LayerManager.h>
 
-#include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwworld/class.hpp>
@@ -92,7 +91,7 @@ namespace MWGui
             MyGUI::Gui::getInstance().destroyWidget(mRoot->getChildAt(0));
 
         const MyGUI::IntSize size = mRoot->getSize();
-        const std::int32_t x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
+        const auto x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
         const std::int32_t w = size.width - sPanelMargin - x;
         addRect(mRoot, x, sPanelTop, w, sPanelBottom - sPanelTop, sPanelBackColour);
         addRect(mRoot, x, sPanelTop, w, 1, sAccentColour, 0.6f);
@@ -108,7 +107,7 @@ namespace MWGui
         const std::int32_t contentTop = sPanelTop + 82;
         addRect(mRoot, x + 20, contentTop - 6, w - 40, 1, sAccentColour, 0.2f);
 
-        const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
+        const auto listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
         drawList(x + 8, contentTop, listW - 8, sPanelBottom - 8 - contentTop);
         addRect(mRoot, x + listW + 4, contentTop, 1, sPanelBottom - 16 - contentTop, sAccentColour, 0.15f);
         drawDetails(x + listW + 8, contentTop - 10, w - listW - 8, sPanelBottom - contentTop + 10);
@@ -116,7 +115,7 @@ namespace MWGui
 
     void ServicePanel::drawList(std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h)
     {
-        const std::int32_t count = static_cast<std::int32_t>(mEntries.size());
+        const auto count = static_cast<std::int32_t>(mEntries.size());
         const std::vector<ControllerList::Row> rows(mEntries.size(), ControllerList::Row{ sEntryHeight, true });
         const auto drawRow = [&](std::size_t i, std::int32_t rowY, bool focused) {
             const Entry& entry = mEntries[i];

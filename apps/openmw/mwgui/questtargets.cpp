@@ -412,7 +412,7 @@ namespace MWGui::QuestTargets
                 });
             if (choice == answer.mSelects.end())
                 continue;
-            const std::int32_t number = static_cast<std::int32_t>(valueOf(*choice));
+            const auto number = static_cast<std::int32_t>(valueOf(*choice));
             std::vector<const ESM::DialInfo*> offering;
             for (const ESM::DialInfo& line : result)
             {
@@ -515,10 +515,9 @@ namespace MWGui::QuestTargets
                 const std::string& word = words[i];
                 const std::string_view on = caller(word);
                 const std::string* argument = i + 1 < words.size() ? &words[i + 1] : nullptr;
-                if (targets.mEvent == ScriptEvent::Other && isCommand(word, "ondeath") && !testsForNone(words, i + 1))
-                    targets.mEvent = ScriptEvent::Death;
-                else if (targets.mEvent == ScriptEvent::Other && isCommand(word, "gethealth")
-                    && testsForAtMost(words, i + 1))
+                if (targets.mEvent == ScriptEvent::Other
+                    && ((isCommand(word, "ondeath") && !testsForNone(words, i + 1))
+                        || (isCommand(word, "gethealth") && testsForAtMost(words, i + 1))))
                     targets.mEvent = ScriptEvent::Death;
                 else if (targets.mEvent == ScriptEvent::Other && isCommand(word, "onpcadd")
                     && !testsForNone(words, i + 1))
@@ -527,12 +526,10 @@ namespace MWGui::QuestTargets
                 {
                     // The player's distance to something, or something's distance to the player.
                     std::string_view near;
-                    if (on == "player")
+                    if (on == "player" || (on.empty() && *argument != "player"))
                         near = *argument;
                     else if (*argument == "player")
                         near = on;
-                    else if (on.empty())
-                        near = *argument;
                     if (!near.empty() && near != "player")
                         addUnique(targets.mNear, ESM::RefId::stringRefId(near));
                 }
@@ -603,11 +600,13 @@ namespace MWGui::QuestTargets
             source.mSpeaker = info.mActor;
             source.mFaction = info.mFaction;
             source.mCell = info.mCell;
-            source.mRank = info.mData.mRank;
+            // NOLINTNEXTLINE(bugprone-signed-char-misuse): a rank of -1 stands for none
+            source.mRank = static_cast<std::int32_t>(info.mData.mRank);
             // A line that names a rank but no faction for the player means the speaker's faction.
             source.mPlayerFaction
                 = info.mPcFaction.empty() && info.mData.mPCrank != -1 ? info.mFaction : info.mPcFaction;
-            source.mPlayerRank = info.mData.mPCrank;
+            // NOLINTNEXTLINE(bugprone-signed-char-misuse): a rank of -1 stands for none
+            source.mPlayerRank = static_cast<std::int32_t>(info.mData.mPCrank);
             source.mTaken = taken;
             mSources[quest].push_back(std::move(source));
             if (!info.mActor.empty())
@@ -850,6 +849,7 @@ namespace MWGui::QuestTargets
             if (!source.mDialogue)
             {
                 std::vector<std::string> carriers;
+                carriers.reserve(source.mCarriers.size());
                 for (const Carrier& carrier : source.mCarriers)
                     carriers.push_back(lower(carrier.mId));
                 std::sort(carriers.begin(), carriers.end());

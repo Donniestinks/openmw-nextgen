@@ -20,7 +20,7 @@ namespace MWGui
         constexpr std::int32_t sTabWidth = 120;
         constexpr std::int32_t sTouchButtonWidth = 90;
         constexpr std::int32_t sFontHeight = 22;
-        const MyGUI::Colour sSelectedColour = MyGUI::Colour::White;
+        const MyGUI::Colour sSelectedColour{ 1.f, 1.f, 1.f };
         const MyGUI::Colour sOtherColour = MyGUI::Colour::parse("#8c7a55");
     }
 
@@ -31,7 +31,7 @@ namespace MWGui
 
         for (const std::string_view id : kTabIds)
         {
-            MyGUI::TextBox* tab;
+            MyGUI::TextBox* tab = nullptr;
             getWidget(tab, id);
             tab->setFontHeight(sFontHeight);
             tab->setTextAlign(MyGUI::Align::Center);

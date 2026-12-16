@@ -57,6 +57,8 @@ namespace MWGui
 
         explicit ServicePanel(Service service);
         ~ServicePanel();
+        ServicePanel(const ServicePanel&) = delete;
+        ServicePanel& operator=(const ServicePanel&) = delete;
 
         void show();
         void hide();

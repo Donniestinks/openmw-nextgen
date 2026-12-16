@@ -10,12 +10,12 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ILayer.h>
 #include <MyGUI_ImageBox.h>
-#include <MyGUI_InputManager.h>
 #include <MyGUI_LanguageManager.h>
 #include <MyGUI_LayerManager.h>
 #include <MyGUI_TextIterator.h>
@@ -186,8 +186,8 @@ namespace MWGui
             for (std::size_t i = 0; i < root->getChildCount(); ++i)
                 if (root->getChildAt(i)->getName() == blockerName)
                     return;
-            MyGUI::Widget* blocker = root->createWidget<MyGUI::Widget>("",
-                MyGUI::IntCoord(MyGUI::IntPoint(), root->getSize()), MyGUI::Align::Default, std::string(blockerName));
+            auto* blocker = root->createWidget<MyGUI::Widget>(
+                "", MyGUI::IntCoord(MyGUI::IntPoint(), root->getSize()), MyGUI::Align::Default, blockerName);
             blocker->setUserData(PointerTarget{});
         }
 
@@ -297,7 +297,7 @@ namespace MWGui
             MyGUI::ILayer* found = MyGUI::LayerManager::getInstance().getByName(layer, false);
             if (found == nullptr)
                 return nullptr;
-            MyGUI::Widget* root = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>(
+            auto* root = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>(
                 "", MyGUI::IntCoord(MyGUI::IntPoint(), found->getSize()), MyGUI::Align::Default, layer);
             root->setNeedMouseFocus(false);
             root->setVisible(false);
@@ -392,7 +392,7 @@ namespace MWGui
             text->setTextAlign(align);
             text->setTextShadow(true);
             text->setTextShadowColour(MyGUI::Colour::Black);
-            text->setCaptionWithReplacing(std::string(caption));
+            text->setCaptionWithReplacing(caption);
             text->setNeedMouseFocus(false);
             return text;
         }
@@ -416,7 +416,7 @@ namespace MWGui
         {
             MyGUI::TextBox* box = addText(parent, x, y, w, h, {}, fontHeight, colour);
             const auto measure = [&](std::string_view candidate) {
-                box->setCaption(MyGUI::UString(escaped(std::string(candidate))));
+                box->setCaption(MyGUI::UString(escaped(candidate)));
                 return box->getTextSize().width;
             };
             box->setCaption(MyGUI::UString(escaped(TextFit::shortenKeepingEnd(text, kept, w, measure))));
@@ -478,10 +478,13 @@ namespace MWGui
                     .value());
         }
 
-        std::vector<std::string> effectLines(
-            MyGUI::Widget* parent, std::int32_t w, const Widgets::SpellEffectParams& params)
+        namespace
         {
-            return wrapText(parent, localised(Widgets::describeSpellEffect(params)), w - 36, sFontNormal, 3);
+            std::vector<std::string> effectLines(
+                MyGUI::Widget* parent, std::int32_t w, const Widgets::SpellEffectParams& params)
+            {
+                return wrapText(parent, localised(Widgets::describeSpellEffect(params)), w - 36, sFontNormal, 3);
+            }
         }
 
         std::int32_t effectListHeight(MyGUI::Widget* parent, std::int32_t w, const ESM::EffectList& effects)
@@ -524,7 +527,10 @@ namespace MWGui
             while (words >> word)
             {
                 std::string& line = lines.back();
-                const std::string longer = line.empty() ? word : line + " " + word;
+                std::string longer = line;
+                if (!longer.empty())
+                    longer += ' ';
+                longer += word;
                 probe->setCaption(MyGUI::UString(longer));
                 if (!line.empty() && probe->getTextSize().width > width && lines.size() < maxLines)
                     lines.emplace_back(word);
@@ -540,28 +546,31 @@ namespace MWGui
         constexpr std::int32_t sHintGap = 24;
         constexpr std::int32_t sHintRowHeight = 40;
 
-        // Each hint's index and width, in the rows they break into to fit the width. The labels are measured in a
-        // hidden text box.
-        std::vector<std::vector<std::pair<std::size_t, std::int32_t>>> layoutHints(
-            MyGUI::Widget* parent, std::int32_t width, const std::vector<Hint>& hints)
+        namespace
         {
-            MyGUI::TextBox* probe = addText(parent, 0, 0, width, 34, {}, sFontNormal, sBrightColour);
-            probe->setVisible(false);
-            std::vector<std::int32_t> widths;
-            for (const Hint& hint : hints)
+            // Each hint's index and width, in the rows they break into to fit the width. The labels are measured in a
+            // hidden text box.
+            std::vector<std::vector<std::pair<std::size_t, std::int32_t>>> layoutHints(
+                MyGUI::Widget* parent, std::int32_t width, const std::vector<Hint>& hints)
             {
-                probe->setCaptionWithReplacing(hint.second);
-                widths.push_back(sHintLabelX + probe->getTextSize().width);
+                MyGUI::TextBox* probe = addText(parent, 0, 0, width, 34, {}, sFontNormal, sBrightColour);
+                probe->setVisible(false);
+                std::vector<std::int32_t> widths;
+                for (const Hint& hint : hints)
+                {
+                    probe->setCaptionWithReplacing(hint.second);
+                    widths.push_back(sHintLabelX + probe->getTextSize().width);
+                }
+                MyGUI::Gui::getInstance().destroyWidget(probe);
+                std::vector<std::vector<std::pair<std::size_t, std::int32_t>>> rows;
+                for (const std::vector<std::size_t>& row : packRows(widths, sHintGap, width))
+                {
+                    rows.emplace_back();
+                    for (std::size_t i : row)
+                        rows.back().emplace_back(i, widths[i]);
+                }
+                return rows;
             }
-            MyGUI::Gui::getInstance().destroyWidget(probe);
-            std::vector<std::vector<std::pair<std::size_t, std::int32_t>>> rows;
-            for (const std::vector<std::size_t>& row : packRows(widths, sHintGap, width))
-            {
-                rows.emplace_back();
-                for (std::size_t i : row)
-                    rows.back().emplace_back(i, widths[i]);
-            }
-            return rows;
         }
 
         std::int32_t hintsHeight(MyGUI::Widget* parent, std::int32_t width, const std::vector<Hint>& hints)
@@ -573,7 +582,7 @@ namespace MWGui
 
         std::int32_t drawHints(MyGUI::Widget* parent, std::int32_t x, std::int32_t width, std::int32_t bottom,
             const std::vector<Hint>& hints, SDL_GamepadButton holdButton,
-            std::function<void(float x, float y, bool lifted)> onHold)
+            const std::function<void(float x, float y, bool lifted)>& onHold)
         {
             if (hints.empty())
                 return bottom;
@@ -616,7 +625,7 @@ namespace MWGui
             addGlyph(parent, x, 59, 22, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
             addPointerTarget(parent, x, 54, 30, 32, nullptr, [] { pressButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER); });
             x += 34;
-            for (std::int32_t tab = 0; tab < static_cast<std::int32_t>(captions.size()); ++tab)
+            for (std::int32_t tab = 0; std::cmp_less(tab, captions.size()); ++tab)
             {
                 const bool isSelected = tab == selected;
                 MyGUI::TextBox* label = addText(parent, x, 50, 200, 40, captions[static_cast<std::size_t>(tab)],
@@ -650,7 +659,7 @@ namespace MWGui
                 probe->setCaptionWithReplacing(text);
                 return probe->getTextSize().width;
             });
-            const std::int32_t count = static_cast<std::int32_t>(lines.size());
+            const auto count = static_cast<std::int32_t>(lines.size());
             const std::int32_t bandTop = count <= 2 ? 50 : 46;
             const std::int32_t lineHeight = (count <= 2 ? 40 : 46) / count;
             for (std::int32_t i = 0; i < count; ++i)
@@ -672,8 +681,7 @@ namespace MWGui
         {
             passPointerThrough(parent);
             blockPointerUnder(parent);
-            MyGUI::Widget* area
-                = parent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, y, w, h), MyGUI::Align::Default);
+            auto* area = parent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, y, w, h), MyGUI::Align::Default);
             area->setNeedMouseFocus(true);
             area->setUserData(PointerTarget{ std::move(onPoint), std::move(onClick), std::move(onWheel) });
         }
@@ -685,8 +693,7 @@ namespace MWGui
         {
             passPointerThrough(parent);
             blockPointerUnder(parent);
-            MyGUI::Widget* area
-                = parent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, y, w, h), MyGUI::Align::Default);
+            auto* area = parent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, y, w, h), MyGUI::Align::Default);
             area->setNeedMouseFocus(true);
             area->setUserData(PointerTarget{ std::move(onPoint), std::move(onClick), std::move(onWheel), !selected,
                 nullptr, std::move(onSlideStart), std::move(onSlide), std::move(onHold) });
@@ -697,8 +704,7 @@ namespace MWGui
         {
             passPointerThrough(parent);
             blockPointerUnder(parent);
-            MyGUI::Widget* area
-                = parent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, y, w, h), MyGUI::Align::Default);
+            auto* area = parent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, y, w, h), MyGUI::Align::Default);
             area->setNeedMouseFocus(true);
             area->setUserData(PointerTarget{ std::move(onPoint), nullptr, nullptr, false, std::move(onSet) });
         }
@@ -796,12 +802,11 @@ namespace MWGui
         {
             passPointerThrough(parent);
             blockPointerUnder(parent);
-            MyGUI::Widget* area
-                = parent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, y, w, h), MyGUI::Align::Default);
+            auto* area = parent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, y, w, h), MyGUI::Align::Default);
             area->setNeedMouseFocus(true);
             PointerTarget target{ nullptr, nullptr, std::move(onWheel) };
             target.mOnClickAt = std::move(onClickAt);
-            area->setUserData(std::move(target));
+            area->setUserData(target);
             return area;
         }
 
@@ -809,7 +814,7 @@ namespace MWGui
         {
             // The overlay doesn't take the mouse, so the pointer still finds the widget under it. Only the wheel looks
             // for the overlay, by where it is.
-            MyGUI::Widget* overlay = widget->createWidget<MyGUI::Widget>(
+            auto* overlay = widget->createWidget<MyGUI::Widget>(
                 "", MyGUI::IntCoord(MyGUI::IntPoint(), widget->getSize()), MyGUI::Align::Stretch);
             overlay->setNeedMouseFocus(false);
             overlay->setUserData(PointerTarget{ nullptr, nullptr, std::move(onWheel) });
@@ -939,8 +944,9 @@ namespace MWGui
 
     bool ControllerList::draw(MyGUI::Widget* parent, std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h,
         const std::vector<Row>& rows, const std::function<void(std::size_t row, std::int32_t y, bool focused)>& drawRow,
-        std::function<void()> onChange, std::function<void()> onActivate,
-        std::function<void(float mm, bool started)> onSlide, std::function<void(float x, float y, bool lifted)> onHold)
+        const std::function<void()>& onChange, const std::function<void()>& onActivate,
+        const std::function<void(float mm, bool started)>& onSlide,
+        const std::function<void(float x, float y, bool lifted)>& onHold)
     {
         const std::int32_t itemCount = ListScroll::itemCount(rows);
         if (itemCount == 0)
@@ -986,7 +992,7 @@ namespace MWGui
 
         std::int32_t item = ListScroll::itemsBefore(rows, mScroll);
         std::int32_t rowY = y;
-        for (std::size_t i = static_cast<std::size_t>(mScroll); i < rows.size(); ++i)
+        for (auto i = static_cast<std::size_t>(mScroll); i < rows.size(); ++i)
         {
             const Row& row = rows[i];
             if (rowY + row.mHeight > y + h)

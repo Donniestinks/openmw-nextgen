@@ -22,7 +22,7 @@ namespace MWGui
     /// an empty container.
     inline std::int32_t steppedLootTab(std::int32_t tab, std::int32_t delta, const std::vector<bool>& hasItems)
     {
-        const std::int32_t count = static_cast<std::int32_t>(hasItems.size());
+        const auto count = static_cast<std::int32_t>(hasItems.size());
         std::int32_t next = tab;
         for (std::int32_t i = 0; i < count; ++i)
         {

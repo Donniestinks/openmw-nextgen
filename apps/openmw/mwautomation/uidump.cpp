@@ -51,7 +51,7 @@ namespace MWAutomation
                 coord = context.mScalingLayer->layerToScreenCoords(coord);
             node.set("rect", Json::array({ coord.left, coord.top, coord.width, coord.height }));
 
-            if (MyGUI::TextBox* text = widget->castType<MyGUI::TextBox>(false))
+            if (auto* text = widget->castType<MyGUI::TextBox>(false))
             {
                 const std::string caption = text->getCaption().asUTF8();
                 if (!caption.empty())
@@ -127,10 +127,8 @@ namespace MWAutomation
             MyGUI::Widget* widget = enumerator.current();
             if (!options.mRoot.empty())
                 findByName(widget, options.mRoot, roots);
-            else if (options.mHidden)
-                roots.push_back(widget);
             // A widget on no layer isn't drawn, such as a Lua settings page the options window hasn't shown yet.
-            else if (widget->getVisible() && widget->getLayer() != nullptr)
+            else if (options.mHidden || (widget->getVisible() && widget->getLayer() != nullptr))
                 roots.push_back(widget);
         }
 

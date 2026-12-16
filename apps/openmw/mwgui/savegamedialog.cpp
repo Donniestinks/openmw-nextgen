@@ -304,11 +304,11 @@ namespace MWGui
         const std::int32_t listX = x + 16;
         const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.5f) - 16;
         const std::int32_t listBottom = y + h - 56;
-        const std::int32_t count = static_cast<std::int32_t>(panelEntryCount());
+        const auto count = static_cast<std::int32_t>(panelEntryCount());
         const std::vector<ControllerList::Row> rows(
             static_cast<std::size_t>(count), ControllerList::Row{ entryH, true });
         const auto drawRow = [&](std::size_t row, std::int32_t ry, bool focused) {
-            const std::int32_t i = static_cast<std::int32_t>(row);
+            const auto i = static_cast<std::int32_t>(row);
             if (focused)
             {
                 addRect(mPanel, listX, ry, listW, entryH - 2, sAccentColour, 0.16f);
@@ -325,7 +325,7 @@ namespace MWGui
             }
             else
             {
-                const std::size_t slot = static_cast<std::size_t>(i - (mSaving ? 1 : 0));
+                const auto slot = static_cast<std::size_t>(i - (mSaving ? 1 : 0));
                 name = escaped(mSaveList->getItemNameAt(slot).asUTF8());
                 std::size_t index = 0;
                 for (auto it = mCurrentCharacter->begin(); it != mCurrentCharacter->end(); ++it, ++index)
@@ -372,7 +372,7 @@ namespace MWGui
             addRect(mPanel, dx, contentTop, dw, shotH, MyGUI::Colour::Black);
             if (mScreenshotTexture != nullptr)
             {
-                MyGUI::ImageBox* shot = mPanel->createWidget<MyGUI::ImageBox>(
+                auto* shot = mPanel->createWidget<MyGUI::ImageBox>(
                     "ImageBox", MyGUI::IntCoord(dx, contentTop, dw, shotH), MyGUI::Align::Default);
                 shot->setRenderItemTexture(mScreenshotTexture.get());
                 // The widget is Y-down, the screenshot is Y-up, so this UV is inverted
@@ -574,8 +574,7 @@ namespace MWGui
 
         std::size_t selectedIndex = MyGUI::ITEM_NONE;
 
-        for (MWBase::StateManager::CharacterIterator it = mgr->characterBegin(mFolder);
-            it != mgr->characterEnd(mFolder); ++it)
+        for (auto it = mgr->characterBegin(mFolder); it != mgr->characterEnd(mFolder); ++it)
         {
             if (it->begin() != it->end())
             {

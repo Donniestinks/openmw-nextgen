@@ -26,6 +26,8 @@ namespace MWGui
     public:
         explicit CompanionPanel(CompanionWindow& window);
         ~CompanionPanel();
+        CompanionPanel(const CompanionPanel&) = delete;
+        CompanionPanel& operator=(const CompanionPanel&) = delete;
 
         void show();
         void hide();

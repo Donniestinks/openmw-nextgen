@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 #include <MyGUI_EditBox.h>
 #include <MyGUI_Gui.h>
@@ -254,7 +255,7 @@ namespace MWGui
             }
             previous = line.mKind;
 
-            const bool focused = static_cast<std::int32_t>(i) == mLineFocus;
+            const bool focused = std::cmp_equal(i, mLineFocus);
             if (focused)
             {
                 addRect(mRoot, x + 4, ry, w - 8, sLineHeight - 2, sAccentColour, mChoicesFocused ? 0.08f : 0.16f);
@@ -262,7 +263,7 @@ namespace MWGui
             }
             const MyGUI::Colour colour = focused && !mChoicesFocused ? sActiveColour : sBrightColour;
             // Pointing at a line moves the highlight onto it, and clicking a line chooses it, as A does.
-            const std::int32_t lineIndex = static_cast<std::int32_t>(i);
+            const auto lineIndex = static_cast<std::int32_t>(i);
             addPointerTarget(
                 mRoot, x + 4, ry, w - 8, sLineHeight - 2,
                 [this, lineIndex] {
@@ -387,6 +388,7 @@ namespace MWGui
         const std::int32_t listTop = y + 44;
         const std::int32_t listBottom = descriptionTop;
         std::vector<ControllerList::Row> rows;
+        rows.reserve(mChoices.size());
         for (const Choice& choice : mChoices)
             rows.push_back({ choice.mHeader.empty() ? sChoiceHeight : sHeaderHeight, choice.mHeader.empty() });
 
@@ -536,7 +538,7 @@ namespace MWGui
 
     void CreateClassPanel::focusLine(std::int32_t line)
     {
-        if (line < 0 || line >= static_cast<std::int32_t>(mLines.size()))
+        if (line < 0 || std::cmp_greater_equal(line, mLines.size()))
             return;
         mChoicesFocused = false;
         if (line == mLineFocus)

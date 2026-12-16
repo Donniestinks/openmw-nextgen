@@ -6,9 +6,7 @@
 #include <string>
 
 #include <SDL3/SDL_error.h>
-#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_hints.h>
-#include <SDL3/SDL_version.h>
 
 #include <components/debug/debuglog.hpp>
 
@@ -104,7 +102,7 @@ namespace MWAutomation
     void VirtualGamepad::setAxis(SDL_GamepadAxis axis, float value)
     {
         connect();
-        Sint16 raw;
+        Sint16 raw = 0;
         if (axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
         {
             // A gamepad trigger reads 0 to 32767, made from the full raw axis range.

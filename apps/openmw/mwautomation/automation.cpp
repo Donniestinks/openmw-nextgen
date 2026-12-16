@@ -302,7 +302,7 @@ namespace MWAutomation
 #ifdef _WIN32
                 const std::int32_t pid = _getpid();
 #else
-                const std::int32_t pid = static_cast<std::int32_t>(getpid());
+                const auto pid = static_cast<std::int32_t>(getpid());
 #endif
                 return Json::object({ { "frame", mFrame }, { "pid", pid } });
             };
@@ -389,15 +389,15 @@ namespace MWAutomation
             const SDL_Keymod modifiers = parseModifiers(request);
             const std::string action = request.getString("action", "tap");
             if (action == "down")
-                return sequence({ { 0, [=, this] { mInput->key(scancode, true, modifiers); } } });
+                return sequence({ { 0, [scancode, modifiers, this] { mInput->key(scancode, true, modifiers); } } });
             if (action == "up")
-                return sequence({ { 0, [=, this] { mInput->key(scancode, false, modifiers); } } });
+                return sequence({ { 0, [scancode, modifiers, this] { mInput->key(scancode, false, modifiers); } } });
             if (action != "tap")
                 throw std::runtime_error("\"action\" must be tap, down or up");
             const std::int32_t hold = std::max(1, static_cast<std::int32_t>(request.getNumber("hold", 2)));
             return sequence({
-                { 0, [=, this] { mInput->key(scancode, true, modifiers); } },
-                { hold, [=, this] { mInput->key(scancode, false, modifiers); } },
+                { 0, [scancode, modifiers, this] { mInput->key(scancode, true, modifiers); } },
+                { hold, [scancode, modifiers, this] { mInput->key(scancode, false, modifiers); } },
             });
         };
 
@@ -409,18 +409,18 @@ namespace MWAutomation
             const std::string action = request.getString("action", "click");
             if (action == "wheel")
             {
-                const float x = static_cast<float>(request.getNumber("x", 0));
-                const float y = static_cast<float>(request.getNumber("y", 0));
-                return sequence({ { 0, [=, this] { mInput->mouseWheel(x, y); } } });
+                const auto x = static_cast<float>(request.getNumber("x", 0));
+                const auto y = static_cast<float>(request.getNumber("y", 0));
+                return sequence({ { 0, [x, y, this] { mInput->mouseWheel(x, y); } } });
             }
 
             std::vector<std::pair<std::int32_t, std::function<void()>>> steps;
             const bool hasPosition = request.find("x") != nullptr || request.find("y") != nullptr;
             if (hasPosition)
             {
-                const std::int32_t x = static_cast<std::int32_t>(request.getNumber("x"));
-                const std::int32_t y = static_cast<std::int32_t>(request.getNumber("y"));
-                steps.emplace_back(0, [=, this] { mInput->mouseMove(x, y); });
+                const auto x = static_cast<std::int32_t>(request.getNumber("x"));
+                const auto y = static_cast<std::int32_t>(request.getNumber("y"));
+                steps.emplace_back(0, [x, y, this] { mInput->mouseMove(x, y); });
             }
             else if (action == "move")
                 throw std::runtime_error("move needs \"x\" and \"y\"");
@@ -429,14 +429,14 @@ namespace MWAutomation
             // Leave a frame after moving, so the UI updates which widget is under the cursor before the press.
             const std::int32_t pressFrame = hasPosition ? 1 : 0;
             if (action == "down")
-                steps.emplace_back(pressFrame, [=, this] { mInput->mouseButton(button, true); });
+                steps.emplace_back(pressFrame, [button, this] { mInput->mouseButton(button, true); });
             else if (action == "up")
-                steps.emplace_back(pressFrame, [=, this] { mInput->mouseButton(button, false); });
+                steps.emplace_back(pressFrame, [button, this] { mInput->mouseButton(button, false); });
             else if (action == "click")
             {
                 const std::int32_t hold = std::max(1, static_cast<std::int32_t>(request.getNumber("hold", 2)));
-                steps.emplace_back(pressFrame, [=, this] { mInput->mouseButton(button, true); });
-                steps.emplace_back(pressFrame + hold, [=, this] { mInput->mouseButton(button, false); });
+                steps.emplace_back(pressFrame, [button, this] { mInput->mouseButton(button, true); });
+                steps.emplace_back(pressFrame + hold, [button, this] { mInput->mouseButton(button, false); });
             }
             else if (action != "move")
                 throw std::runtime_error("\"action\" must be move, down, up, click or wheel");
@@ -460,11 +460,11 @@ namespace MWAutomation
                 const std::uint32_t type = action == "down"
                     ? SDL_EVENT_FINGER_DOWN
                     : (action == "move" ? SDL_EVENT_FINGER_MOTION : SDL_EVENT_FINGER_UP);
-                steps.emplace_back(0, [=, this] { mInput->finger(type, finger, x, y); });
+                steps.emplace_back(0, [type, finger, x, y, this] { mInput->finger(type, finger, x, y); });
             }
             else if (action == "tap")
             {
-                steps.emplace_back(0, [=, this] {
+                steps.emplace_back(0, [finger, x, y, this] {
                     mInput->finger(SDL_EVENT_FINGER_DOWN, finger, x, y);
                     mInput->finger(SDL_EVENT_FINGER_UP, finger, x, y);
                 });
@@ -486,31 +486,33 @@ namespace MWAutomation
                     lastX = static_cast<float>(point.asArray()[0].asNumber());
                     lastY = static_cast<float>(point.asArray()[1].asNumber());
                     const std::uint32_t type = first ? SDL_EVENT_FINGER_DOWN : SDL_EVENT_FINGER_MOTION;
-                    steps.emplace_back(frame, [=, this] { mInput->finger(type, finger, lastX, lastY); });
+                    steps.emplace_back(
+                        frame, [type, finger, lastX, lastY, this] { mInput->finger(type, finger, lastX, lastY); });
                     frame += frames;
                     first = false;
                 }
                 if (request.getBool("release", true))
-                    steps.emplace_back(frame, [=, this] { mInput->finger(SDL_EVENT_FINGER_UP, finger, lastX, lastY); });
+                    steps.emplace_back(frame,
+                        [finger, lastX, lastY, this] { mInput->finger(SDL_EVENT_FINGER_UP, finger, lastX, lastY); });
             }
             else if (action == "pinch")
             {
                 const auto from = static_cast<float>(request.getNumber("from", 100));
                 const auto to = static_cast<float>(request.getNumber("to", 400));
                 const std::int32_t count = std::max(1, static_cast<std::int32_t>(request.getNumber("steps", 6)));
-                steps.emplace_back(0, [=, this] {
+                steps.emplace_back(0, [x, from, y, this] {
                     mInput->finger(SDL_EVENT_FINGER_DOWN, 0, x - from / 2, y);
                     mInput->finger(SDL_EVENT_FINGER_DOWN, 1, x + from / 2, y);
                 });
                 for (std::int32_t i = 1; i <= count; ++i)
                 {
                     const float half = (from + (to - from) * static_cast<float>(i) / static_cast<float>(count)) / 2;
-                    steps.emplace_back(i, [=, this] {
+                    steps.emplace_back(i, [x, half, y, this] {
                         mInput->finger(SDL_EVENT_FINGER_MOTION, 0, x - half, y);
                         mInput->finger(SDL_EVENT_FINGER_MOTION, 1, x + half, y);
                     });
                 }
-                steps.emplace_back(count + 1, [=, this] {
+                steps.emplace_back(count + 1, [x, to, y, this] {
                     mInput->finger(SDL_EVENT_FINGER_UP, 0, x - to / 2, y);
                     mInput->finger(SDL_EVENT_FINGER_UP, 1, x + to / 2, y);
                 });
@@ -552,26 +554,26 @@ namespace MWAutomation
             else if (action == "axis")
             {
                 const SDL_GamepadAxis axis = VirtualGamepad::parseAxis(request.getString("axis"));
-                const float value = static_cast<float>(request.getNumber("value", 0));
-                steps.emplace_back(start, [=, this] { mGamepad->setAxis(axis, value); });
+                const auto value = static_cast<float>(request.getNumber("value", 0));
+                steps.emplace_back(start, [axis, value, this] { mGamepad->setAxis(axis, value); });
                 if (request.find("hold") != nullptr)
                 {
                     const std::int32_t hold = std::max(1, static_cast<std::int32_t>(request.getNumber("hold")));
-                    steps.emplace_back(start + hold, [=, this] { mGamepad->setAxis(axis, 0); });
+                    steps.emplace_back(start + hold, [axis, this] { mGamepad->setAxis(axis, 0); });
                 }
             }
             else
             {
                 const SDL_GamepadButton button = VirtualGamepad::parseButton(request.getString("button"));
                 if (action == "down")
-                    steps.emplace_back(start, [=, this] { mGamepad->setButton(button, true); });
+                    steps.emplace_back(start, [button, this] { mGamepad->setButton(button, true); });
                 else if (action == "up")
-                    steps.emplace_back(start, [=, this] { mGamepad->setButton(button, false); });
+                    steps.emplace_back(start, [button, this] { mGamepad->setButton(button, false); });
                 else if (action == "tap")
                 {
                     const std::int32_t hold = std::max(1, static_cast<std::int32_t>(request.getNumber("hold", 2)));
-                    steps.emplace_back(start, [=, this] { mGamepad->setButton(button, true); });
-                    steps.emplace_back(start + hold, [=, this] { mGamepad->setButton(button, false); });
+                    steps.emplace_back(start, [button, this] { mGamepad->setButton(button, true); });
+                    steps.emplace_back(start + hold, [button, this] { mGamepad->setButton(button, false); });
                 }
                 else
                     throw std::runtime_error("\"action\" must be connect, disconnect, tap, down, up or axis");
@@ -634,8 +636,7 @@ namespace MWAutomation
                 throw std::runtime_error("\"context\" must be player, global or menu");
             if (context != "menu" && !running)
                 throw std::runtime_error("the " + context + " context needs a running game");
-            const std::int32_t frames
-                = static_cast<std::int32_t>(request.getNumber("frames", context == "global" ? 6 : 3));
+            const auto frames = static_cast<std::int32_t>(request.getNumber("frames", context == "global" ? 6 : 3));
 
             // Entering Lua mode prints a message and changes the console's mode in a later frame, so run the code
             // two frames after entering it.
@@ -861,7 +862,10 @@ namespace MWAutomation
                     std::vector<std::string> recordProblems;
                     const QuestReview::Record record = QuestReview::parseRecord(text, recordProblems);
                     for (const std::string& problem : recordProblems)
-                        problems.push_back(name + ": " + problem);
+                    {
+                        problems.push_back(name + ": ");
+                        problems.back() += problem;
+                    }
                     if (record.mQuest.empty())
                         continue;
                     if (!content.mStages.contains(record.mQuest))

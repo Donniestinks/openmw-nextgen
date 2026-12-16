@@ -176,7 +176,7 @@ namespace MWGui
         const MyGUI::IntCoord picture = screen.draw(mPanel, mList);
         if (birth != nullptr)
         {
-            MyGUI::ImageBox* image = mPanel->createWidget<MyGUI::ImageBox>("ImageBox", picture, MyGUI::Align::Default);
+            auto* image = mPanel->createWidget<MyGUI::ImageBox>("ImageBox", picture, MyGUI::Align::Default);
             image->setNeedMouseFocus(false);
             image->setImageTexture(Misc::ResourceHelpers::correctTexturePath(
                 birth->mTexture.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()));

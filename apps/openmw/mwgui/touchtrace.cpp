@@ -55,7 +55,7 @@ namespace MWGui
             const float inner = ring ? outer * 0.8f : -1.f;
             MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().createTexture(name);
             texture->createManual(size, size, MyGUI::TextureUsage::Write, MyGUI::PixelFormat::R8G8B8A8);
-            std::uint8_t* data = static_cast<std::uint8_t*>(texture->lock(MyGUI::TextureUsage::Write));
+            auto* data = static_cast<std::uint8_t*>(texture->lock(MyGUI::TextureUsage::Write));
             for (std::int32_t y = 0; y < size; ++y)
                 for (std::int32_t x = 0; x < size; ++x)
                 {

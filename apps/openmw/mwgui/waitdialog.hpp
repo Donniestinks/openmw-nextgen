@@ -24,8 +24,8 @@ namespace MWGui
         void setProgress(std::int32_t cur, std::int32_t total);
 
     protected:
-        MyGUI::ProgressBar* mProgressBar;
-        MyGUI::TextBox* mProgressText;
+        MyGUI::ProgressBar* mProgressBar{};
+        MyGUI::TextBox* mProgressText{};
 
         // In controller menus mode, the progress shows in a panel in the style of the controller screens instead.
         MyGUI::Widget* mPanel = nullptr;

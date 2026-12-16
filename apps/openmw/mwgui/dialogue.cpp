@@ -190,6 +190,7 @@ namespace MWGui
             hideForPanel();
             mPanelButtons = mButtons;
             std::vector<std::string> answers;
+            answers.reserve(mPanelButtons.size());
             for (MyGUI::Button* button : mPanelButtons)
                 answers.push_back(button->getCaption().asUTF8());
             std::string message;

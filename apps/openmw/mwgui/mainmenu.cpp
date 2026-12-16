@@ -404,7 +404,7 @@ namespace MWGui
             if (!mButtons.contains(id))
             {
                 // The name lets UI automation find the button, since it shows an image instead of text.
-                Gui::ImageButton* button = mButtonBox->createWidget<Gui::ImageButton>(
+                auto* button = mButtonBox->createWidget<Gui::ImageButton>(
                     "ImageBox", MyGUI::IntCoord(0, curH, 0, 0), MyGUI::Align::Default, "MainMenu_" + std::string(id));
                 const std::string& buttonId = mButtons.emplace(id, button).first->first;
                 button->setProperty("ImageHighlighted", "textures\\menu_" + buttonId + "_over.dds");
@@ -446,10 +446,8 @@ namespace MWGui
             std::int32_t height = requested.height;
             button->setImageTile(MyGUI::IntSize(
                 requested.width, static_cast<std::int32_t>(static_cast<float>(requested.height) - 16 * scale)));
-            const std::int32_t width
-                = static_cast<std::int32_t>(static_cast<float>(requested.width) / scale * buttonScale);
-            const std::int32_t drawnHeight
-                = static_cast<std::int32_t>((static_cast<float>(height) / scale - 16) * buttonScale);
+            const auto width = static_cast<std::int32_t>(static_cast<float>(requested.width) / scale * buttonScale);
+            const auto drawnHeight = static_cast<std::int32_t>((static_cast<float>(height) / scale - 16) * buttonScale);
             button->setCoord((maxwidth - width) / 2, curH, width, drawnHeight);
             curH += drawnHeight;
         }
@@ -469,7 +467,7 @@ namespace MWGui
         if (state == MWBase::StateManager::State_NoGame)
         {
             // Align with the background image
-            const std::int32_t bottomPadding = static_cast<std::int32_t>(24 * buttonScale);
+            const auto bottomPadding = static_cast<std::int32_t>(24 * buttonScale);
             mButtonBox->setCoord(mWidth / 2 - maxwidth / 2, mHeight - curH - bottomPadding, maxwidth, curH);
         }
         else

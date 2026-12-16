@@ -45,15 +45,6 @@
 
 #include "debuglog.hpp"
 
-#ifndef _WIN32
-#include <cerrno>
-#include <cstdlib>
-#include <streambuf>
-
-#include <fcntl.h>
-#include <unistd.h>
-#endif
-
 namespace Debug
 {
     namespace

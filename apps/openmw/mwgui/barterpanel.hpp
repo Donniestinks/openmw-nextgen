@@ -30,6 +30,8 @@ namespace MWGui
     public:
         explicit BarterPanel(TradeWindow& window);
         ~BarterPanel();
+        BarterPanel(const BarterPanel&) = delete;
+        BarterPanel& operator=(const BarterPanel&) = delete;
 
         void show();
         void hide();

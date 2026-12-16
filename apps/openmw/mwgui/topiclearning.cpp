@@ -5,7 +5,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <variant>
 
 #include <components/misc/strings/algorithm.hpp>

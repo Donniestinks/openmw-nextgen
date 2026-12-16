@@ -5,12 +5,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <utility>
 
 #include <MyGUI_Button.h>
 #include <MyGUI_EditBox.h>
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
-#include <MyGUI_InputManager.h>
 #include <MyGUI_ScrollBar.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -132,6 +132,7 @@ namespace MWGui
             model.setFilter(filter);
             model.update();
             std::vector<MWWorld::Ptr> items;
+            items.reserve(model.getItemCount());
             for (std::size_t i = 0; i < model.getItemCount(); ++i)
                 items.push_back(model.getItem(static_cast<ItemModel::ModelIndex>(i)).mBase);
             return items;
@@ -418,8 +419,7 @@ namespace MWGui
 
         const std::int32_t top = 82;
         const std::int32_t bottom = size.height - sContentBottomMargin;
-        const std::int32_t listW
-            = static_cast<std::int32_t>((static_cast<float>(size.width - 2 * sMargin - 16)) * 0.42f);
+        const auto listW = static_cast<std::int32_t>((static_cast<float>(size.width - 2 * sMargin - 16)) * 0.42f);
         if (isEditing())
             drawEditor(sMargin, top, listW, bottom - top);
         else
@@ -452,6 +452,7 @@ namespace MWGui
         const std::int32_t listTop = y + 44;
         const std::int32_t listBottom = y + h - 6;
         std::vector<ControllerList::Row> rows;
+        rows.reserve(mEntries.size());
         for (const Entry& entry : mEntries)
             rows.push_back({ entry.mHeader.empty() ? sEntryHeight : sHeaderHeight, entry.mHeader.empty() });
 
@@ -547,7 +548,7 @@ namespace MWGui
         std::int32_t ry = y + 80;
         for (std::size_t i = 0; i < all.size(); ++i)
         {
-            const bool focused = static_cast<std::int32_t>(i) == mSettingFocus;
+            const bool focused = std::cmp_equal(i, mSettingFocus);
             if (focused)
             {
                 addRect(mRoot, x + 4, ry, w - 8, sSettingHeight - 4, sAccentColour, 0.16f);
@@ -587,7 +588,7 @@ namespace MWGui
             addText(mRoot, x + 20, ry + 2, w - 40, 28, value, sFontLarge, sBrightColour,
                 MyGUI::Align::Right | MyGUI::Align::VCenter);
             // Pointing at a setting highlights it. Clicking the range changes it, as left or right does.
-            const std::int32_t index = static_cast<std::int32_t>(i);
+            const auto index = static_cast<std::int32_t>(i);
             const bool isRange = all[i] == Setting::Range;
             addPointerTarget(
                 mRoot, x + 4, ry, w - 8, sSettingHeight - 4,
@@ -674,7 +675,7 @@ namespace MWGui
         const auto addLineTarget = [&](std::size_t i, std::int32_t height) {
             if (editing)
                 return;
-            const std::int32_t index = static_cast<std::int32_t>(i);
+            const auto index = static_cast<std::int32_t>(i);
             addPointerTarget(
                 mRoot, x + 4, ry, w - 8, height - 2,
                 [this, index] {
@@ -691,12 +692,12 @@ namespace MWGui
                 });
         };
         const auto highlight = [&](std::size_t i, std::int32_t height) {
-            if (rightFocused && static_cast<std::int32_t>(i) == mLineFocus)
+            if (rightFocused && std::cmp_equal(i, mLineFocus))
             {
                 addRect(mRoot, x + 4, ry, w - 8, height - 2, sAccentColour, 0.16f);
                 addRect(mRoot, x + 4, ry, 3, height - 2, sAccentColour);
             }
-            return rightFocused && static_cast<std::int32_t>(i) == mLineFocus;
+            return rightFocused && std::cmp_equal(i, mLineFocus);
         };
         const std::int32_t labelW = 130;
         const std::int32_t valueX = x + 16 + labelW;
@@ -772,7 +773,7 @@ namespace MWGui
 
         // From the bottom up: the button hints, what the highlighted line is for, and the numbers.
         std::vector<Hint> hints;
-        if (rightFocused && mLineFocus < static_cast<std::int32_t>(all.size()))
+        if (rightFocused && std::cmp_less(mLineFocus, all.size()))
         {
             switch (all[static_cast<std::size_t>(mLineFocus)].mKind)
             {
@@ -801,7 +802,7 @@ namespace MWGui
         }
         std::int32_t by = drawHints(mRoot, x + 16, w - 32, y + h, hints) - 10;
 
-        if (rightFocused && mLineFocus < static_cast<std::int32_t>(all.size()))
+        if (rightFocused && std::cmp_less(mLineFocus, all.size()))
         {
             std::string help;
             switch (all[static_cast<std::size_t>(mLineFocus)].mKind)
@@ -846,7 +847,7 @@ namespace MWGui
         else
         {
             MWMechanics::Enchanting& enchanting = mEnchant->mEnchanting;
-            const std::int32_t points = static_cast<std::int32_t>(enchanting.getEnchantPoints(false));
+            const auto points = static_cast<std::int32_t>(enchanting.getEnchantPoints(false));
             const std::int32_t maxPoints = enchanting.getMaxEnchantValue();
             facts.push_back({ "#{Interface:EnchantPoints}",
                 { std::to_string(points) + " / " + std::to_string(maxPoints),
@@ -1051,7 +1052,7 @@ namespace MWGui
     void EffectCraftPanel::chooseLine()
     {
         const std::vector<Line> all = lines();
-        if (mLineFocus >= static_cast<std::int32_t>(all.size()))
+        if (std::cmp_greater_equal(mLineFocus, all.size()))
             return;
         const Line& line = all[static_cast<std::size_t>(mLineFocus)];
         switch (line.mKind)
@@ -1192,7 +1193,7 @@ namespace MWGui
     void EffectCraftPanel::setValueAt(std::int32_t setting, float fraction)
     {
         const std::vector<Setting> all = settings();
-        if (setting < 0 || setting >= static_cast<std::int32_t>(all.size()))
+        if (setting < 0 || std::cmp_greater_equal(setting, all.size()))
             return;
         const EditEffectDialog& dialog = mEditor.mAddEffectDialog;
         const MyGUI::ScrollBar* slider = nullptr;
@@ -1216,7 +1217,7 @@ namespace MWGui
         mSettingFocus = setting;
         if (slider != nullptr && slider->getScrollRange() > 1)
         {
-            const std::int32_t position
+            const auto position
                 = static_cast<std::int32_t>(std::lround(fraction * (static_cast<float>(slider->getScrollRange() - 1))));
             adjust(position - static_cast<std::int32_t>(slider->getScrollPosition()));
         }

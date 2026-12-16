@@ -6,10 +6,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <fstream>
-#include <limits>
 #include <set>
 #include <string>
+#include <utility>
 
 #include <MyGUI_InputManager.h>
 #include <MyGUI_LayerManager.h>
@@ -18,7 +17,6 @@
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_video.h>
-#include <osg/Math>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
@@ -37,7 +35,6 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/player.hpp>
-#include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
 #include <components/settings/values.hpp>
 
@@ -108,7 +105,7 @@ namespace MWInput
             {
                 if (widget->isType<MyGUI::ScrollBar>())
                     return nullptr;
-                if (MyGUI::ScrollView* view = widget->castType<MyGUI::ScrollView>(false))
+                if (auto* view = widget->castType<MyGUI::ScrollView>(false))
                     return view;
             }
             return nullptr;
@@ -116,13 +113,13 @@ namespace MWInput
     }
 
     TouchManager::TouchManager(BindingsManager* bindingsManager, MouseManager* mouseManager, SDL_Window* window,
-        const std::filesystem::path& tutorialFile)
+        std::filesystem::path tutorialFile)
         : mBindingsManager(bindingsManager)
         , mMouseManager(mouseManager)
         , mWindow(window)
         , mOverlay(std::make_unique<MWGui::TouchOverlay>())
         , mTrace(std::make_unique<MWGui::TouchTrace>())
-        , mTutorialFile(tutorialFile)
+        , mTutorialFile(std::move(tutorialFile))
     {
     }
 
@@ -250,12 +247,10 @@ namespace MWInput
             for (; widget != nullptr && !finger.mOnSlider; widget = widget->getParent())
                 finger.mOnSlider = widget->isType<MyGUI::ScrollBar>();
         }
-        else if (!inGame())
+        else if (!inGame() || (!mRadialOpen && mPickerOpen))
             finger.mRole = Role::Ignored;
         else if (mRadialOpen)
             finger.mRole = Role::Radial;
-        else if (mPickerOpen)
-            finger.mRole = Role::Ignored;
         else
         {
             finger.mRole = roleForGame(finger.mPosition);
@@ -577,9 +572,9 @@ namespace MWInput
     {
         MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
         const float sensitivity = Settings::input().mCameraSensitivity;
-        const float x = yaw * sensitivity * (Settings::input().mInvertXAxis ? -1 : 1);
-        const float y
-            = pitch * sensitivity * (Settings::input().mInvertYAxis ? -1 : 1) * Settings::input().mCameraYMultiplier;
+        const float x = yaw * sensitivity * (Settings::input().mInvertXAxis ? -1.f : 1.f);
+        const float y = pitch * sensitivity * (Settings::input().mInvertYAxis ? -1.f : 1.f)
+            * Settings::input().mCameraYMultiplier;
 
         // As the mouse turns the camera: only the player turns, outside of vanity mode.
         float rotation[3] = { -y, 0.f, -x };
@@ -789,8 +784,8 @@ namespace MWInput
     void TouchManager::menuPointer(const MyGUI::FloatPoint& point)
     {
         const float scale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
-        const std::int32_t x = static_cast<std::int32_t>(point.left / scale);
-        const std::int32_t y = static_cast<std::int32_t>(point.top / scale);
+        const auto x = static_cast<std::int32_t>(point.left / scale);
+        const auto y = static_cast<std::int32_t>(point.top / scale);
         MyGUI::InputManager::getInstance().injectMouseMove(x, y, 0);
     }
 
@@ -798,8 +793,8 @@ namespace MWInput
     {
         menuPointer(point);
         const float scale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
-        const std::int32_t x = static_cast<std::int32_t>(point.left / scale);
-        const std::int32_t y = static_cast<std::int32_t>(point.top / scale);
+        const auto x = static_cast<std::int32_t>(point.left / scale);
+        const auto y = static_cast<std::int32_t>(point.top / scale);
         if (mMouseManager->usesControllerMenus())
         {
             if (MWGui::ControllerUi::pointerTapped(x, y))
@@ -828,8 +823,8 @@ namespace MWInput
         if (!mMouseManager->usesControllerMenus())
             return;
         const float scale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
-        const std::int32_t x = static_cast<std::int32_t>(finger.mStart.left / scale);
-        const std::int32_t y = static_cast<std::int32_t>(finger.mStart.top / scale);
+        const auto x = static_cast<std::int32_t>(finger.mStart.left / scale);
+        const auto y = static_cast<std::int32_t>(finger.mStart.top / scale);
         // The list scrolled is the one where the finger went down. The focus goes to the row under the finger now,
         // so it moves with the rows the finger drags rather than staying where the finger started, or where the last
         // tap was.
@@ -947,8 +942,12 @@ namespace MWInput
         for (const PendingAction& pending : due)
             MWBase::Environment::get().getInputManager()->executeAction(pending.mAction);
 
-        if (mUseFrames > 0 && --mUseFrames == 0)
-            pressUse(false);
+        if (mUseFrames > 0)
+        {
+            --mUseFrames;
+            if (mUseFrames == 0)
+                pressUse(false);
+        }
 
         // The tutorial is for touch controls, so it waits until they're on.
         if (!Settings::input().mTouchControls)
@@ -970,7 +969,7 @@ namespace MWInput
             = winMgr->isGuiMode() ? dynamic_cast<MWGui::MapWindow*>(winMgr->getActiveControllerWindow()) : nullptr;
         if (map != nullptr)
         {
-            const Uint32 now = static_cast<Uint32>(SDL_GetTicks());
+            const auto now = static_cast<Uint32>(SDL_GetTicks());
             for (Finger& finger : mFingers)
             {
                 if (finger.mRole != Role::Menu || !finger.mMouse || finger.mHoldTried || finger.mPressed
@@ -983,7 +982,7 @@ namespace MWInput
         // A finger held still on a row that takes a hold, such as an inventory item, hands the finger to the row.
         if (winMgr->isGuiMode() && mMouseManager->usesControllerMenus())
         {
-            const Uint32 now = static_cast<Uint32>(SDL_GetTicks());
+            const auto now = static_cast<Uint32>(SDL_GetTicks());
             const MyGUI::IntSize size = screenSize();
             for (Finger& finger : mFingers)
             {
@@ -1057,7 +1056,7 @@ namespace MWInput
                 checkTutorial();
         }
 
-        const Uint32 now = static_cast<Uint32>(SDL_GetTicks());
+        const auto now = static_cast<Uint32>(SDL_GetTicks());
         for (Finger& finger : mFingers)
         {
             if (finger.mRole == Role::Look)
@@ -1159,11 +1158,11 @@ namespace MWInput
         // The zones are where the gestures start, as roleForGame() and edgeAt() find them.
         pause(true);
         MWGui::TouchTutorialZones zones;
-        const std::int32_t corner = static_cast<std::int32_t>(sCornerMm * mm);
+        const auto corner = static_cast<std::int32_t>(sCornerMm * mm);
         zones.mQuickSave = MyGUI::IntCoord(0, 0, corner, corner);
         zones.mQuickLoad = MyGUI::IntCoord(size.width - corner, 0, corner, corner);
         zones.mSneak = MyGUI::IntCoord(size.width - corner, size.height - corner, corner, corner);
-        const std::int32_t edge = static_cast<std::int32_t>(sTutorialEdgeMm * mm);
+        const auto edge = static_cast<std::int32_t>(sTutorialEdgeMm * mm);
         zones.mLeftEdge = MyGUI::IntCoord(0, size.height / 4, edge, size.height / 2);
         zones.mRightEdge = MyGUI::IntCoord(size.width - edge, size.height / 4, edge, size.height / 2);
         mOverlay->showTutorialPlay(zones, size, mm);

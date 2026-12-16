@@ -15,7 +15,7 @@ namespace MWInput
         while (std::getline(stream, line))
         {
             if (line.starts_with("played "))
-                record.mLastPlayed = std::atoll(line.c_str() + 7);
+                record.mLastPlayed = std::strtoll(line.c_str() + 7, nullptr, 10);
             else if (line.starts_with("seen "))
                 record.mCharacters.insert(line.substr(5));
         }

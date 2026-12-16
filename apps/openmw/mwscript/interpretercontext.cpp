@@ -1,7 +1,6 @@
 #include "interpretercontext.hpp"
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -25,7 +24,6 @@
 #include <apps/openmw/mwworld/store.hpp>
 #include <components/compiler/locals.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/esm/records.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadfact.hpp>
 #include <components/esm3/loadrace.hpp>

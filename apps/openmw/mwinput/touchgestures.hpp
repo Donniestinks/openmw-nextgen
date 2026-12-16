@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <numbers>
 
 #include <MyGUI_Types.h>
 
@@ -30,7 +31,7 @@ namespace MWInput::TouchGestures
     constexpr float sLookRadiansPerMm = 0.026f;
     constexpr float sLookCircleMm = 10.f;
     constexpr float sLookRampMm = 20.f;
-    constexpr float sLookFullSpeed = 130.f * 3.14159265358979323846f / 180.f;
+    constexpr float sLookFullSpeed = 130.f * std::numbers::pi_v<float> / 180.f;
     // A finger that goes down this close to a side edge, in the middle half of the edge's height, swipes in from the
     // edge once it has moved this far inwards, more in than up or down. GameActivity keeps Android's back gesture off
     // the same part of the edges.

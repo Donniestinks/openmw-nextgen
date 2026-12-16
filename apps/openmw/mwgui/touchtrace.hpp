@@ -24,6 +24,8 @@ namespace MWGui
     public:
         TouchTrace();
         ~TouchTrace();
+        TouchTrace(const TouchTrace&) = delete;
+        TouchTrace& operator=(const TouchTrace&) = delete;
 
         /// Fingers, with their positions in GUI coordinates and times in milliseconds, as SDL gives them.
         void press(std::int64_t id, const MyGUI::FloatPoint& position, std::uint32_t time);

@@ -267,7 +267,7 @@ namespace MWGui
         if (Settings::gui().mControllerMenus && cycleRecent(next))
             return;
 
-        SpellModel::ModelIndex nextIndex;
+        SpellModel::ModelIndex nextIndex = 0;
         SpellModel::ModelIndex currentIndex = mSpellView->getModel()->getSelectedIndex();
 
         // If we have a selected index, search for a valid selection in the target direction

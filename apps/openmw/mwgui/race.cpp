@@ -149,7 +149,7 @@ namespace MWGui
         // The races on the left.
         constexpr std::int32_t entryH = 44;
         const std::int32_t listW = 230;
-        const std::int32_t count = static_cast<std::int32_t>(mRaceList->getItemCount());
+        const auto count = static_cast<std::int32_t>(mRaceList->getItemCount());
         const std::int32_t focus = mRaceList->getIndexSelected() == MyGUI::ITEM_NONE
             ? 0
             : static_cast<std::int32_t>(mRaceList->getIndexSelected());
@@ -186,7 +186,7 @@ namespace MWGui
         addRect(mPanel, px, top, previewW, previewH, MyGUI::Colour::Black);
         if (mPreview != nullptr)
         {
-            MyGUI::ImageBox* head = mPanel->createWidget<MyGUI::ImageBox>(
+            auto* head = mPanel->createWidget<MyGUI::ImageBox>(
                 "ImageBox", MyGUI::IntCoord(px, top, previewW, previewH), MyGUI::Align::Default);
             head->setRenderItemTexture(&mPreview->getTexture());
             // The widget is Y-down, the RTT image is Y-up, so this UV is inverted
@@ -715,7 +715,7 @@ namespace MWGui
             angle += 2 * osg::PIf;
 
         // Keep the window's rotation slider in step, as the mouse wheel does.
-        const float range = static_cast<float>(mHeadRotate->getScrollRange() - 1);
+        const auto range = static_cast<float>(mHeadRotate->getScrollRange() - 1);
         mHeadRotate->setScrollPosition(static_cast<std::size_t>(std::lround((angle / (2 * osg::PIf) + 0.5f) * range)));
         mPreview->setAngle(angle);
         mCurrentAngle = angle;

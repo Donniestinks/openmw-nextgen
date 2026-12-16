@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <utility>
 
 #include <MyGUI_Button.h>
 #include <MyGUI_EditBox.h>
@@ -90,7 +91,7 @@ namespace MWGui
         // The last row has fewer, wider keys, so moving into or out of it keeps roughly the same place across.
         const std::int32_t rows = static_cast<std::int32_t>(sKeyRows.size()) + 1;
         const auto rowLength = [&](std::int32_t row) {
-            return row < static_cast<std::int32_t>(sKeyRows.size())
+            return std::cmp_less(row, sKeyRows.size())
                 ? static_cast<std::int32_t>(sKeyRows[static_cast<std::size_t>(row)].size())
                 : static_cast<std::int32_t>(Key_Count);
         };
@@ -127,7 +128,7 @@ namespace MWGui
 
     void TextInputDialog::pressKey()
     {
-        if (mKeyRow < static_cast<std::int32_t>(sKeyRows.size()))
+        if (std::cmp_less(mKeyRow, sKeyRows.size()))
         {
             // Letters start in upper case at the start of a word, and in lower case after that. Y swaps the case of
             // the next letter.
@@ -165,7 +166,7 @@ namespace MWGui
         clearPanel(mPanel);
         const MyGUI::IntSize size = mPanel->getSize();
         addRect(mPanel, 0, 0, size.width, size.height, MyGUI::Colour::Black, 0.6f)->setNeedMouseFocus(true);
-        const std::int32_t columns = static_cast<std::int32_t>(sKeyRows.front().size());
+        const auto columns = static_cast<std::int32_t>(sKeyRows.front().size());
         const std::int32_t keysW = columns * sKeySize + (columns - 1) * sKeyGap;
         const std::int32_t w = keysW + 64;
         const std::int32_t h = 400;
@@ -182,9 +183,9 @@ namespace MWGui
 
         // The keys.
         std::int32_t ky = y + 126;
-        for (std::int32_t row = 0; row <= static_cast<std::int32_t>(sKeyRows.size()); ++row)
+        for (std::int32_t row = 0; std::cmp_less_equal(row, sKeyRows.size()); ++row)
         {
-            const bool special = row == static_cast<std::int32_t>(sKeyRows.size());
+            const bool special = std::cmp_equal(row, sKeyRows.size());
             const std::int32_t count = special
                 ? static_cast<std::int32_t>(Key_Count)
                 : static_cast<std::int32_t>(sKeyRows[static_cast<std::size_t>(row)].size());

@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <utility>
 
-#include <MyGUI_ITexture.h>
 #include <MyGUI_ImageBox.h>
 #include <MyGUI_TextBox.h>
 
@@ -26,10 +26,8 @@
 #include <components/esm3/loadappa.hpp>
 #include <components/esm3/loadarmo.hpp>
 #include <components/esm3/loadbook.hpp>
-#include <components/esm3/loadclot.hpp>
 #include <components/esm3/loadingr.hpp>
 #include <components/esm3/loadlock.hpp>
-#include <components/esm3/loadmisc.hpp>
 #include <components/esm3/loadprob.hpp>
 #include <components/esm3/loadrepa.hpp>
 #include <components/esm3/loadskil.hpp>
@@ -401,7 +399,7 @@ namespace MWGui
             ItemStack item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i));
             if (item.mBase.getClass().isGold(item.mBase))
                 continue;
-            mItems.push_back(std::move(item));
+            mItems.push_back(item);
         }
     }
 
@@ -423,6 +421,7 @@ namespace MWGui
         // Equipping goes through Lua, a frame later, and doesn't always report an inventory update, so this compares
         // the inventory with the last one shown.
         std::vector<std::pair<MWWorld::Ptr, std::pair<std::size_t, std::int32_t>>> before;
+        before.reserve(mItems.size());
         for (const ItemStack& item : mItems)
             before.emplace_back(item.mBase, std::make_pair(item.mCount, static_cast<std::int32_t>(item.mType)));
         updateItems();
@@ -455,8 +454,10 @@ namespace MWGui
             {
                 mPlaceHeld = false;
                 dropFocused();
+                return;
             }
-            else if ((mPlaceHeldTime += duration) >= Placing::sHoldSeconds)
+            mPlaceHeldTime += duration;
+            if (mPlaceHeldTime >= Placing::sHoldSeconds)
             {
                 mPlaceHeld = false;
                 const std::int32_t item = focusedItem();
@@ -626,7 +627,7 @@ namespace MWGui
     std::vector<InventoryScreen::Row> InventoryScreen::buildRows()
     {
         std::vector<Row> rows;
-        const std::int32_t tab = static_cast<std::int32_t>(mTab);
+        const auto tab = static_cast<std::int32_t>(mTab);
 
         if (mTab == Tab::Recent)
         {
@@ -937,6 +938,7 @@ namespace MWGui
     {
         std::vector<std::string> captions;
         // The loot and barter screens share the other tabs' names, but have no Weight tab.
+        captions.reserve(sTabCount);
         for (std::int32_t tab = 0; tab < sTabCount; ++tab)
             captions.push_back(tab == static_cast<std::int32_t>(Tab::Weight) ? "#{Interface:InventoryTabWeight}"
                                                                              : inventoryTabKey(tab));
@@ -967,7 +969,7 @@ namespace MWGui
         const std::int32_t cardH = (bottom - top - 5 * 6) / sAreasPerColumn;
         MWWorld::InventoryStore& inventory = playerInventory();
 
-        for (std::int32_t area = 0; area < static_cast<std::int32_t>(sAreas.size()); ++area)
+        for (std::int32_t area = 0; std::cmp_less(area, sAreas.size()); ++area)
         {
             const std::int32_t column = area / sAreasPerColumn;
             const std::int32_t row = area % sAreasPerColumn;
@@ -1046,7 +1048,7 @@ namespace MWGui
                 mDollWorn = std::move(worn);
                 mPreview->update();
             }
-            MyGUI::ImageBox* doll = mContent->createWidget<MyGUI::ImageBox>(
+            auto* doll = mContent->createWidget<MyGUI::ImageBox>(
                 "ImageBox", MyGUI::IntCoord(dollX, top, dollW, dollH), MyGUI::Align::Default, "PaperDoll");
             doll->setRenderItemTexture(&mPreview->getTexture());
             // The widget is Y-down, and the texture the doll is drawn into is Y-up, so the picture is turned over.
@@ -1086,7 +1088,7 @@ namespace MWGui
                 sNewColour);
             y += 28;
         }
-        for (std::int32_t i = 0; i < static_cast<std::int32_t>(def.mSlots.size()); ++i)
+        for (std::int32_t i = 0; std::cmp_less(i, def.mSlots.size()); ++i)
         {
             const std::int32_t slot = def.mSlots[static_cast<std::size_t>(i)];
             const bool focused = mFocus == Focus::Slots && i == mSlotFocus;
@@ -1162,7 +1164,7 @@ namespace MWGui
         const std::vector<Row>& rows, ControllerList& list, bool focused)
     {
         addRect(mContent, x, y, w, h, sPanelColour, 0.9f);
-        const std::int32_t tab = static_cast<std::int32_t>(mTab);
+        const auto tab = static_cast<std::int32_t>(mTab);
         const std::vector<Column> columns = listColumns(tab, mArea);
         std::int32_t statsW = 0;
         for (const Column& column : columns)
@@ -1186,6 +1188,7 @@ namespace MWGui
         }
 
         std::vector<ControllerList::Row> listRows;
+        listRows.reserve(rows.size());
         for (const Row& row : rows)
             listRows.push_back({ row.mItem < 0 ? sHeaderRowHeight : sRowHeight, row.mItem >= 0 });
         const std::int32_t listTop = y + 32;
@@ -1394,10 +1397,9 @@ namespace MWGui
         // page is longer, such as for an artifact with many effects on a small screen, the right stick scrolls it.
         const std::int32_t pageY = headerBottom + 4;
         constexpr std::int32_t unlimitedHeight = 1 << 16;
-        MyGUI::Widget* area
-            = mContent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, pageY, w, 0), MyGUI::Align::Default);
+        auto* area = mContent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, pageY, w, 0), MyGUI::Align::Default);
         area->setNeedMouseFocus(false);
-        MyGUI::Widget* page
+        auto* page
             = area->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(0, 0, w, unlimitedHeight), MyGUI::Align::Default);
         page->setNeedMouseFocus(false);
         const std::int32_t pageH = drawStats(page, 0, 0, w, unlimitedHeight, ptr, compared);
@@ -1449,7 +1451,7 @@ namespace MWGui
         const std::int32_t pageW = w - 32;
         const std::int32_t pageH = y + h - 56 - pageY;
         addRect(mContent, pageX, pageY, pageW, pageH, sPageColour);
-        MyGUI::Widget* textArea = mContent->createWidget<MyGUI::Widget>("",
+        auto* textArea = mContent->createWidget<MyGUI::Widget>("",
             MyGUI::IntCoord(pageX + padding, pageY + padding, pageW - 2 * padding, pageH - 2 * padding),
             MyGUI::Align::Default);
         textArea->setNeedMouseFocus(false);
@@ -1493,7 +1495,7 @@ namespace MWGui
     {
         if (mPagePaper == nullptr)
             return;
-        const std::int32_t offset = static_cast<std::int32_t>(mPageScroll);
+        const auto offset = static_cast<std::int32_t>(mPageScroll);
         mPagePaper->setPosition(0, -offset);
         if (mPageScrollThumb != nullptr && mPageScrollMax > 0)
         {
@@ -1535,8 +1537,7 @@ namespace MWGui
             }
             else if (mFocus == Focus::Slots)
             {
-                const std::int32_t slotCount
-                    = static_cast<std::int32_t>(sAreas[static_cast<std::size_t>(mArea)].mSlots.size());
+                const auto slotCount = static_cast<std::int32_t>(sAreas[static_cast<std::size_t>(mArea)].mSlots.size());
                 mSlotFocus = std::clamp(mSlotFocus + dy, 0, slotCount - 1);
                 if (dx > 0 && mPendingRing < 0)
                     mFocus = Focus::Items;
@@ -1751,7 +1752,7 @@ namespace MWGui
 
     void InventoryScreen::onDropCountChosen(MyGUI::Widget* /*sender*/, std::size_t count)
     {
-        if (mPendingDropItem >= 0 && mPendingDropItem < static_cast<std::int32_t>(mItems.size()))
+        if (mPendingDropItem >= 0 && std::cmp_less(mPendingDropItem, mItems.size()))
             dropItem(mPendingDropItem, static_cast<std::int32_t>(count));
         mPendingDropItem = -1;
     }

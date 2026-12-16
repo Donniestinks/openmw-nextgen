@@ -73,7 +73,7 @@ namespace MWGui
 
         // The text, laid out by the same code as the book and scroll windows. A page tall enough for the whole text
         // keeps it in one column.
-        MyGUI::Widget* textArea = mRoot->createWidget<MyGUI::Widget>("",
+        auto* textArea = mRoot->createWidget<MyGUI::Widget>("",
             MyGUI::IntCoord(x + 12 + sPadding, pageY + sPadding / 2, w - 24 - 2 * sPadding, pageH - sPadding),
             MyGUI::Align::Default);
         textArea->setNeedMouseFocus(false);
@@ -96,8 +96,8 @@ namespace MWGui
         const std::int32_t hintY = bottom - 42;
         const auto hint = [&](SDL_GamepadButton button, const std::string& label) {
             addGlyph(mRoot, hx, hintY + 4, 22, button);
-            MyGUI::TextBox* label_ = addText(mRoot, hx + 30, hintY, 200, 30, label, sFontNormal, sBrightColour);
-            const std::int32_t hintW = 30 + label_->getTextSize().width;
+            MyGUI::TextBox* labelBox = addText(mRoot, hx + 30, hintY, 200, 30, label, sFontNormal, sBrightColour);
+            const std::int32_t hintW = 30 + labelBox->getTextSize().width;
             // Clicking a button's hint presses it. The stick's hint only says that it scrolls, so it isn't one.
             if (button != SDL_GAMEPAD_BUTTON_RIGHT_STICK)
                 addPointerTarget(mRoot, hx, hintY, hintW, 30, nullptr, [button] { pressButton(button); });
@@ -130,7 +130,7 @@ namespace MWGui
     {
         if (mPaper == nullptr)
             return;
-        const std::int32_t offset = static_cast<std::int32_t>(mScroll);
+        const auto offset = static_cast<std::int32_t>(mScroll);
         mPaper->setPosition(0, -offset);
         if (mScrollThumb != nullptr && mScrollMax > 0)
         {

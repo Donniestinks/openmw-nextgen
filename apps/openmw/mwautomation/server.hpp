@@ -31,7 +31,7 @@ namespace MWAutomation
         void poll(std::vector<Request>& requests);
 
         // Queues a line for the client. The newline is added here. Does nothing if the client has disconnected.
-        void send(ClientId client, std::string line);
+        void send(ClientId client, const std::string& line);
 
     private:
         struct Connection

@@ -47,6 +47,7 @@ namespace MWInput
             float getActionValue(std::int32_t) const override { return 0.0f; }
             bool isControllerButtonPressed(SDL_GamepadButton) const override { return false; }
             void pressControllerMenuButton(SDL_GamepadButton) override {}
+            bool isMousePointerShown() const override { return false; }
             float getControllerAxisValue(SDL_GamepadAxis) const override { return 0.0f; }
             float getMouseMoveX() const override { return 0.0f; }
             float getMouseMoveY() const override { return 0.0f; }

@@ -175,14 +175,14 @@ namespace MWGui
         /// Selects a class in the class list, as moving the selection there does.
         void selectClass(std::int32_t index);
 
-        MyGUI::ImageBox* mClassImage;
-        MyGUI::ListBox* mClassList;
-        MyGUI::TextBox* mSpecializationName;
-        MyGUI::Button* mBackButton;
-        MyGUI::Button* mOkButton;
-        Widgets::MWAttributePtr mFavoriteAttribute[2];
-        Widgets::MWSkillPtr mMajorSkill[5];
-        Widgets::MWSkillPtr mMinorSkill[5];
+        MyGUI::ImageBox* mClassImage{};
+        MyGUI::ListBox* mClassList{};
+        MyGUI::TextBox* mSpecializationName{};
+        MyGUI::Button* mBackButton{};
+        MyGUI::Button* mOkButton{};
+        Widgets::MWAttributePtr mFavoriteAttribute[2]{};
+        Widgets::MWSkillPtr mMajorSkill[5]{};
+        Widgets::MWSkillPtr mMinorSkill[5]{};
 
         ESM::RefId mCurrentClassId;
 

@@ -6,7 +6,6 @@
 #include <cstdint>
 #include <iterator>
 #include <optional>
-#include <stdexcept>
 
 #include <yaml-cpp/yaml.h>
 
@@ -111,7 +110,7 @@ namespace MWGui::QuestCorrections
             bool atLeast = false;
             for (const auto& field : node)
             {
-                const std::string key = field.first.as<std::string>();
+                const auto key = field.first.as<std::string>();
                 const std::string value = field.second.IsScalar() ? field.second.Scalar() : std::string();
                 if (key == "quest" && !value.empty())
                     condition.mQuest = ESM::RefId::stringRefId(value);
@@ -138,7 +137,14 @@ namespace MWGui::QuestCorrections
                 else if (key == "carried" && !value.empty())
                     condition.mCarried = ESM::RefId::stringRefId(value);
                 else
-                    return "a \"" + name + "\" with a wrong \"" + key + "\"";
+                {
+                    std::string error = "a \"";
+                    error += name;
+                    error += "\" with a wrong \"";
+                    error += key;
+                    error += '"';
+                    return error;
+                }
             }
             const std::int32_t kinds = (condition.mQuest.empty() ? 0 : 1) + (condition.mDead.empty() ? 0 : 1)
                 + (condition.mCarried.empty() ? 0 : 1) + (condition.mGlobal.empty() ? 0 : 1);
@@ -162,7 +168,7 @@ namespace MWGui::QuestCorrections
             bool hasTask = false;
             for (const auto& field : node)
             {
-                const std::string key = field.first.as<std::string>();
+                const auto key = field.first.as<std::string>();
                 const std::string value = field.second.IsScalar() ? field.second.Scalar() : std::string();
                 if (key == "task")
                 {
@@ -227,7 +233,7 @@ namespace MWGui::QuestCorrections
                 return "isn't a map";
             for (const auto& field : node)
             {
-                const std::string key = field.first.as<std::string>();
+                const auto key = field.first.as<std::string>();
                 if (key == "targets")
                 {
                     if (!field.second.IsSequence())
@@ -345,7 +351,7 @@ namespace MWGui::QuestCorrections
         }
         for (const auto& quest : quests)
         {
-            const std::string name = quest.first.as<std::string>();
+            const auto name = quest.first.as<std::string>();
             if (!quest.second.IsSequence())
             {
                 problems.push_back(name + " isn't a list of entries");
@@ -429,6 +435,7 @@ namespace MWGui::QuestCorrections
                         if (!target.mCell.empty() && !(content.mHasCell && content.mHasCell(target.mCell)))
                             return "the cell " + target.mCell.getRefIdString();
                         std::vector<const Condition*> conditions;
+                        conditions.reserve(target.mAfter.size());
                         for (const Condition& condition : target.mAfter)
                             conditions.push_back(&condition);
                         if (target.mDone)
@@ -621,7 +628,7 @@ namespace MWGui::QuestCorrections
             objective.mObject = target.mObject;
             objective.mCell = target.mCell;
             objective.mCount = target.mCount;
-            way.mObjectives.push_back(std::move(objective));
+            way.mObjectives.push_back(objective);
             way.mOptional = target.mOptional;
             way.mHandMade = true;
             ways.push_back(std::move(way));
@@ -644,6 +651,7 @@ namespace MWGui::QuestCorrections
         // The stages a choice leads to, with whether each way is optional.
         const auto summary = [](const std::vector<QuestTargets::Way>& ways) {
             std::vector<std::pair<std::int32_t, bool>> result;
+            result.reserve(ways.size());
             for (const QuestTargets::Way& way : ways)
                 result.emplace_back(way.mToStage, way.mOptional);
             std::sort(result.begin(), result.end());

@@ -17,7 +17,6 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
-#include <components/esm3/loadclas.hpp>
 #include <components/esm3/loadskil.hpp>
 #include <components/settings/values.hpp>
 
@@ -99,10 +98,10 @@ namespace MWGui
             if (skillData == nullptr)
                 continue;
             const ESM::Skill& skill = **skillData;
-            const std::int32_t value = static_cast<std::int32_t>(pcStats.getSkill(skill.mId).getBase());
-            const std::int32_t trainerValue = static_cast<std::int32_t>(getSkillForTraining(trainerStats, skill.mId));
+            const auto value = static_cast<std::int32_t>(pcStats.getSkill(skill.mId).getBase());
+            const auto trainerValue = static_cast<std::int32_t>(getSkillForTraining(trainerStats, skill.mId));
             const ESM::Attribute* attribute = store.get<ESM::Attribute>().search(skill.mData.mAttribute);
-            const std::int32_t attributeValue
+            const auto attributeValue
                 = static_cast<std::int32_t>(pcStats.getAttribute(skill.mData.mAttribute).getModified());
 
             ServicePanel::Entry entry;

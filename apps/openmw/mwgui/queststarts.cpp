@@ -64,7 +64,7 @@ namespace MWGui::QuestStarts
                     continue;
                 }
                 argument = argument.substr(from);
-                factions.push_back(ESM::RefId::stringRefId(argument.substr(0, argument.find_first_of("\""))));
+                factions.push_back(ESM::RefId::stringRefId(argument.substr(0, argument.find_first_of('\"'))));
             }
             return factions;
         }
@@ -182,7 +182,8 @@ namespace MWGui::QuestStarts
             if (line.mActor.empty())
             {
                 start.mFaction = line.mFaction;
-                start.mRank = line.mData.mRank;
+                // NOLINTNEXTLINE(bugprone-signed-char-misuse): a rank of -1 stands for none
+                start.mRank = static_cast<std::int32_t>(line.mData.mRank);
             }
             for (const auto& [quest, stage] : quests)
             {
@@ -208,7 +209,7 @@ namespace MWGui::QuestStarts
 
     void Index::addMention(const std::string& topic, Mention mention)
     {
-        mMentions[Misc::StringUtils::lowerCase(topic)].push_back(std::move(mention));
+        mMentions[Misc::StringUtils::lowerCase(topic)].push_back(mention);
     }
 
     const std::vector<Mention>& Index::mentionsOf(std::string_view topic) const

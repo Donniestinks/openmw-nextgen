@@ -30,7 +30,7 @@ namespace MWGui
     {
     public:
         explicit BreathMeter(MyGUI::Widget* parent);
-        ~BreathMeter();
+        ~BreathMeter() = default;
 
         void setVisible(bool visible);
         void setTimeLeft(float timeLeft, float maxTime);

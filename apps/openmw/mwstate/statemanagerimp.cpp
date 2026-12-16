@@ -4,7 +4,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -48,7 +47,6 @@
 #include <components/files/conversion.hpp>
 #include <components/l10n/manager.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
-#include <components/platform/wholefile.hpp>
 #include <components/settings/values.hpp>
 
 #include "autosave.hpp"

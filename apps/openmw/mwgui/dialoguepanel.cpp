@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <ranges>
+#include <utility>
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ILayer.h>
@@ -62,7 +64,7 @@ namespace MWGui
 
         Columns columns(std::int32_t width)
         {
-            const std::int32_t split = static_cast<std::int32_t>(static_cast<float>(width) * 0.62f);
+            const auto split = static_cast<std::int32_t>(static_cast<float>(width) * 0.62f);
             const std::int32_t textX = sPanelMargin + sPanelPadding;
             return { textX, split - 24 - textX, split, width - sPanelMargin - sPanelPadding - split };
         }
@@ -216,11 +218,11 @@ namespace MWGui
         MWBase::WindowManager& windowManager = *MWBase::Environment::get().getWindowManager();
         const Translation::Storage& translationStorage = windowManager.getTranslationDataStorage();
         std::vector<std::string> mentioned;
-        for (auto it = mWindow.mHistoryContents.rbegin(); it != mWindow.mHistoryContents.rend(); ++it)
+        for (auto& mHistoryContent : std::views::reverse(mWindow.mHistoryContents))
         {
-            if (dynamic_cast<const Response*>(it->get()) == nullptr)
+            if (dynamic_cast<const Response*>(mHistoryContent.get()) == nullptr)
                 continue;
-            for (const auto& match : mWindow.mKeywordSearch.parseHyperText((*it)->mText, translationStorage))
+            for (const auto& match : mWindow.mKeywordSearch.parseHyperText(mHistoryContent->mText, translationStorage))
                 if (std::find(mentioned.begin(), mentioned.end(), match.mTopicId) == mentioned.end())
                     mentioned.push_back(match.mTopicId);
         }
@@ -260,7 +262,7 @@ namespace MWGui
 
         // Every answer, one after the other, in a column the right stick scrolls.
         const std::int32_t viewH = sPanelBottom - sHintsHeight - sHistoryTop;
-        MyGUI::Widget* clip = mConversation->createWidget<MyGUI::Widget>(
+        auto* clip = mConversation->createWidget<MyGUI::Widget>(
             "", MyGUI::IntCoord(cols.mTextX, sHistoryTop, cols.mTextW, viewH), MyGUI::Align::Default);
         clip->setNeedMouseFocus(false);
         // The wheel scrolls the conversation, rather than moving through the topics. A click or a tap on a topic's blue
@@ -312,7 +314,9 @@ namespace MWGui
                 const std::string topicName(match.getDisplayName());
                 if (mWindow.mTopicLinks.contains(match.mTopicId))
                 {
-                    text += sKeywordColourTag + escaped(topicName) + sTextColourTag;
+                    text += sKeywordColourTag;
+                    text += escaped(topicName);
+                    text += sTextColourTag;
                     links.push_back(
                         AnswerLink{ nullptr, shownLength, shownLength + characterCount(topicName), match.mTopicId });
                 }
@@ -486,7 +490,7 @@ namespace MWGui
         }
         else if (!mFocusedLabel.empty())
         {
-            for (std::int32_t i = 0, index = 0; i < static_cast<std::int32_t>(rows.size()); ++i)
+            for (std::int32_t i = 0, index = 0; std::cmp_less(i, rows.size()); ++i)
             {
                 if (!rows[static_cast<std::size_t>(i)].mHeader.empty())
                     continue;
@@ -542,6 +546,7 @@ namespace MWGui
             return row.mDetail.empty() ? sRowHeight : sServiceRowHeight;
         };
         std::vector<ControllerList::Row> listRows;
+        listRows.reserve(rows.size());
         for (const Row& row : rows)
             listRows.push_back({ rowHeight(row), row.mHeader.empty() });
         const auto drawRow = [&](std::size_t i, std::int32_t rowY, bool focused) {
@@ -702,7 +707,7 @@ namespace MWGui
         // Moves the selection to the first option of the next group, with its header at the top of the list.
         const std::vector<Row> rows = buildRows();
         std::vector<std::pair<std::int32_t, std::int32_t>> groupStarts;
-        for (std::int32_t i = 0, index = 0; i < static_cast<std::int32_t>(rows.size()); ++i)
+        for (std::int32_t i = 0, index = 0; std::cmp_less(i, rows.size()); ++i)
         {
             if (!rows[static_cast<std::size_t>(i)].mHeader.empty())
             {

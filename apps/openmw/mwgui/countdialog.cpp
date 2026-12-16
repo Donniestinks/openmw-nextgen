@@ -95,7 +95,7 @@ namespace MWGui
 
         // The count, with arrows for the d-pad, and a bar for how much of the stack it is.
         const std::int32_t count = static_cast<std::int32_t>(mSlider->getScrollPosition()) + 1;
-        const std::int32_t total = static_cast<std::int32_t>(mSlider->getScrollRange());
+        const auto total = static_cast<std::int32_t>(mSlider->getScrollRange());
         const std::int32_t ty = y + 92;
         addGlyph(mPanel, innerX, ty + 10, 26, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
         addGlyph(mPanel, innerX + innerW - 26, ty + 10, 26, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);

@@ -1,7 +1,6 @@
 #include "lootpanel.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 
@@ -152,6 +151,7 @@ namespace MWGui
         InventoryItemModel model(player());
         model.update();
         std::vector<ItemStack> all;
+        all.reserve(model.getItemCount());
         for (std::size_t i = 0; i < model.getItemCount(); ++i)
             all.push_back(model.getItem(static_cast<ItemModel::ModelIndex>(i)));
         if (mYourTab == 0)
@@ -224,6 +224,7 @@ namespace MWGui
                             mItems[static_cast<std::size_t>(b)].mBase);
                 });
             std::vector<Row> rows;
+            rows.reserve(order.size());
             for (std::int32_t item : order)
                 rows.push_back(Row{ {}, item });
             return rows;
@@ -310,7 +311,7 @@ namespace MWGui
             MyGUI::Gui::getInstance().destroyWidget(mRoot->getChildAt(0));
 
         const MyGUI::IntSize size = mRoot->getSize();
-        const std::int32_t x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
+        const auto x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
         const std::int32_t w = size.width - sPanelMargin - x;
         addRect(mRoot, x, sPanelTop, w, sPanelBottom - sPanelTop, sPanelBackColour);
         addRect(mRoot, x, sPanelTop, w, 1, sAccentColour, 0.6f);
@@ -379,7 +380,7 @@ namespace MWGui
             MyGUI::Align::Right | MyGUI::Align::VCenter);
         addRect(mRoot, x + 20, contentTop - 6, w - 40, 1, sAccentColour, 0.2f);
 
-        const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
+        const auto listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
         const std::vector<Row> rows = buildRows();
         drawList(x + 8, contentTop, listW - 8, sPanelBottom - 8 - contentTop, rows);
         // A faint line between the list and the details.
@@ -391,6 +392,7 @@ namespace MWGui
         std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h, const std::vector<Row>& rows)
     {
         std::vector<ControllerList::Row> listRows;
+        listRows.reserve(rows.size());
         for (const Row& row : rows)
             listRows.push_back({ row.mItem < 0 ? sHeaderRowHeight : sEntryHeight, row.mItem >= 0 });
 

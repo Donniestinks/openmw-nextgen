@@ -18,8 +18,6 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
-#include <components/esm3/loadappa.hpp>
-#include <components/esm3/loadingr.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadskil.hpp>
 #include <components/misc/resourcehelpers.hpp>
@@ -178,7 +176,7 @@ namespace MWGui
             row.mEffects = MWMechanics::Alchemy::effectsDescription(*it, skill);
             row.mInPotion = potionSlotOf(*it) >= 0;
             const bool shares = std::any_of(row.mEffects.begin(), row.mEffects.end(),
-                [&](const std::string& effect) { return potionEffects.count(effect) > 0; });
+                [&](const std::string& effect) { return potionEffects.contains(effect); });
             if (row.mInPotion)
                 inPotion.push_back(std::move(row));
             else if (shares)
@@ -253,6 +251,7 @@ namespace MWGui
         const std::int32_t listTop = y + 44;
         const std::int32_t listBottom = y + h - 6;
         std::vector<ControllerList::Row> listRows;
+        listRows.reserve(mRows.size());
         for (const Row& row : mRows)
             listRows.push_back({ row.mItem.isEmpty() ? sHeaderHeight : sRowHeight, !row.mItem.isEmpty() });
 

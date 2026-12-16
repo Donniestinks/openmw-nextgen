@@ -1,6 +1,5 @@
 #include "questreview.hpp"
 
-#include <algorithm>
 #include <cstdint>
 #include <sstream>
 
@@ -127,7 +126,7 @@ namespace MWGui::QuestReview
             }
             for (const auto& field : node.IsMap() ? node : YAML::Node())
             {
-                const std::string key = field.first.as<std::string>();
+                const auto key = field.first.as<std::string>();
                 if (key != "stage" && key != "verdict" && key != "marked" && key != "optional")
                     read = false;
             }

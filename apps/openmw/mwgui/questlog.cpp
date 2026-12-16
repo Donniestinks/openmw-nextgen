@@ -103,7 +103,7 @@ namespace MWGui::QuestLog
         // A conversation can be limited to cells whose names start with some text, such as "Balmora".
         void describeCellFilter(const ESM::RefId& filter, std::string& place, std::string& town)
         {
-            const std::string name = filter.getRefIdString();
+            const std::string& name = filter.getRefIdString();
             if (const ESM::Cell* cell = store().get<ESM::Cell>().search(name))
             {
                 describeCell(*cell, place, town);

@@ -1,5 +1,4 @@
 #include <atomic>
-#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <memory>
@@ -30,7 +29,7 @@ namespace MWState
 
             void open()
             {
-                std::lock_guard lock(mMutex);
+                std::scoped_lock lock(mMutex);
                 mOpen = true;
                 mChanged.notify_all();
             }

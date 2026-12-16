@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <string>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -77,7 +78,7 @@ namespace MWWorld
 
         TEST_F(MWWorldPlayerRecentTest, seenItemsPastTheTabShouldBeDropped)
         {
-            for (std::int32_t i = 0; i <= static_cast<std::int32_t>(Player::sRecentItemsShown); ++i)
+            for (std::int32_t i = 0; std::cmp_less_equal(i, Player::sRecentItemsShown); ++i)
             {
                 mPlayer.addRecentItem(item(i));
                 mPlayer.markRecentItemSeen(item(i));

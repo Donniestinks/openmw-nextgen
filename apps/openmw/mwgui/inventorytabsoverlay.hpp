@@ -26,12 +26,12 @@ namespace MWGui
 
     private:
         std::vector<MyGUI::TextBox*> mTabs;
-        MyGUI::ImageBox* mUnderline;
-        MyGUI::ImageBox* mL2Image;
-        MyGUI::ImageBox* mR2Image;
+        MyGUI::ImageBox* mUnderline{};
+        MyGUI::ImageBox* mL2Image{};
+        MyGUI::ImageBox* mR2Image{};
         // Rest and the pause menu, which touch controls have no gesture for. Only shown with touch controls on.
-        MyGUI::TextBox* mRest;
-        MyGUI::TextBox* mMenu;
+        MyGUI::TextBox* mRest{};
+        MyGUI::TextBox* mMenu{};
         std::size_t mTab = 0;
 
         void layoutTabs();

@@ -58,7 +58,7 @@ namespace MWGui
         };
 
         void learn(const std::string& topic, const std::vector<ESM::DialogueCondition>* conditions);
-        static void learn(Topic& topic, const std::vector<ESM::DialogueCondition>* conditions);
+        static void learn(Topic& learned, const std::vector<ESM::DialogueCondition>* conditions);
 
         // The topics that matter, by their names in lowercase.
         std::unordered_map<std::string, Topic> mTopics{};

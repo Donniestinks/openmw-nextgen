@@ -10,8 +10,6 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <components/settings/values.hpp>
 
-#include "controllerscreen.hpp"
-
 namespace MWGui
 {
     ConfirmationDialog::ConfirmationDialog()

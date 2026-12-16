@@ -27,7 +27,7 @@ namespace MWState
         {
             for (;;)
             {
-                Kind kind;
+                Kind kind{};
                 std::string phrase;
                 std::filesystem::path file;
                 {
@@ -59,7 +59,7 @@ namespace MWState
                         break;
                 }
 
-                std::lock_guard lock(mMutex);
+                std::scoped_lock lock(mMutex);
                 mFinished = Finished{ kind, std::move(result), std::move(file) };
             }
         }
@@ -76,7 +76,7 @@ namespace MWState
     CloudRequests::~CloudRequests()
     {
         {
-            std::lock_guard lock(mState->mMutex);
+            std::scoped_lock lock(mState->mMutex);
             mState->mStop = true;
         }
         mState->mWake.notify_one();
@@ -84,14 +84,14 @@ namespace MWState
 
     bool CloudRequests::busy() const
     {
-        std::lock_guard lock(mState->mMutex);
+        std::scoped_lock lock(mState->mMutex);
         return mState->mBusy;
     }
 
     bool CloudRequests::start(Kind kind, const std::string& phrase, const std::filesystem::path& file)
     {
         {
-            std::lock_guard lock(mState->mMutex);
+            std::scoped_lock lock(mState->mMutex);
             if (mState->mBusy)
                 return false;
             mState->mBusy = true;
@@ -127,7 +127,7 @@ namespace MWState
 
     std::optional<CloudRequests::Finished> CloudRequests::takeResult()
     {
-        std::lock_guard lock(mState->mMutex);
+        std::scoped_lock lock(mState->mMutex);
         if (!mState->mFinished)
             return std::nullopt;
         std::optional<Finished> finished = std::move(mState->mFinished);

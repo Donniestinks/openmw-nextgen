@@ -15,7 +15,6 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwgui/controllerscreen.hpp>
-#include <apps/openmw/mwgui/settingswindow.hpp>
 #include <apps/openmw/mwgui/windowbase.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <apps/openmw/mwworld/player.hpp>

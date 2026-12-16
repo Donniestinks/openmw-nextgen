@@ -199,6 +199,7 @@ namespace
     std::vector<std::int32_t> stagesOf(const std::vector<Way>& ways)
     {
         std::vector<std::int32_t> result;
+        result.reserve(ways.size());
         for (const Way& item : ways)
             result.push_back(item.mToStage);
         return result;
@@ -373,7 +374,7 @@ namespace
         return &progress;
     }
 
-    Progress progressOf(std::map<ESM::RefId, std::int32_t> stages, std::set<ESM::RefId> finished = {})
+    Progress progressOf(const std::map<ESM::RefId, std::int32_t>& stages, const std::set<ESM::RefId>& finished = {})
     {
         Progress progress;
         progress.mStage = [stages](const ESM::RefId& id) {

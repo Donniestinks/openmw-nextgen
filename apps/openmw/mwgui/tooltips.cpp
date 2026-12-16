@@ -405,7 +405,7 @@ namespace MWGui
         const std::int32_t textX = padding + (isItem ? iconSize + 12 : 0);
         const std::int32_t textW = maxWidth - textX - padding;
 
-        MyGUI::Widget* box
+        auto* box
             = mWorldPanel->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(0, 0, maxWidth, 100), MyGUI::Align::Default);
         box->setNeedMouseFocus(false);
         MyGUI::ImageBox* back = addRect(box, 0, 0, maxWidth, 100, sPanelColour, 0.88f);

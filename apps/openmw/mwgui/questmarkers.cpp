@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <span>
 
@@ -252,9 +253,9 @@ namespace MWGui
         if (!autoTrack || mTrackedRestored)
             return anyMoved;
         const auto& entries = journal->getEntries();
-        for (auto it = entries.rbegin(); it != entries.rend(); ++it)
+        for (const auto& entrie : std::views::reverse(entries))
         {
-            const auto quest = journal->getQuests().find(it->mTopic);
+            const auto quest = journal->getQuests().find(entrie.mTopic);
             if (quest == journal->getQuests().end()
                 || finished.isFinished(quest->second.getName(), quest->second.isFinished())
                 || QuestLog::isNote(quest->first, quest->second.getName()))
@@ -335,7 +336,7 @@ namespace MWGui
         const ESM::RefId& cellId, QuestTargets::Task task) const
     {
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-        const std::string name = cellId.getRefIdString();
+        const std::string& name = cellId.getRefIdString();
         if (const ESM::Cell* cell = store.get<ESM::Cell>().search(name); cell != nullptr && !cell->isExterior())
         {
             // The place is where the player comes in, not where a door from one of its own rooms comes out.

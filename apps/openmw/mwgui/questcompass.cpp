@@ -4,9 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <string>
 
-#include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
 #include <MyGUI_TextBox.h>
 #include <osg/Math>
@@ -113,7 +111,7 @@ namespace MWGui
         // The middle of the compass, where the camera faces.
         addRect(mRoot, mWidth / 2, 0, 1, 5, sBrightColour, 0.9f);
 
-        for (float direction = 0.f; direction < 360.f; direction += sTickStep)
+        for (std::int32_t tick = 0; static_cast<float>(tick) * sTickStep < 360.f; ++tick)
             mTicks.push_back(addRect(mRoot, 0, sHeight - 7, 1, 6, sDimColour, 0.8f));
         for (const Label& label : sLabels)
             mLabels.push_back(
@@ -158,11 +156,11 @@ namespace MWGui
 
         while (mMarkers.size() < targets.size())
         {
-            MyGUI::ImageBox* marker
+            auto* marker
                 = mRoot->createWidget<MyGUI::ImageBox>("ImageBox", MyGUI::IntCoord(0, 0, 0, 0), MyGUI::Align::Default);
             marker->setNeedMouseFocus(false);
             mMarkers.push_back(marker);
-            MyGUI::ImageBox* arrow = mRoot->createWidget<MyGUI::ImageBox>("ImageBox",
+            auto* arrow = mRoot->createWidget<MyGUI::ImageBox>("ImageBox",
                 MyGUI::IntCoord(0, (sHeight - sArrowSize) / 2, sArrowSize, sArrowSize), MyGUI::Align::Default);
             arrow->setNeedMouseFocus(false);
             mArrows.push_back(arrow);

@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 
 #include <MyGUI_ImageBox.h>
 #include <MyGUI_LayerManager.h>
@@ -93,7 +95,7 @@ namespace MWGui
             if (const Settings::SettingValue<bool>* setting = boolSetting(option))
                 return setting->get() ? "#{Interface:On}" : "#{Interface:Off}";
             const float fatigue = sRunFatigueChoices[nearestRunFatigueChoice(Settings::game().mRunFatigue)];
-            return std::to_string(static_cast<std::int32_t>(fatigue * 100.f + 0.5f)) + "%";
+            return std::to_string(std::lround(fatigue * 100.f)) + "%";
         }
 
         void applyChangedSettings()
@@ -155,7 +157,7 @@ namespace MWGui
     void GameOptionsDialog::change(std::int32_t delta, bool wrap)
     {
         const std::int32_t focus = mList.getFocus();
-        if (focus < 0 || focus >= static_cast<std::int32_t>(sOptions.size()))
+        if (focus < 0 || std::cmp_greater_equal(focus, sOptions.size()))
             return;
         const Option option = sOptions[static_cast<std::size_t>(focus)].mOption;
         if (Settings::SettingValue<bool>* setting = boolSetting(option))

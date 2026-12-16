@@ -88,7 +88,7 @@ namespace MWGui
         inline const MyGUI::Colour sTextColour = MyGUI::Colour::parse("#caa560");
         inline const MyGUI::Colour sBrightColour = MyGUI::Colour::parse("#dfc99f");
         inline const MyGUI::Colour sDimColour = MyGUI::Colour::parse("#8c7a55");
-        inline const MyGUI::Colour sActiveColour = MyGUI::Colour::White;
+        inline const MyGUI::Colour sActiveColour{ 1.f, 1.f, 1.f };
         inline const MyGUI::Colour sAccentColour = MyGUI::Colour::parse("#caa560");
         inline const MyGUI::Colour sNewColour = MyGUI::Colour::parse("#7fb3ff");
         inline const MyGUI::Colour sBetterColour = MyGUI::Colour::parse("#7fd36b");
@@ -192,7 +192,7 @@ namespace MWGui
         /// pointerHoldStart.
         std::int32_t drawHints(MyGUI::Widget* parent, std::int32_t x, std::int32_t width, std::int32_t bottom,
             const std::vector<Hint>& hints, SDL_GamepadButton holdButton = SDL_GAMEPAD_BUTTON_INVALID,
-            std::function<void(float x, float y, bool lifted)> onHold = nullptr);
+            const std::function<void(float x, float y, bool lifted)>& onHold = nullptr);
         /// How tall drawHints would draw the hints in the width.
         std::int32_t hintsHeight(MyGUI::Widget* parent, std::int32_t width, const std::vector<Hint>& hints);
 
@@ -330,9 +330,9 @@ namespace MWGui
         bool draw(MyGUI::Widget* parent, std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h,
             const std::vector<Row>& rows,
             const std::function<void(std::size_t row, std::int32_t y, bool focused)>& drawRow,
-            std::function<void()> onChange, std::function<void()> onActivate,
-            std::function<void(float mm, bool started)> onSlide = nullptr,
-            std::function<void(float x, float y, bool lifted)> onHold = nullptr);
+            const std::function<void()>& onChange, const std::function<void()>& onActivate,
+            const std::function<void(float mm, bool started)>& onSlide = nullptr,
+            const std::function<void(float x, float y, bool lifted)>& onHold = nullptr);
 
     private:
         std::int32_t mFocus = 0;

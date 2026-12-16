@@ -7,9 +7,7 @@
 #include <apps/openmw/mwrender/camera.hpp>
 #include <apps/openmw/mwrender/placingpreview.hpp>
 #include <apps/openmw/mwrender/renderingmanager.hpp>
-#include <apps/openmw/mwworld/cellref.hpp>
 #include <apps/openmw/mwworld/class.hpp>
-#include <components/sceneutil/lightmanager.hpp>
 
 #include "placingrules.hpp"
 

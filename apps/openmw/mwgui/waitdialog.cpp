@@ -5,9 +5,6 @@
 #include <format>
 
 #include <MyGUI_Gui.h>
-#include <MyGUI_ILayer.h>
-#include <MyGUI_InputManager.h>
-#include <MyGUI_LayerManager.h>
 #include <MyGUI_ProgressBar.h>
 #include <MyGUI_ScrollBar.h>
 
@@ -145,7 +142,7 @@ namespace MWGui
 
     void WaitDialog::changeHours(std::int32_t delta)
     {
-        const std::int32_t range = static_cast<std::int32_t>(mHourSlider->getScrollRange());
+        const auto range = static_cast<std::int32_t>(mHourSlider->getScrollRange());
         const std::int32_t position
             = std::clamp(static_cast<std::int32_t>(mHourSlider->getScrollPosition()) + delta, 0, range - 1);
         mHourSlider->setScrollPosition(static_cast<std::size_t>(position));
@@ -184,7 +181,7 @@ namespace MWGui
 
         // The hours, with arrows for the d-pad, and when the rest ends.
         ty = y + 128;
-        const std::int32_t range = static_cast<std::int32_t>(mHourSlider->getScrollRange());
+        const auto range = static_cast<std::int32_t>(mHourSlider->getScrollRange());
         addGlyph(mPanel, innerX, ty + 10, 26, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
         addGlyph(mPanel, innerX + innerW - 26, ty + 10, 26, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
         // Clicking an arrow changes the hours by one, as pressing that way on the d-pad does.

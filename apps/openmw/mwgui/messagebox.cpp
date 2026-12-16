@@ -232,7 +232,7 @@ namespace MWGui
             const std::vector<std::string> lines
                 = wrapText(mPanel, localised(messageBox->getMessage()), maxWidth - 2 * padding, sFontLarge, 4);
             const std::int32_t boxHeight = static_cast<std::int32_t>(lines.size()) * lineHeight + 2 * padding - 6;
-            MyGUI::Widget* box = mPanel->createWidget<MyGUI::Widget>(
+            auto* box = mPanel->createWidget<MyGUI::Widget>(
                 "", MyGUI::IntCoord(0, bottom - boxHeight, maxWidth, boxHeight), MyGUI::Align::Default);
             box->setNeedMouseFocus(false);
             MyGUI::ImageBox* back = addRect(box, 0, 0, maxWidth, boxHeight, sPanelColour, 0.88f);

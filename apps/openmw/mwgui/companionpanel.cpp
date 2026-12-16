@@ -155,7 +155,7 @@ namespace MWGui
             MyGUI::Gui::getInstance().destroyWidget(mRoot->getChildAt(0));
 
         const MyGUI::IntSize size = mRoot->getSize();
-        const std::int32_t x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
+        const auto x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
         const std::int32_t w = size.width - sPanelMargin - x;
         addRect(mRoot, x, sPanelTop, w, sPanelBottom - sPanelTop, sPanelBackColour);
         addRect(mRoot, x, sPanelTop, w, 1, sAccentColour, 0.6f);
@@ -199,7 +199,7 @@ namespace MWGui
         const std::int32_t contentTop = sPanelTop + 82;
         addRect(mRoot, x + 20, contentTop - 6, w - 40, 1, sAccentColour, 0.2f);
 
-        const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
+        const auto listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
         drawList(x + 8, contentTop, listW - 8, sPanelBottom - 8 - contentTop, buildRows());
         addRect(mRoot, x + listW + 4, contentTop, 1, sPanelBottom - 16 - contentTop, sAccentColour, 0.15f);
 
@@ -231,6 +231,7 @@ namespace MWGui
         std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h, const std::vector<Row>& rows)
     {
         std::vector<ControllerList::Row> listRows;
+        listRows.reserve(rows.size());
         for (const Row& row : rows)
             listRows.push_back({ row.mItem < 0 ? sHeaderRowHeight : sEntryHeight, row.mItem >= 0 });
 

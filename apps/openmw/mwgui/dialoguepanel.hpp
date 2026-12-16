@@ -33,6 +33,8 @@ namespace MWGui
     public:
         explicit DialoguePanel(DialogueWindow& window);
         ~DialoguePanel();
+        DialoguePanel(const DialoguePanel&) = delete;
+        DialoguePanel& operator=(const DialoguePanel&) = delete;
 
         void show();
         /// Hides the panel. When the conversation ended, it also forgets the tab and selection.

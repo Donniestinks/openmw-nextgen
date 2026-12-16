@@ -170,6 +170,7 @@ namespace MWAutomation
             }
             DoorGroups groups;
             std::vector<ESM::RefId> places;
+            places.reserve(parent.size());
             for (const auto& [place, up] : parent)
                 places.push_back(place);
             for (const ESM::RefId& place : places)

@@ -27,6 +27,8 @@ namespace MWGui
     public:
         explicit LootPanel(ContainerWindow& window);
         ~LootPanel();
+        LootPanel(const LootPanel&) = delete;
+        LootPanel& operator=(const LootPanel&) = delete;
 
         void show();
         void hide();

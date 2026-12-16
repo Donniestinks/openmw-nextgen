@@ -36,7 +36,7 @@ namespace MWInput
         /// The tutorial's record, of the characters that have seen it and when the game was last played with touch, is
         /// kept in tutorialFile.
         TouchManager(BindingsManager* bindingsManager, MouseManager* mouseManager, SDL_Window* window,
-            const std::filesystem::path& tutorialFile);
+            std::filesystem::path tutorialFile);
         ~TouchManager() override;
 
         void fingerPressed(const SDL_TouchFingerEvent& arg) override;

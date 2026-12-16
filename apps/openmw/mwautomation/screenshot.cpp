@@ -4,14 +4,12 @@
 #include <cstdint>
 #include <cstring>
 #include <fstream>
-#include <mutex>
 #include <stdexcept>
 #include <utility>
 
 #include <osg/Image>
 #include <osgDB/ReaderWriter>
 #include <osgDB/Registry>
-#include <osgViewer/Viewer>
 
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <components/files/conversion.hpp>
@@ -44,7 +42,7 @@ namespace MWAutomation
                 const std::int32_t sourceRow = image.t() - (y + height) + row;
                 std::memcpy(result->data(0, static_cast<std::uint32_t>(row)),
                     image.data(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(sourceRow)),
-                    static_cast<std::uint32_t>(width) * pixelSize);
+                    static_cast<std::size_t>(width) * pixelSize);
             }
             return result;
         }

@@ -1,6 +1,7 @@
 #include "actionmanager.hpp"
 
 #include <cstdint>
+#include <utility>
 
 #include <MyGUI_InputManager.h>
 #include <SDL3/SDL_keyboard.h>
@@ -59,7 +60,7 @@ namespace MWInput
         const auto inputManager = MWBase::Environment::get().getInputManager();
         MWBase::WindowManager* windowManager = MWBase::Environment::get().getWindowManager();
         const bool playing = !windowManager->isGuiMode();
-        for (std::int32_t direction = 0; direction < static_cast<std::int32_t>(mDpadPresses.size()); ++direction)
+        for (std::int32_t direction = 0; std::cmp_less(direction, mDpadPresses.size()); ++direction)
         {
             const SDL_GamepadButton button = sDirections[static_cast<std::size_t>(direction)];
             // A direction the player bound to an action of their own does that action instead.

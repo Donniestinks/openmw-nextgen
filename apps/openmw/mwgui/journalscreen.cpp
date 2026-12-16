@@ -5,8 +5,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <string_view>
+#include <utility>
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
@@ -59,9 +59,14 @@ namespace MWGui
         {
             const auto channel
                 = [](float value) { return static_cast<std::int32_t>(std::lround(std::clamp(value, 0.f, 1.f) * 255)); };
-            char tag[8];
-            std::snprintf(
-                tag, sizeof(tag), "#%02X%02X%02X", channel(colour.red), channel(colour.green), channel(colour.blue));
+            constexpr std::string_view hex = "0123456789ABCDEF";
+            std::string tag = "#";
+            for (const float value : { colour.red, colour.green, colour.blue })
+            {
+                const std::int32_t c = channel(value);
+                tag += hex[static_cast<std::size_t>(c >> 4)];
+                tag += hex[static_cast<std::size_t>(c & 0xF)];
+            }
             return tag;
         }
 
@@ -244,6 +249,7 @@ namespace MWGui
                 ++inProgress;
         }
         std::vector<std::string> captions;
+        captions.reserve(sTabCount);
         for (std::int32_t tab = 0; tab < sTabCount; ++tab)
             captions.push_back(tabKey(tab));
         drawTabRow(mContent, size.width, captions, static_cast<std::int32_t>(mTab),
@@ -288,6 +294,7 @@ namespace MWGui
             sDimColour);
 
         std::vector<ControllerList::Row> listRows;
+        listRows.reserve(rows.size());
         for (const Row& row : rows)
             listRows.push_back({ row.mEntry < 0 ? sHeaderRowHeight : sEntryHeight, row.mEntry >= 0 });
         const auto drawRow = [&](std::size_t i, std::int32_t rowY, bool focused) {
@@ -329,7 +336,7 @@ namespace MWGui
                 fullName, fullName == quest.mName ? quest.mNameKept : 0, sFontNormal, nameColour);
         if (tracked)
         {
-            MyGUI::ImageBox* marker = mContent->createWidget<MyGUI::ImageBox>("ImageBox",
+            auto* marker = mContent->createWidget<MyGUI::ImageBox>("ImageBox",
                 MyGUI::IntCoord(name->getLeft() + name->getTextSize().width + 6, y + 8, 18, 18), MyGUI::Align::Default);
             marker->setImageTexture("textures\\omw\\quest_marker.png");
             marker->setNeedMouseFocus(false);
@@ -402,7 +409,7 @@ namespace MWGui
         // The entries, newest first, on a page the right stick scrolls when they don't fit. They are drawn first, to
         // know which topics they highlight and how tall they are. The area is fitted above the button hints after.
         constexpr std::int32_t barWidth = 4;
-        MyGUI::Widget* area = mContent->createWidget<MyGUI::Widget>(
+        auto* area = mContent->createWidget<MyGUI::Widget>(
             "", MyGUI::IntCoord(innerX, ty, innerW, std::max(0, y + h - ty)), MyGUI::Align::Default);
         area->setNeedMouseFocus(false);
         constexpr std::int32_t unlimitedHeight = 1 << 20;
@@ -627,7 +634,7 @@ namespace MWGui
     {
         if (mEntriesPaper == nullptr)
             return;
-        const std::int32_t offset = static_cast<std::int32_t>(mEntriesScroll);
+        const auto offset = static_cast<std::int32_t>(mEntriesScroll);
         mEntriesPaper->setPosition(0, -offset);
         if (mEntriesScrollThumb != nullptr && mEntriesScrollMax > 0)
         {
@@ -697,7 +704,7 @@ namespace MWGui
 
     void JournalScreen::openLink(std::int32_t link)
     {
-        if (link < 0 || link >= static_cast<std::int32_t>(mLinks.size()))
+        if (link < 0 || std::cmp_greater_equal(link, mLinks.size()))
             return;
         const std::int32_t before = mInDetails ? link : 0;
         mInDetails = true;
@@ -792,7 +799,7 @@ namespace MWGui
         const std::int32_t focus = next != starts.end() ? *next : starts.front();
         mSelected = mQuests[static_cast<std::size_t>(quests[static_cast<std::size_t>(focus)])].mKey;
         // The group's header goes to the top of the list, so the whole group shows.
-        for (std::int32_t i = 1; i < static_cast<std::int32_t>(rows.size()); ++i)
+        for (std::int32_t i = 1; std::cmp_less(i, rows.size()); ++i)
             if (rows[static_cast<std::size_t>(i)].mEntry == focus)
                 mList.setScroll(i - 1);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));

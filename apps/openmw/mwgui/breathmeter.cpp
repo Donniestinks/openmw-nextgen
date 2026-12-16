@@ -66,8 +66,6 @@ namespace MWGui
             mRoot->getChildAt(i)->setNeedMouseFocus(false);
     }
 
-    BreathMeter::~BreathMeter() = default;
-
     void BreathMeter::setVisible(bool visible)
     {
         mRoot->setVisible(visible);
@@ -76,7 +74,7 @@ namespace MWGui
     void BreathMeter::setTimeLeft(float timeLeft, float maxTime)
     {
         const float fraction = Breath::fraction(timeLeft, maxTime);
-        const std::int32_t filled = static_cast<std::int32_t>(std::round(sBarWidth * fraction));
+        const auto filled = static_cast<std::int32_t>(std::round(sBarWidth * fraction));
         mFill->setVisible(filled > 0);
         mFill->setSize(filled, sBarHeight);
 

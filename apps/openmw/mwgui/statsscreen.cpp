@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <iterator>
 #include <limits>
+#include <utility>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/journal.hpp>
@@ -169,7 +170,7 @@ namespace MWGui
             const float requirement = npcStats.getSkillProgressRequirement(skill, playerClass());
             if (requirement <= 0.f)
                 return 0;
-            return static_cast<std::int32_t>(npcStats.getSkill(skill).getProgress() / requirement * 100.f + 0.5f);
+            return static_cast<std::int32_t>(std::lround(npcStats.getSkill(skill).getProgress() / requirement * 100.f));
         }
 
         std::int32_t levelUpTotal()
@@ -388,6 +389,7 @@ namespace MWGui
             return;
 
         std::vector<std::string> captions;
+        captions.reserve(sTabCount);
         for (std::int32_t tab = 0; tab < sTabCount; ++tab)
             captions.push_back(tabKey(tab));
         drawTabRow(mContent, size.width, captions, static_cast<std::int32_t>(mTab),
@@ -444,7 +446,7 @@ namespace MWGui
 
         // A row of tiles, each as wide as its share of the weights, or all as wide as each other.
         const auto row = [&](std::vector<Info> infos, std::int32_t h, std::vector<std::int32_t> weights = {}) {
-            const std::int32_t count = static_cast<std::int32_t>(infos.size());
+            const auto count = static_cast<std::int32_t>(infos.size());
             if (weights.empty())
                 weights.assign(infos.size(), 1);
             std::int32_t sum = 0;
@@ -481,11 +483,10 @@ namespace MWGui
         for (std::size_t i = 0; i < mTiles.size(); ++i)
         {
             const MyGUI::IntCoord& coord = mTiles[i].second;
-            drawTile(coord.left, coord.top, coord.width, coord.height, mTiles[i].first,
-                static_cast<std::int32_t>(i) == mTileFocus);
+            drawTile(coord.left, coord.top, coord.width, coord.height, mTiles[i].first, std::cmp_equal(i, mTileFocus));
             // Pointing at a tile or clicking it selects it, to show its details. A does nothing more here, except on
             // the Quests tile, where it moves into the breakdown's questlines.
-            const std::int32_t tile = static_cast<std::int32_t>(i);
+            const auto tile = static_cast<std::int32_t>(i);
             const auto select = [this, tile] { focusTileWithPointer(tile); };
             addPointerTarget(mContent, coord.left, coord.top, coord.width, coord.height, select, select);
         }
@@ -687,7 +688,7 @@ namespace MWGui
         rows.push_back(Row{ "#{sFaction}", -1 });
         if (entries.size() <= 2)
             rows.push_back(Row{ "#{Interface:StatsNoFactions}", -2 });
-        for (std::int32_t i = 2; i < static_cast<std::int32_t>(entries.size()); ++i)
+        for (std::int32_t i = 2; std::cmp_less(i, entries.size()); ++i)
             rows.push_back(Row{ {}, i });
         return rows;
     }
@@ -701,6 +702,7 @@ namespace MWGui
             return;
 
         std::vector<ControllerList::Row> listRows;
+        listRows.reserve(rows.size());
         for (const Row& row : rows)
             listRows.push_back({ row.mEntry < 0 ? sHeaderRowHeight : sEntryHeight, row.mEntry >= 0 });
         const auto drawRow = [&](std::size_t i, std::int32_t rowY, bool focused) {
@@ -787,7 +789,7 @@ namespace MWGui
                     const auto& ranks = npcStats.getFactionRanks();
                     const auto it = ranks.find(info.mId);
                     const std::int32_t rank = it != ranks.end() ? std::max(0, it->second) : 0;
-                    if (rank < static_cast<std::int32_t>(faction->mRanks.size()))
+                    if (std::cmp_less(rank, faction->mRanks.size()))
                         second = escaped(faction->mRanks[static_cast<std::size_t>(rank)]);
                     addText(mContent, x + w - valueW - 8, y + 2, valueW, 26,
                         "#{Interface:StatsRank} " + std::to_string(rank + 1) + " / "
@@ -1123,7 +1125,7 @@ namespace MWGui
                 const bool expelled = npcStats.getExpelled(info.mId);
                 title(escaped(faction->mName),
                     expelled ? std::string("#{sExpelled}")
-                             : (rank < static_cast<std::int32_t>(faction->mRanks.size())
+                             : (std::cmp_less(rank, faction->mRanks.size())
                                        ? escaped(faction->mRanks[static_cast<std::size_t>(rank)])
                                        : std::string()),
                     {});
@@ -1132,7 +1134,7 @@ namespace MWGui
                 const std::int32_t next = rank + 1;
                 if (expelled)
                     break;
-                if (next >= static_cast<std::int32_t>(faction->mRanks.size())
+                if (std::cmp_greater_equal(next, faction->mRanks.size())
                     || faction->mRanks[static_cast<std::size_t>(next)].empty())
                 {
                     ty += 8;
@@ -1272,7 +1274,7 @@ namespace MWGui
         const auto next = std::upper_bound(starts.begin(), starts.end(), list.getFocus());
         list.setFocus(next != starts.end() ? *next : starts.front());
         // The group's header goes to the top of the list, so the whole group shows.
-        for (std::int32_t i = 1; i < static_cast<std::int32_t>(rows.size()); ++i)
+        for (std::int32_t i = 1; std::cmp_less(i, rows.size()); ++i)
             if (rows[static_cast<std::size_t>(i)].mEntry == list.getFocus())
                 list.setScroll(i - 1);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));

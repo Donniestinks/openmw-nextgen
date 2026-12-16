@@ -14,7 +14,6 @@
 #else
 #include <cerrno>
 
-#include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -60,6 +59,7 @@ namespace MWAutomation
 
         void setNonBlocking(NativeSocket socket)
         {
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): POSIX declares fcntl variadic
             fcntl(socket, F_SETFL, fcntl(socket, F_GETFL, 0) | O_NONBLOCK);
         }
 #endif
@@ -124,7 +124,7 @@ namespace MWAutomation
         }
     }
 
-    void Server::send(ClientId client, std::string line)
+    void Server::send(ClientId client, const std::string& line)
     {
         auto it = mConnections.find(client);
         if (it == mConnections.end())

@@ -26,7 +26,7 @@ namespace MWGui
     /// round when wrap is true, and stops at the end otherwise.
     inline float stepRunFatigueChoice(float value, std::int32_t delta, bool wrap)
     {
-        const std::int32_t count = static_cast<std::int32_t>(sRunFatigueChoices.size());
+        const auto count = static_cast<std::int32_t>(sRunFatigueChoices.size());
         std::int32_t index = static_cast<std::int32_t>(nearestRunFatigueChoice(value)) + delta;
         if (wrap)
             index = ((index % count) + count) % count;

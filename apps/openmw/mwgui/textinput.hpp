@@ -36,7 +36,7 @@ namespace MWGui
         bool takesTypedText() const override { return true; }
 
     private:
-        MyGUI::EditBox* mTextEdit;
+        MyGUI::EditBox* mTextEdit{};
 
         // In controller menus mode, a panel with an on-screen keyboard shows instead of this window. The edit box
         // keeps the text, so a real keyboard still types into it.

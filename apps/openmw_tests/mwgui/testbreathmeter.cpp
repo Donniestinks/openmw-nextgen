@@ -32,8 +32,9 @@ namespace
         EXPECT_FLOAT_EQ(Breath::pulse(0.f), 1.f);
         EXPECT_NEAR(Breath::pulse(0.5f), 1.f / 3.f, 1e-5f);
         EXPECT_NEAR(Breath::pulse(1.f), 1.f, 1e-5f);
-        for (float t = 0.f; t < 2.f; t += 0.05f)
+        for (std::int32_t step = 0; step < 40; ++step)
         {
+            const float t = static_cast<float>(step) * 0.05f;
             EXPECT_GE(Breath::pulse(t), 1.f / 3.f - 1e-5f);
             EXPECT_LE(Breath::pulse(t), 1.f + 1e-5f);
         }

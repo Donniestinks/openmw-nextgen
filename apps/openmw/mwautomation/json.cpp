@@ -5,8 +5,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <stdexcept>
+#include <string_view>
 
 namespace MWAutomation
 {
@@ -282,9 +282,11 @@ namespace MWAutomation
                     default:
                         if (static_cast<std::uint8_t>(c) < 0x20)
                         {
-                            char buffer[8];
-                            std::snprintf(buffer, sizeof(buffer), "\\u%04x", static_cast<std::uint32_t>(c));
-                            out += buffer;
+                            constexpr std::string_view hex = "0123456789abcdef";
+                            const auto code = static_cast<std::uint8_t>(c);
+                            out += "\\u00";
+                            out += hex[code >> 4];
+                            out += hex[code & 0xF];
                         }
                         else
                             out += c;
@@ -382,7 +384,7 @@ namespace MWAutomation
     {
         if (isNull())
             mValue = Object();
-        Object& members = std::get<Object>(mValue);
+        auto& members = std::get<Object>(mValue);
         for (auto& [name, existing] : members)
         {
             if (name == key)

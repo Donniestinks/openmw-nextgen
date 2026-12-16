@@ -76,7 +76,7 @@ namespace MWGui
         // Shows the class's picture where the choice screen leaves room for it.
         void addClassImage(MyGUI::Widget* root, const MyGUI::IntCoord& coord, const ESM::RefId& classId)
         {
-            MyGUI::ImageBox* image = root->createWidget<MyGUI::ImageBox>("ImageBox", coord, MyGUI::Align::Default);
+            auto* image = root->createWidget<MyGUI::ImageBox>("ImageBox", coord, MyGUI::Align::Default);
             image->setNeedMouseFocus(false);
             setClassImage(image, classId);
         }
@@ -615,6 +615,7 @@ namespace MWGui
         {
             hideForPanel();
             std::vector<std::string> answers;
+            answers.reserve(mButtons.size());
             for (const MyGUI::Button* button : mButtons)
                 answers.push_back(button->getCaption().asUTF8());
             mControllerFocus = 0;

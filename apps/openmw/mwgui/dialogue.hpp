@@ -48,7 +48,7 @@ namespace MWGui
     class PersuasionDialog : public WindowModal
     {
     public:
-        PersuasionDialog(std::unique_ptr<ResponseCallback> callback);
+        explicit PersuasionDialog(std::unique_ptr<ResponseCallback> callback);
         ~PersuasionDialog() override;
 
         void onOpen() override;

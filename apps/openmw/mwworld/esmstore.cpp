@@ -28,7 +28,6 @@
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/luascripts.hpp>
 #include <components/esm/records.hpp> // IWYU pragma: keep: every record type whole, which the stores' tuple instantiates
-#include <components/esm/records.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm/util.hpp>
 #include <components/esm3/cellref.hpp>
@@ -106,9 +105,9 @@ namespace
                     == cell.mMovedRefs.end())
                 {
                     if (!ref.mKey.empty())
-                        keyIDs.insert(std::move(ref.mKey));
+                        keyIDs.insert(ref.mKey);
                     addDoor(cell, ref, refs.emplace_back(ref.mRefNum, refIDs.size(), cellIndex), doors);
-                    refIDs.push_back(std::move(ref.mRefID));
+                    refIDs.push_back(ref.mRefID);
                 }
             }
         }
@@ -119,7 +118,7 @@ namespace
             else
             {
                 if (!value.mKey.empty())
-                    keyIDs.insert(std::move(value.mKey));
+                    keyIDs.insert(value.mKey);
                 addDoor(cell, value, refs.emplace_back(value.mRefNum, refIDs.size(), cellIndex), doors);
                 refIDs.push_back(value.mRefID);
             }

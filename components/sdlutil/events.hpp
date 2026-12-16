@@ -91,7 +91,7 @@ namespace SDLUtil
     class TouchListener
     {
     public:
-        virtual ~TouchListener() {}
+        virtual ~TouchListener() = default;
         virtual void fingerPressed(const SDL_TouchFingerEvent& arg) = 0;
         virtual void fingerMoved(const SDL_TouchFingerEvent& arg) = 0;
         virtual void fingerReleased(const SDL_TouchFingerEvent& arg) = 0;

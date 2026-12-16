@@ -30,6 +30,8 @@ namespace MWGui
         explicit ToolPanel(Repair& window);
         explicit ToolPanel(Recharge& window);
         ~ToolPanel();
+        ToolPanel(const ToolPanel&) = delete;
+        ToolPanel& operator=(const ToolPanel&) = delete;
 
         void show();
         void hide();
@@ -48,7 +50,7 @@ namespace MWGui
 
         MWWorld::Ptr tool() const;
         std::vector<MWWorld::Ptr> tools() const;
-        void setTool(const MWWorld::Ptr& tool);
+        void setTool(const MWWorld::Ptr& item);
         // The item's condition or charge now, and at most.
         std::pair<std::int32_t, std::int32_t> itemValues(const MWWorld::Ptr& item) const;
 

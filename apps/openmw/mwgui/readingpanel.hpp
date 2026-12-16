@@ -19,7 +19,10 @@ namespace MWGui
     class ReadingPanel
     {
     public:
+        ReadingPanel() = default;
         ~ReadingPanel();
+        ReadingPanel(const ReadingPanel&) = delete;
+        ReadingPanel& operator=(const ReadingPanel&) = delete;
 
         void show(const std::string& title, const std::string& text, bool shrinkTextAtLastTag, bool canTake);
         void hide();

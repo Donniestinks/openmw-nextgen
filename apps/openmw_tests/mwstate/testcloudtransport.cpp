@@ -13,7 +13,6 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #else
-#include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -112,7 +111,9 @@ namespace MWState
                 address.sin_family = AF_INET;
                 address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
                 address.sin_port = htons(mPort);
-                connect(wake, reinterpret_cast<sockaddr*>(&address), sizeof(address));
+                // Only wakes the server thread; whether it connects makes no difference to the join.
+                [[maybe_unused]] const auto connected
+                    = connect(wake, reinterpret_cast<sockaddr*>(&address), sizeof(address));
                 mThread.join();
                 closeSocket(wake);
                 closeSocket(mListener);
@@ -125,7 +126,7 @@ namespace MWState
 
             Request lastRequest()
             {
-                std::lock_guard lock(mMutex);
+                std::scoped_lock lock(mMutex);
                 return mLast;
             }
 
@@ -215,8 +216,8 @@ namespace MWState
                         return;
                 request.mBody = std::move(data);
                 {
-                    std::lock_guard lock(mMutex);
-                    mLast = request;
+                    std::scoped_lock lock(mMutex);
+                    mLast = std::move(request);
                 }
 
                 const std::size_t declared = mReply.mLength.value_or(mReply.mBody.size());

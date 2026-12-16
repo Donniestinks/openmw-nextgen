@@ -1,10 +1,10 @@
 #include "magicscreen.hpp"
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <utility>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
@@ -472,6 +472,7 @@ namespace MWGui
             return;
 
         std::vector<std::string> captions;
+        captions.reserve(sTabCount);
         for (std::int32_t tab = 0; tab < sTabCount; ++tab)
             captions.push_back(tabKey(tab));
         const auto& magicka = actor.getClass().getCreatureStats(actor).getMagicka();
@@ -640,6 +641,7 @@ namespace MWGui
         const std::int32_t listBottom = y + h - 4;
 
         std::vector<ControllerList::Row> listRows;
+        listRows.reserve(rows.size());
         for (const Row& row : rows)
             listRows.push_back({ row.mItem < 0 ? sHeaderRowHeight : sEntryHeight, row.mItem >= 0 });
         std::int32_t focusedRowY = -1;
@@ -898,7 +900,7 @@ namespace MWGui
         ControllerList& list = mLists[static_cast<std::size_t>(mTab)];
         // Each group's first entry, and the row of its header.
         std::vector<std::pair<std::int32_t, std::int32_t>> groupStarts;
-        for (std::int32_t i = 0, index = 0; i < static_cast<std::int32_t>(rows.size()); ++i)
+        for (std::int32_t i = 0, index = 0; std::cmp_less(i, rows.size()); ++i)
         {
             if (rows[static_cast<std::size_t>(i)].mItem < 0)
             {

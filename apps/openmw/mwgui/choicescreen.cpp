@@ -26,7 +26,7 @@ namespace MWGui
         // The choices on the left.
         constexpr std::int32_t entryH = 40;
         constexpr std::int32_t listW = 230;
-        const std::int32_t count = static_cast<std::int32_t>(mChoices.size());
+        const auto count = static_cast<std::int32_t>(mChoices.size());
         const std::int32_t visible = std::max(1, (bottom - top - 12) / entryH);
         addRect(root, sMargin, top, listW, bottom - top, sPanelColour, 0.9f);
         const std::vector<ControllerList::Row> rows(
@@ -97,7 +97,7 @@ namespace MWGui
         const std::int32_t hintY = size.height - 48;
         for (const auto& [button, label] : mHints)
         {
-            const SDL_GamepadButton pressed = static_cast<SDL_GamepadButton>(button);
+            const auto pressed = static_cast<SDL_GamepadButton>(button);
             addGlyph(root, hx, hintY + 4, 22, pressed);
             MyGUI::TextBox* text = addText(root, hx + 30, hintY, 220, 30, label, sFontNormal, sBrightColour);
             // Clicking a hint presses its button.

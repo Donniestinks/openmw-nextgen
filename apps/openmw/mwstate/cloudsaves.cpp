@@ -1,6 +1,5 @@
 #include "cloudsaves.hpp"
 
-#include <array>
 #include <charconv>
 #include <chrono>
 #include <cstddef>
@@ -50,7 +49,7 @@ namespace MWState
         std::string result = "Phrase ";
         for (const char ch : phrase)
         {
-            const std::uint8_t c = static_cast<std::uint8_t>(ch);
+            const auto c = static_cast<std::uint8_t>(ch);
             if (isUnreserved(c))
                 result += ch;
             else
@@ -184,7 +183,7 @@ namespace MWState
         const std::string ext = ".omwsave";
         std::filesystem::path path = characterDir / (name + ext);
         for (std::int32_t i = 1; std::filesystem::exists(path); ++i)
-            path = characterDir / (name + " - " + std::to_string(i) + ext);
+            path = characterDir / (name + " - " + std::to_string(i)).append(ext);
         return path;
     }
 

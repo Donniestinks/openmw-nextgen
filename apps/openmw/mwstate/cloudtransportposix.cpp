@@ -23,11 +23,11 @@ namespace MWState
         // every libcurl.so.4, so building the game needs neither curl's headers nor libcurl.
         using CurlHandle = void;
         using CurlCode = std::int32_t;
-        using CurlOffset = long long;
+        using CurlOffset = long long; // NOLINT(google-runtime-int): libcurl's C interface takes long
         struct CurlList;
 
         constexpr CurlCode sCurlOk = 0;
-        constexpr long sCurlGlobalDefault = 3;
+        constexpr long sCurlGlobalDefault = 3; // NOLINT(google-runtime-int): libcurl's C interface takes long
         constexpr std::int32_t sCurlInfoResponseCode = 0x200000 + 2;
 
         enum CurlOption : std::int32_t
@@ -53,7 +53,7 @@ namespace MWState
 
         struct Curl
         {
-            CurlCode (*mGlobalInit)(long flags);
+            CurlCode (*mGlobalInit)(long flags); // NOLINT(google-runtime-int): libcurl's C interface takes long
             CurlHandle* (*mEasyInit)();
             CurlCode (*mEasySetopt)(CurlHandle* handle, std::int32_t option, ...);
             CurlCode (*mEasyPerform)(CurlHandle* handle);
@@ -81,8 +81,11 @@ namespace MWState
                 // Debian and Ubuntu also have a copy built on GnuTLS, under its own name.
                 void* library = nullptr;
                 for (const char* name : { "libcurl.so.4", "libcurl-gnutls.so.4", "libcurl.4.dylib" })
-                    if ((library = dlopen(name, RTLD_NOW | RTLD_LOCAL)) != nullptr)
+                {
+                    library = dlopen(name, RTLD_NOW | RTLD_LOCAL);
+                    if (library != nullptr)
                         break;
+                }
                 if (library == nullptr)
                 {
                     Log(Debug::Warning) << "Cloud saves: this system has no libcurl, so cloud saves aren't available";
@@ -218,7 +221,7 @@ namespace MWState
                 }
 
                 const CurlCode result = curl->mEasyPerform(handle);
-                long status = 0;
+                long status = 0; // NOLINT(google-runtime-int): libcurl's C interface takes long
                 curl->mEasyGetinfo(handle, sCurlInfoResponseCode, &status);
                 curl->mSlistFreeAll(headers);
                 curl->mEasyCleanup(handle);

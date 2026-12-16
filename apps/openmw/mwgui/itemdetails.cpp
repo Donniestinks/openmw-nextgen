@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <utility>
 
 #include <MyGUI_TextBox.h>
 
@@ -188,7 +189,7 @@ namespace MWGui::ItemDetails
     {
         std::pair<std::int32_t, std::int32_t> best(weapon.mData.mChop[0], weapon.mData.mChop[1]);
         for (const auto& attack : { weapon.mData.mSlash, weapon.mData.mThrust })
-            if (attack[1] > best.second)
+            if (std::cmp_greater(attack[1], best.second))
                 best = { attack[0], attack[1] };
         return best;
     }
@@ -349,17 +350,20 @@ namespace MWGui::ItemDetails
         return std::floor(ptr.getClass().getSkillAdjustedArmorRating(ptr, player(), true));
     }
 
-    enum class Group
+    namespace
     {
-        Gold,
-        Weapons,
-        Armor,
-        Clothing,
-        Consumables,
-        Books,
-        Tools,
-        Misc,
-    };
+        enum class Group
+        {
+            Gold,
+            Weapons,
+            Armor,
+            Clothing,
+            Consumables,
+            Books,
+            Tools,
+            Misc,
+        };
+    }
 
     ItemGroup itemGroup(const MWWorld::Ptr& ptr)
     {
@@ -507,6 +511,7 @@ namespace MWGui::ItemDetails
 
         const std::vector<DetailRow> rows = detailRows(ptr);
         std::vector<std::vector<DetailRow>> otherRows;
+        otherRows.reserve(compared.size());
         for (const Compared& other : compared)
             otherRows.push_back(detailRows(other.mItem));
 

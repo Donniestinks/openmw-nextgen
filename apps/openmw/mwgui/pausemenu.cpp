@@ -1,6 +1,7 @@
 #include "pausemenu.hpp"
 
 #include <cstdint>
+#include <utility>
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ILayer.h>
@@ -101,7 +102,7 @@ namespace MWGui
         addRect(mRoot, x + 28, y + sTitleHeight - 12, sPanelWidth - 56, 1, sAccentColour, 0.2f);
 
         std::int32_t rowY = y + sTitleHeight;
-        for (std::int32_t i = 0; i < static_cast<std::int32_t>(mItems.size()); ++i)
+        for (std::int32_t i = 0; std::cmp_less(i, mItems.size()); ++i)
         {
             const bool focused = i == mFocus;
             if (focused)
@@ -135,7 +136,7 @@ namespace MWGui
 
     std::string PauseMenu::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
-        if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH && mFocus < static_cast<std::int32_t>(mItems.size()))
+        if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH && std::cmp_less(mFocus, mItems.size()))
             return mItems[static_cast<std::size_t>(mFocus)];
         if (arg.button == SDL_GAMEPAD_BUTTON_EAST || arg.button == SDL_GAMEPAD_BUTTON_START)
             return "return";
@@ -152,7 +153,7 @@ namespace MWGui
         if (!mHeldDirection.update(duration, dx, dy) || dy == 0)
             return;
         // The list wraps around, so Exit, at the bottom, is one press up from the top.
-        const std::int32_t count = static_cast<std::int32_t>(mItems.size());
+        const auto count = static_cast<std::int32_t>(mItems.size());
         const std::int32_t focus = ((mFocus + dy) % count + count) % count;
         if (focus == mFocus)
             return;

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 
 namespace MWGui::ListScroll
 {
@@ -15,7 +16,7 @@ namespace MWGui::ListScroll
 
     std::int32_t rowOfItem(const std::vector<Row>& rows, std::int32_t item)
     {
-        for (std::int32_t i = 0, seen = 0; i < static_cast<std::int32_t>(rows.size()); ++i)
+        for (std::int32_t i = 0, seen = 0; std::cmp_less(i, rows.size()); ++i)
         {
             if (!rows[static_cast<std::size_t>(i)].mItem)
                 continue;
@@ -66,8 +67,7 @@ namespace MWGui::ListScroll
         std::int32_t lastItemRow = -1;
         std::int32_t rowTop = 0;
         for (std::int32_t i = scroll;
-            i < static_cast<std::int32_t>(rows.size()) && rowTop + rows[static_cast<std::size_t>(i)].mHeight <= height;
-            ++i)
+            std::cmp_less(i, rows.size()) && rowTop + rows[static_cast<std::size_t>(i)].mHeight <= height; ++i)
         {
             rowTop += rows[static_cast<std::size_t>(i)].mHeight;
             if (!rows[static_cast<std::size_t>(i)].mItem)

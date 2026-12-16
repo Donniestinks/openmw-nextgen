@@ -141,7 +141,7 @@ namespace MWGui
         constexpr std::int32_t rowH = 32;
         constexpr std::int32_t labelW = 64;
         const std::int32_t current = targetSlot();
-        for (std::int32_t direction = 0; direction < static_cast<std::int32_t>(sDirections.size()); ++direction)
+        for (std::int32_t direction = 0; std::cmp_less(direction, sDirections.size()); ++direction)
         {
             if (ry + 2 * rowH > y + h)
                 break;
@@ -188,9 +188,9 @@ namespace MWGui
         constexpr std::array<std::pair<std::int32_t, std::int32_t>, 4> steps
             = { { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } };
         const std::int32_t litDirection = (slot - 1) % static_cast<std::int32_t>(sDirections.size());
-        const bool held = slot > static_cast<std::int32_t>(sDirections.size());
+        const bool held = std::cmp_greater(slot, sDirections.size());
         addRect(parent, x + 2 * cell, y + 2 * cell, cell, cell, sDimColour, 0.6f);
-        for (std::int32_t direction = 0; direction < static_cast<std::int32_t>(steps.size()); ++direction)
+        for (std::int32_t direction = 0; std::cmp_less(direction, steps.size()); ++direction)
         {
             for (std::int32_t distance = 1; distance <= 2; ++distance)
             {

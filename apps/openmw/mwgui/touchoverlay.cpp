@@ -11,7 +11,6 @@
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_LanguageManager.h>
-#include <MyGUI_TextBox.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
@@ -129,12 +128,12 @@ namespace MWGui
         for (std::size_t i = 0; i < boxes.size() && i < captions.size(); ++i)
         {
             const MyGUI::IntCoord box = toCanvas(boxes[i], screen);
-            const bool lit = static_cast<std::int32_t>(i) == highlighted;
+            const bool lit = std::cmp_equal(i, highlighted);
             addRect(root, box.left, box.top, box.width, box.height, sPanelColour, 0.9f);
             addRect(root, box.left, box.top, box.width, 1, sAccentColour, 0.6f);
             if (lit)
                 addRect(root, box.left + 2, box.top + 2, box.width - 4, box.height - 4, sAccentColour, 0.35f);
-            if (static_cast<std::int32_t>(i) == current)
+            if (std::cmp_equal(i, current))
                 addRect(root, box.left + box.width / 4, box.bottom() - 6, box.width / 2, 3, sAccentColour);
             addText(root, box.left, box.top, box.width, box.height, captions[i], sFontNormal,
                 lit ? sActiveColour : sTextColour, MyGUI::Align::Center);
@@ -201,7 +200,7 @@ namespace MWGui
         addCornerLabel(root, sneak, false, true, "TouchTutorialSneak", "TouchTutorialTap");
 
         // The edges' swipes, each with an arrow in from its band.
-        const std::int32_t arrow = static_cast<std::int32_t>(12 * mm);
+        const auto arrow = static_cast<std::int32_t>(12 * mm);
         const std::int32_t thickness = std::max(3, static_cast<std::int32_t>(0.8f * mm));
         const std::int32_t middle = height / 2;
         const MyGUI::IntCoord leftEdge = toCanvas(zones.mLeftEdge, screen);
@@ -217,8 +216,8 @@ namespace MWGui
 
         // A small mode picker, as it opens under the thumb: use in the middle, attack and the quick keys to its left,
         // magic above and jump below.
-        const std::int32_t itemW = static_cast<std::int32_t>(13 * mm);
-        const std::int32_t itemH = static_cast<std::int32_t>(6 * mm);
+        const auto itemW = static_cast<std::int32_t>(13 * mm);
+        const auto itemH = static_cast<std::int32_t>(6 * mm);
         const std::int32_t across = itemW + 6;
         const std::int32_t upDown = itemH + 6;
         const std::int32_t useX = tip - 12 - itemW;
@@ -284,8 +283,8 @@ namespace MWGui
         }
 
         // Swiping in from either edge goes back.
-        const std::int32_t edge = static_cast<std::int32_t>(8 * mm);
-        const std::int32_t arrow = static_cast<std::int32_t>(12 * mm);
+        const auto edge = static_cast<std::int32_t>(8 * mm);
+        const auto arrow = static_cast<std::int32_t>(12 * mm);
         const std::int32_t backY = height * 3 / 5;
         const MyGUI::IntCoord leftEdge(0, height / 4, edge, height / 2);
         const MyGUI::IntCoord rightEdge(width - edge, height / 4, edge, height / 2);

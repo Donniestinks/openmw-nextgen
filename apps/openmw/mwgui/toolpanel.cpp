@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <iomanip>
 #include <sstream>
+#include <utility>
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
@@ -45,6 +46,7 @@ namespace MWGui
             model.setFilter(filter);
             model.update();
             std::vector<MWWorld::Ptr> items;
+            items.reserve(model.getItemCount());
             for (std::size_t i = 0; i < model.getItemCount(); ++i)
                 items.push_back(model.getItem(static_cast<ItemModel::ModelIndex>(i)).mBase);
             return items;
@@ -346,7 +348,7 @@ namespace MWGui
     void ToolPanel::useTool()
     {
         const std::int32_t focus = mList.getFocus();
-        if (mItems.empty() || focus >= static_cast<std::int32_t>(mItems.size()))
+        if (mItems.empty() || std::cmp_greater_equal(focus, mItems.size()))
             return;
         const MWWorld::Ptr item = mItems[static_cast<std::size_t>(focus)];
         if (mRepair != nullptr)

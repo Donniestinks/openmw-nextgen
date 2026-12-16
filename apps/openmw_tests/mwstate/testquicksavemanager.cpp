@@ -111,8 +111,9 @@ namespace MWState
         {
             QuickSaveHistory history;
             const double end = 60 * sHour;
-            for (double played = 0; played <= end; played += 30)
+            for (std::int32_t step = 0; static_cast<double>(step) * 30 <= end; ++step)
             {
+                const double played = static_cast<double>(step) * 30;
                 history.save(played);
                 history.thin();
             }

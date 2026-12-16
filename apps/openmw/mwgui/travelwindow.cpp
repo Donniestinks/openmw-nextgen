@@ -108,7 +108,7 @@ namespace MWGui
                 const ESM::Position playerPos = player.getRefData().getPosition();
                 const float distance
                     = (osg::Vec2f(pos->pos[0], pos->pos[1]) - osg::Vec2f(playerPos.pos[0], playerPos.pos[1])).length();
-                const std::int32_t hours = static_cast<std::int32_t>(distance / travelTimeMult);
+                const auto hours = static_cast<std::int32_t>(distance / travelTimeMult);
                 time = std::to_string(hours) + " "
                     + (hours == 1 ? "#{Interface:ServiceHour}" : "#{Interface:ServiceHours}");
             }

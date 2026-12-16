@@ -31,6 +31,8 @@ namespace MWGui
     public:
         TouchOverlay();
         ~TouchOverlay();
+        TouchOverlay(const TouchOverlay&) = delete;
+        TouchOverlay& operator=(const TouchOverlay&) = delete;
 
         /// Draws the mode picker. Each item is a box in screen pixels with its caption. "current" is the mode the
         /// player is in, and "highlighted" the one under the thumb.

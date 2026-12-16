@@ -5,8 +5,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <utility>
 
-#include <MyGUI_Button.h>
+#include <MyGUI_Button.h> // IWYU pragma: keep: a button passes as the widget the window asks for
 #include <MyGUI_Gui.h>
 #include <MyGUI_ILayer.h>
 #include <MyGUI_LayerManager.h>
@@ -152,7 +153,7 @@ namespace MWGui
             entry.mStack = stack;
             entry.mAvailable = static_cast<std::int32_t>(stack.mCount);
             entry.mInDeal = borrowedCount(inDeal, stack.mBase);
-            mEntries.push_back(std::move(entry));
+            mEntries.push_back(entry);
         }
         for (const ItemStack& stack : inDeal)
         {
@@ -164,7 +165,7 @@ namespace MWGui
             entry.mStack = stack;
             entry.mStack.mType = ItemStack::Type_Normal;
             entry.mInDeal = static_cast<std::int32_t>(stack.mCount);
-            mEntries.push_back(std::move(entry));
+            mEntries.push_back(entry);
         }
     }
 
@@ -232,7 +233,7 @@ namespace MWGui
             MyGUI::Gui::getInstance().destroyWidget(mRoot->getChildAt(0));
 
         const MyGUI::IntSize size = mRoot->getSize();
-        const std::int32_t x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
+        const auto x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
         const std::int32_t w = size.width - sPanelMargin - x;
         addRect(mRoot, x, sPanelTop, w, sPanelBottom - sPanelTop, sPanelBackColour);
         addRect(mRoot, x, sPanelTop, w, 1, sAccentColour, 0.6f);
@@ -275,7 +276,7 @@ namespace MWGui
         const std::int32_t contentTop = sPanelTop + 82;
         addRect(mRoot, x + 20, contentTop - 6, w - 40, 1, sAccentColour, 0.2f);
 
-        const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
+        const auto listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
         drawList(x + 8, contentTop, listW - 8, sPanelBottom - 8 - contentTop, buildRows());
         addRect(mRoot, x + listW + 4, contentTop, 1, sPanelBottom - 16 - contentTop, sAccentColour, 0.15f);
         drawDetails(x + listW + 8, contentTop - 10, w - listW - 8, sPanelBottom - contentTop + 10, focusedEntry());
@@ -285,6 +286,7 @@ namespace MWGui
         std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h, const std::vector<Row>& rows)
     {
         std::vector<ControllerList::Row> listRows;
+        listRows.reserve(rows.size());
         for (const Row& row : rows)
             listRows.push_back({ row.mEntry < 0 ? sHeaderRowHeight : sEntryHeight, row.mEntry >= 0 });
 
@@ -450,9 +452,9 @@ namespace MWGui
                 + std::to_string(std::abs(asked));
             addText(mRoot, x + 24, dealTop + 66, w - 48, 24, askedText, sFontSmall, sDimColour);
             // Paying more gold than the player has, or asking more than the merchant has, can't work.
-            const bool short_
+            const bool notEnough
                 = (balance < 0 && goldOf(player()) < -balance) || (balance > 0 && mWindow.getMerchantGold() < balance);
-            if (short_)
+            if (notEnough)
                 addText(mRoot, x + 24, dealTop + 66, w - 48, 24, "#{Interface:BarterNotEnoughGold}", sFontSmall,
                     sWorseColour, MyGUI::Align::Right | MyGUI::Align::VCenter);
         }
@@ -462,7 +464,7 @@ namespace MWGui
         const Entry& entry = mEntries[static_cast<std::size_t>(entryIndex)];
         const MWWorld::Ptr& ptr = entry.mStack.mBase;
         ItemStack shown = entry.mStack;
-        shown.mCount = static_cast<std::size_t>(entry.mAvailable + entry.mInDeal);
+        shown.mCount = static_cast<std::size_t>(entry.mAvailable) + static_cast<std::size_t>(entry.mInDeal);
         const std::int32_t headerBottom = drawHeader(mRoot, x, y, w, shown, mSelling);
 
         // What a bought item would replace, as on the loot panel.
@@ -681,7 +683,7 @@ namespace MWGui
         // Moves the selection to the first item of the next group, with its header at the top of the list.
         const std::vector<Row> rows = buildRows();
         std::vector<std::pair<std::int32_t, std::int32_t>> groupStarts;
-        for (std::int32_t i = 0, index = 0; i < static_cast<std::int32_t>(rows.size()); ++i)
+        for (std::int32_t i = 0, index = 0; std::cmp_less(i, rows.size()); ++i)
         {
             if (rows[static_cast<std::size_t>(i)].mEntry < 0)
             {
