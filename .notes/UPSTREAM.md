@@ -787,3 +787,14 @@ or the install, which the merge places in this layout:
 tooling (`CMakePresets.json`, `.clangd`, `.zed/`, `omw`, `omw.cmd`, `.claude/skills/`, `.gitattributes`, `.gitignore`);
 and `AUTHORS.md` rewritten as Markdown, every list sorted, the fork's section first, no name dropped. Cost: a conflict
 with every upstream edit to `AUTHORS.md`, which the merge resolves by adding the name to its list.
+
+**OpenMW NextGen: Modern Morrow's gameplay options** (the user's yes, 2026-12-15, to merging Modern Morrow's gameplay
+tweaks, off by default). Cherry-picked from DurhamG/modern-morrow, each commit naming its source:
+
+- Run fatigue, retroactive health, keeping unused skill increases, glancing blows and minimum run speed, in
+  `mwmechanics/` (`runfatigue.hpp`, `levelling.hpp`, `glancingblows.hpp`, `runspeed.hpp`, `character.cpp`,
+  `combat.cpp`, `npcstats.cpp`, `mechanicsmanagerimp.cpp`) with their settings in `[Game]` and their tests in
+  `apps/openmw_tests/mwmechanics/`.
+- NPCs making way for the player, and the player walking through chosen actors: `mwmechanics/makeway.cpp`,
+  `actors.cpp`, `mwphysics/actor.hpp`, `actorconvexcallback.cpp` and `World::setActorPassesPlayer`.
+- Cost: a conflict with upstream edits to those lines, and with Modern Morrow's own later edits to them.
