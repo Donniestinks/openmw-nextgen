@@ -113,7 +113,7 @@ namespace MWState
                         return noReply("reading the save");
                 }
                 const std::wstring headers = L"Authorization: " + wide(authorization);
-                const DWORD total = static_cast<DWORD>(body.size());
+                const auto total = static_cast<DWORD>(body.size());
                 if (!WinHttpSendRequest(
                         request.get(), headers.c_str(), static_cast<DWORD>(-1), WINHTTP_NO_REQUEST_DATA, 0, total, 0))
                     return noReply("sending the request");

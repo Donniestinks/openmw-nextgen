@@ -520,7 +520,7 @@ namespace MWInput
     bool ControllerManager::isButtonPressed(SDL_GamepadButton button) const
     {
         SDL_Gamepad* cntrl = mBindingsManager->getControllerOrNull();
-        if (cntrl != nullptr && SDL_GetGamepadButton(cntrl, button) > 0)
+        if (cntrl != nullptr && SDL_GetGamepadButton(cntrl, button))
             return true;
         if (mPressedMenuButtons.contains(button))
             return true;

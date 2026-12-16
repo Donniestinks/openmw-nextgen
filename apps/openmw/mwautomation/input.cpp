@@ -156,9 +156,9 @@ namespace MWAutomation
         event.tfinger.fingerID = static_cast<std::size_t>(id);
         event.tfinger.x = fx;
         event.tfinger.y = fy;
-        event.tfinger.dx = type == SDL_EVENT_FINGER_DOWN ? 0 : fx - mFingerX[slot];
-        event.tfinger.dy = type == SDL_EVENT_FINGER_DOWN ? 0 : fy - mFingerY[slot];
-        event.tfinger.pressure = type == SDL_EVENT_FINGER_UP ? 0 : 1;
+        event.tfinger.dx = type == SDL_EVENT_FINGER_DOWN ? 0.0f : fx - mFingerX[slot];
+        event.tfinger.dy = type == SDL_EVENT_FINGER_DOWN ? 0.0f : fy - mFingerY[slot];
+        event.tfinger.pressure = type == SDL_EVENT_FINGER_UP ? 0.0f : 1.0f;
         event.tfinger.windowID = SDL_GetWindowID(mWindow);
         mFingerX[slot] = fx;
         mFingerY[slot] = fy;
