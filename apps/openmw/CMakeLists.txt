@@ -492,6 +492,7 @@ target_sources(
         mwmechanics/enchanting.cpp
         mwmechanics/levelledlist.cpp
         mwmechanics/magiceffects.cpp
+        mwmechanics/makeway.cpp
         mwmechanics/mechanicsmanagerimp.cpp
         mwmechanics/npcstats.cpp
         mwmechanics/objects.cpp
@@ -559,6 +560,7 @@ target_sources(
                 mwmechanics/levelledlist.hpp
                 mwmechanics/levelling.hpp
                 mwmechanics/magiceffects.hpp
+                mwmechanics/makeway.hpp
                 mwmechanics/mechanicsmanagerimp.hpp
                 mwmechanics/movement.hpp
                 mwmechanics/movingtarget.hpp
