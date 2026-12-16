@@ -6,8 +6,8 @@
 
 #include <gtest/gtest.h>
 
-#include <glm/vec2.hpp>
-#include <glm/vec3.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
 
 #include <components/lua/luastate.hpp>
 #include <components/lua/utilpackage.hpp>
