@@ -1,13 +1,16 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 
 #include <apps/openmw/mwmechanics/drawstate.hpp>
 #include <components/esm/attr.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/loadskil.hpp>
+#include <components/esm3/player.hpp>
 
 #include "livecellref.hpp"
 
@@ -48,6 +51,15 @@ namespace MWWorld
         typedef std::map<ESM::RefId, ESM::RefId> PreviousItems; // previous equipped items, needed for bound spells
         PreviousItems mPreviousItems;
 
+        // Items that recently entered the inventory, newest first, and whether the player has seen them
+        std::vector<ESM::RecentItem> mRecentItems;
+
+        // Spells, and enchanted items or scrolls, that the player recently readied or cast, most recent first
+        std::vector<ESM::RefId> mRecentSpells;
+
+        // While the "retroactive health" setting is on, the base health the player would have under Morrowind's rules
+        std::optional<float> mMorrowindHealth;
+
         // Saved stats prior to becoming a werewolf
         std::map<ESM::RefId, float> mSaveSkills;
         std::map<ESM::RefId, float> mSaveAttributes;
@@ -55,9 +67,29 @@ namespace MWWorld
         bool mJumping;
 
     public:
+        /// How many recent items the inventory's Recent tab lists.
+        static constexpr std::size_t sRecentItemsShown = 40;
+
         explicit Player(const ESM::NPC* player);
 
         void saveStats();
+
+        /// Moves the item to the front of the recent items, as not yet seen.
+        void addRecentItem(const ESM::RefId& item);
+        /// Marks the item as seen, so the inventory stops showing it as new.
+        void markRecentItemSeen(const ESM::RefId& item);
+        const std::vector<ESM::RecentItem>& getRecentItems() const { return mRecentItems; }
+        bool isRecentItemNew(const ESM::RefId& item) const;
+
+        /// Moves a spell, or an enchanted item or scroll, to the front of the recently used spells.
+        void addRecentSpell(const ESM::RefId& spellOrItem);
+        const std::vector<ESM::RefId>& getRecentSpells() const { return mRecentSpells; }
+
+        /// While the "retroactive health" setting is on, the base health the player would have under Morrowind's
+        /// rules. MWMechanics::MechanicsManager keeps it up to date and puts it back when the setting is turned off.
+        std::optional<float> getMorrowindHealth() const { return mMorrowindHealth; }
+        void setMorrowindHealth(std::optional<float> health) { mMorrowindHealth = health; }
+
         void restoreStats();
         void setWerewolfStats();
 
@@ -107,6 +139,11 @@ namespace MWWorld
         void write(ESM::ESMWriter& writer, Loading::Listener& progress) const;
 
         bool readRecord(ESM::ESMReader& reader, std::uint32_t type);
+
+        /// Copies the recent items and spells, and the health under Morrowind's rules, into Modern Morrow's record of a
+        /// save, or back from it.
+        void writeUiState(ESM::UiState& state) const;
+        void readUiState(const ESM::UiState& state);
 
         std::int32_t getNewCrimeId(); // get new id for witnesses
         void recordCrimeId(); // record the paid crime id when bounty is 0

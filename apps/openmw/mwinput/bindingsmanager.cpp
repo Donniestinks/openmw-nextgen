@@ -238,6 +238,11 @@ namespace MWInput
         return false;
     }
 
+    bool BindingsManager::isControllerButtonBound(std::int32_t button) const
+    {
+        return mInputBinder->isJoystickButtonBound(sFakeDeviceId, static_cast<std::uint32_t>(button));
+    }
+
     void BindingsManager::setPlayerControlsEnabled(bool enabled)
     {
         std::int32_t playerChannels[] = { A_AutoMove, A_AlwaysRun, A_ToggleWeapon, A_ToggleSpell, A_Rest, A_QuickKey1,
@@ -257,6 +262,8 @@ namespace MWInput
 
     float BindingsManager::getActionValue(std::int32_t id) const
     {
+        if (const auto touch = mTouchValues.find(id); touch != mTouchValues.end())
+            return touch->second;
         return mInputBinder->getChannel(id)->getValue();
     }
 
@@ -597,7 +604,35 @@ namespace MWInput
             return SDLUtil::sdlControllerButtonToString(static_cast<std::int32_t>(
                 mInputBinder->getJoystickButtonBinding(c, sFakeDeviceId, ICS::Control::INCREASE)));
         else
+            return getMovementStickName(action);
+    }
+
+    std::string BindingsManager::getMovementStickName(std::int32_t action)
+    {
+        // On a controller, one stick axis moves both ways, so the four movement actions have no binding of their
+        // own. Name the stick that moves the player instead.
+        std::int32_t axisAction;
+        if (action == A_MoveForward || action == A_MoveBackward)
+            axisAction = A_MoveForwardBackward;
+        else if (action == A_MoveLeft || action == A_MoveRight)
+            axisAction = A_MoveLeftRight;
+        else
             return "#{Interface:None}";
+
+        if (mInputBinder->getChannel(axisAction)->getControlsCount() == 0)
+            return "#{Interface:None}";
+        ICS::Control* c = mInputBinder->getChannel(axisAction)->getAttachedControls().front().control;
+        switch (mInputBinder->getJoystickAxisBinding(c, sFakeDeviceId, ICS::Control::INCREASE))
+        {
+            case SDL_GAMEPAD_AXIS_LEFTX:
+            case SDL_GAMEPAD_AXIS_LEFTY:
+                return "Left Stick";
+            case SDL_GAMEPAD_AXIS_RIGHTX:
+            case SDL_GAMEPAD_AXIS_RIGHTY:
+                return "Right Stick";
+            default:
+                return "#{Interface:None}";
+        }
     }
 
     const std::initializer_list<std::int32_t>& BindingsManager::getActionKeySorting()

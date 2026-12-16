@@ -2,6 +2,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <memory>
 
 #include <components/misc/notnullptr.hpp>
 
@@ -21,11 +23,13 @@ namespace MWGui
     class ItemView;
     class SortFilterItemModel;
     class ItemTransfer;
+    class LootPanel;
 
     class ContainerWindow : public WindowBase, public ReferenceInterface
     {
     public:
         explicit ContainerWindow(DragAndDrop& dragAndDrop, ItemTransfer& itemTransfer);
+        ~ContainerWindow() override;
 
         void setPtr(const MWWorld::Ptr& container) override;
 
@@ -49,6 +53,7 @@ namespace MWGui
 
         ControllerButtons* getControllerButtons() override;
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
+        bool onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg) override;
         void setActiveControllerWindow(bool active) override;
 
         MWGui::ItemView* getItemView() { return mItemView; }
@@ -75,8 +80,15 @@ namespace MWGui
         void dropItem();
         void onCloseButtonClicked(MyGUI::Widget* sender);
         void onTakeAllButtonClicked(MyGUI::Widget* sender);
+        /// Moves the items that `wanted` picks into the player's inventory, and leaves the window open.
+        void takeItems(const std::function<bool(const ItemStack&)>& wanted);
         void onDisposeCorpseButtonClicked(MyGUI::Widget* sender);
 
         void onReferenceUnavailable() override;
+
+        // In controller menus mode, a panel on the right side of the screen shows the container instead of this
+        // window. It reads the items from here.
+        friend class LootPanel;
+        std::unique_ptr<LootPanel> mPanel;
     };
 }

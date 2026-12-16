@@ -12,6 +12,8 @@
 #include <apps/openmw/mwbase/statemanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
+#include <apps/openmw/mwgui/quickkeyslots.hpp>
+#include <apps/openmw/mwgui/quickkeysmenu.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwmechanics/npcstats.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
@@ -44,6 +46,32 @@ namespace MWInput
         }
         else
             mTimeIdle += dt;
+
+        updateDpadQuickKeys(dt);
+    }
+
+    void ActionManager::updateDpadQuickKeys(float dt)
+    {
+        if (!Settings::gui().mControllerMenus)
+            return;
+        using namespace MWGui::QuickKeySlots;
+        const auto inputManager = MWBase::Environment::get().getInputManager();
+        MWBase::WindowManager* windowManager = MWBase::Environment::get().getWindowManager();
+        const bool playing = !windowManager->isGuiMode();
+        for (std::int32_t direction = 0; direction < static_cast<std::int32_t>(mDpadPresses.size()); ++direction)
+        {
+            const SDL_GamepadButton button = sDirections[direction];
+            // A direction the player bound to an action of their own does that action instead.
+            const bool down
+                = inputManager->isControllerButtonPressed(button) && !mBindingsManager->isControllerButtonBound(button);
+            const auto holdAssigned = [&] {
+                return windowManager->getQuickKeysMenu()->getSlot(slotFor(direction, true)).mType
+                    != ESM::QuickKeys::Type::Unassigned;
+            };
+            if (const std::int32_t slot
+                = updatePress(mDpadPresses[direction], direction, down, playing, holdAssigned, dt))
+                quickKey(slot);
+        }
     }
 
     void ActionManager::resetIdleTime()

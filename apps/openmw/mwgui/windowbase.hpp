@@ -85,18 +85,32 @@ namespace MWGui
 
         virtual std::string_view getWindowIdForLua() const { return {}; }
         void setDisabledByLua(bool disabled) { mDisabledByLua = disabled; }
+        bool isDisabledByLua() const { return mDisabledByLua; }
 
         static void clampWindowCoordinates(MyGUI::Window* window);
 
         virtual ControllerButtons* getControllerButtons() { return &mControllerButtons; }
         MyGUI::Widget* getControllerScrollWidget() { return mControllerScrollWidget; }
         bool isGamepadCursorAllowed() { return !mDisableGamepadCursor; }
+
+        /// Whether the window takes typed text, such as a name. In controller menus mode, keys otherwise stand in for
+        /// controller buttons.
+        virtual bool takesTypedText() const { return false; }
         virtual bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) { return true; }
         virtual bool onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg) { return false; }
+        /// Called when L2 (right is false) or R2 is pressed. Returns false to let the triggers switch between the
+        /// windows of the menu, as they usually do.
+        virtual bool onControllerTrigger(bool right) { return false; }
         virtual void setActiveControllerWindow(bool active) { mActiveControllerWindow = active; }
 
     protected:
         virtual void onTitleDoubleClicked();
+
+        /// In controller menus mode, hides the window so that a panel the controller works can show in its place, as
+        /// ControllerUi::hideWindow does. It also turns off the gamepad's mouse cursor for the window, since there is
+        /// nothing under the cursor to click. Otherwise the left stick, which panels use to move or scroll, would bring
+        /// the cursor up, and A would then click where the hidden window is rather than reach the window.
+        void hideForPanel();
 
         ControllerButtons mControllerButtons;
         bool mActiveControllerWindow = false;

@@ -60,6 +60,9 @@ namespace MWBase
 
         virtual void addTopic(const ESM::RefId& topic) = 0;
 
+        /// Whether the player knows a topic, so can ask about it.
+        virtual bool isTopicKnown(const ESM::RefId& topic) const = 0;
+
         virtual void addChoice(std::string_view text, std::int32_t choice) = 0;
         virtual const std::vector<std::pair<std::string, std::int32_t>>& getChoices() const = 0;
 
@@ -72,6 +75,14 @@ namespace MWBase
         virtual void keywordSelected(std::string_view keyword, ResponseCallback* callback) = 0;
         virtual void goodbyeSelected() = 0;
         virtual void questionAnswered(std::int32_t answer, ResponseCallback* callback) = 0;
+
+        /// Whether the player is being asked before a line that closes off other content, such as joining a Great
+        /// House. See MWDialogue::Lockouts.
+        virtual bool isAskingBeforeLockout() const = 0;
+        /// The button the player pressed when asked. The first goes ahead and says the line, as if picked again. The
+        /// second doesn't, and nothing happens, as if the topic or answer had not been picked. The third, offered only
+        /// at first, explains the choice in full, with spoilers, and asks again.
+        virtual void answerLockout(std::int32_t button) = 0;
 
         enum TopicType
         {

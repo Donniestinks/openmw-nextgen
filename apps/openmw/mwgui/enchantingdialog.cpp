@@ -17,6 +17,8 @@
 #include <components/misc/strings/format.hpp>
 #include <components/settings/values.hpp>
 
+#include "controllerscreen.hpp"
+#include "effectcraftpanel.hpp"
 #include "itemselection.hpp"
 #include "itemwidget.hpp"
 #include "sortfilteritemmodel.hpp"
@@ -58,12 +60,44 @@ namespace MWGui
         mControllerButtons.mY = "#{OMWEngine:EnchantType}";
         mControllerButtons.mL1 = "#{Interface:Item}";
         mControllerButtons.mR1 = "#{Interface:Soul}";
+
+        if (Settings::gui().mControllerMenus)
+        {
+            mPanel = std::make_unique<EffectCraftPanel>(*this);
+            mAddEffectDialog.setControllerHandler(
+                [this](const SDL_GamepadButtonEvent& arg) { return mPanel->onEditorButton(arg); });
+        }
     }
+
+    EnchantingDialog::~EnchantingDialog() = default;
 
     void EnchantingDialog::onOpen()
     {
         center();
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mName);
+        if (mPanel != nullptr)
+        {
+            hideForPanel();
+            mPanel->show();
+        }
+    }
+
+    void EnchantingDialog::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->hide();
+        // Once the window is closed, rather than hidden under another window, it forgets the enchanter, as the
+        // container and barter windows do. The enchanter may be gone by the time the window opens again, and the
+        // window opens before it is given its next one.
+        if (!MWBase::Environment::get().getWindowManager()->containsMode(GM_Enchanting))
+            resetReference();
+    }
+
+    void EnchantingDialog::onFrame(float dt)
+    {
+        checkReferenceAvailable();
+        if (mPanel != nullptr)
+            mPanel->onFrame(dt);
     }
 
     void EnchantingDialog::setSoulGem(const MWWorld::Ptr& gem)
@@ -176,6 +210,10 @@ namespace MWGui
         setItem(MWWorld::Ptr());
         startEditing();
         updateLabels();
+
+        // The window can open before it learns who enchants, so the panel starts over with what it knows now.
+        if (mPanel != nullptr && isVisible())
+            mPanel->show();
     }
 
     void EnchantingDialog::onReferenceUnavailable()
@@ -388,6 +426,9 @@ namespace MWGui
 
     bool EnchantingDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+            return mPanel->onControllerButtonEvent(arg);
+
         if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
             onCancelButtonClicked(mCancelButton);
         else if (arg.button == SDL_GAMEPAD_BUTTON_WEST)

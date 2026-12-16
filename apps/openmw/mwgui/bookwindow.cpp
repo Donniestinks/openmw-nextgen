@@ -13,7 +13,9 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <components/esm3/loadbook.hpp>
 #include <components/esm4/loadbook.hpp>
+#include <components/settings/values.hpp>
 
+#include "controllerscreen.hpp"
 #include "formatting.hpp"
 
 namespace MWGui
@@ -69,8 +71,46 @@ namespace MWGui
         mControllerButtons.mL1 = "#{Interface:Prev}";
         mControllerButtons.mR1 = "#{Interface:Next}";
         mControllerButtons.mB = "#{Interface:Close}";
+        if (Settings::gui().mControllerMenus)
+            mPanel = std::make_unique<ReadingPanel>();
 
         center();
+    }
+
+    BookWindow::~BookWindow() = default;
+
+    void BookWindow::onOpen()
+    {
+        if (mPanel != nullptr)
+            showPanel();
+    }
+
+    void BookWindow::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->hide();
+        // Once the window is closed, rather than hidden under another window, it forgets the book, as the
+        // container and barter windows do. The book may be gone by the time the window opens again, and the
+        // window opens before it is given its next one.
+        if (!MWBase::Environment::get().getWindowManager()->containsMode(GM_Book))
+            mBook = MWWorld::Ptr();
+    }
+
+    void BookWindow::onFrame(float duration)
+    {
+        if (mPanel != nullptr)
+            mPanel->onFrame(duration);
+    }
+
+    void BookWindow::showPanel()
+    {
+        if (mBook.isEmpty())
+            return;
+        hideForPanel();
+        const bool esm3 = mBook.getType() == ESM::REC_BOOK;
+        mPanel->show(std::string(mBook.getClass().getName(mBook)),
+            esm3 ? mBook.get<ESM::Book>()->mBase->mText : mBook.get<ESM4::Book>()->mBase->mText, esm3,
+            mTakeButton->getVisible());
     }
 
     void BookWindow::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel)
@@ -114,6 +154,9 @@ namespace MWGui
         setTakeButtonShow(showTakeButton);
 
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mCloseButton);
+
+        if (mPanel != nullptr && isVisible())
+            showPanel();
     }
 
     void BookWindow::setTakeButtonShow(bool show)
@@ -132,8 +175,14 @@ namespace MWGui
 
     void BookWindow::setInventoryAllowed(bool allowed)
     {
+        const bool couldTake = mTakeButton->getVisible();
         mTakeButtonAllowed = allowed;
         mTakeButton->setVisible(mTakeButtonShow && mTakeButtonAllowed);
+
+        // A script can unlock the inventory while the text is open, as Morrowind's release papers do. Draw the panel
+        // again, so that its hints offer Take.
+        if (mPanel != nullptr && isVisible() && mTakeButton->getVisible() != couldTake)
+            showPanel();
     }
 
     void BookWindow::onCloseButtonClicked(MyGUI::Widget* /*sender*/)
@@ -240,6 +289,10 @@ namespace MWGui
         }
         else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
             onCloseButtonClicked(mCloseButton);
+        else if (mPanel != nullptr)
+        {
+            // The panel shows the whole text, and scrolls it in onFrame.
+        }
         else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
             prevPage();
         else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)

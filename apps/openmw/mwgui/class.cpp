@@ -5,6 +5,7 @@
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
+#include <MyGUI_LayerManager.h>
 #include <MyGUI_ListBox.h>
 #include <MyGUI_ScrollView.h>
 #include <MyGUI_UString.h>
@@ -15,12 +16,17 @@
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/esm/attr.hpp>
 #include <components/esm3/loadnpc.hpp>
+#include <components/esm3/loadskil.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
 
+#include "choicescreen.hpp"
+#include "controllerscreen.hpp"
+#include "createclasspanel.hpp"
 #include "tooltips.hpp"
 
 namespace
@@ -37,6 +43,55 @@ namespace MWGui
 {
 
     /* GenerateClassResultDialog */
+
+    namespace
+    {
+        // A class's specialization, favoured attributes, skills and description, for a choice screen.
+        void describeClass(const ESM::Class& playerClass, ChoiceScreen& screen)
+        {
+            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+            MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+            screen.mName = playerClass.mName;
+            const std::int32_t specialization = playerClass.mData.mSpecialization;
+            screen.mSubtitle
+                = std::string(winMgr->getGameSettingString(ESM::Class::sGmstSpecializationIds[specialization],
+                    ESM::Class::sGmstSpecializationIds[specialization]));
+            screen.mDescription = playerClass.mDescription;
+            std::vector<std::string> attributes;
+            for (const ESM::RefId& id : playerClass.mData.mAttribute)
+                if (const ESM::Attribute* attribute = store.get<ESM::Attribute>().search(id))
+                    attributes.push_back(attribute->mName);
+            const auto skillNames = [&](const auto& skills) {
+                std::vector<std::string> names;
+                for (const ESM::RefId& id : skills)
+                    if (const ESM::Skill* skill = store.get<ESM::Skill>().search(id))
+                        names.push_back(skill->mName);
+                return names;
+            };
+            screen.mSections.emplace_back("#{sChooseClassMenu2}", attributes);
+            screen.mSections.emplace_back("#{sChooseClassMenu3}", skillNames(playerClass.mData.mMajorSkills));
+            screen.mSections.emplace_back("#{sChooseClassMenu4}", skillNames(playerClass.mData.mMinorSkills));
+        }
+
+        // Shows the class's picture where the choice screen leaves room for it.
+        void addClassImage(MyGUI::Widget* root, const MyGUI::IntCoord& coord, const ESM::RefId& classId)
+        {
+            MyGUI::ImageBox* image = root->createWidget<MyGUI::ImageBox>("ImageBox", coord, MyGUI::Align::Default);
+            image->setNeedMouseFocus(false);
+            setClassImage(image, classId);
+        }
+
+        MyGUI::Widget* showPanelRoot(MyGUI::Widget*& panel)
+        {
+            if (Settings::gui().mControllerMenus && panel == nullptr)
+                panel = ControllerUi::createPanelRoot("ControllerModal");
+            if (panel == nullptr)
+                return nullptr;
+            panel->setVisible(true);
+            MyGUI::LayerManager::getInstance().upLayerItem(panel);
+            return panel;
+        }
+    }
 
     GenerateClassResultDialog::GenerateClassResultDialog()
         : WindowModal("openmw_chargen_generate_class_result.layout")
@@ -78,8 +133,54 @@ namespace MWGui
         center();
     }
 
+    void GenerateClassResultDialog::onOpen()
+    {
+        WindowModal::onOpen();
+        if (showPanelRoot(mPanel) != nullptr)
+        {
+            hideForPanel();
+            drawPanel();
+        }
+    }
+
+    void GenerateClassResultDialog::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->setVisible(false);
+        WindowModal::onClose();
+    }
+
+    void GenerateClassResultDialog::drawPanel()
+    {
+        if (mPanel == nullptr || !mPanel->getVisible())
+            return;
+        const ESM::Class* playerClass
+            = MWBase::Environment::get().getESMStore()->get<ESM::Class>().search(mCurrentClassId);
+        if (playerClass == nullptr)
+            return;
+        // The questions' answer is a list of one, so the screen looks like the class list.
+        ChoiceScreen screen;
+        screen.mTitle = "#{sMessageQuestionAnswer1}";
+        screen.mChoices = { playerClass->mName };
+        describeClass(*playerClass, screen);
+        screen.mHints = { { SDL_GAMEPAD_BUTTON_SOUTH, "#{sMessageQuestionAnswer2}" },
+            { SDL_GAMEPAD_BUTTON_EAST, "#{sMessageQuestionAnswer3}" } };
+        // Clicking the class takes it, as A does.
+        screen.mOnClick = [] { ControllerUi::pressButton(SDL_GAMEPAD_BUTTON_SOUTH); };
+        addClassImage(mPanel, screen.draw(mPanel, mList), mCurrentClassId);
+    }
+
     bool GenerateClassResultDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+        {
+            if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH || arg.button == SDL_GAMEPAD_BUTTON_WEST)
+                onOkClicked(mOkButton);
+            else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+                onBackClicked(mBackButton);
+            return true;
+        }
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             if (mOkButtonFocus)
@@ -194,6 +295,55 @@ namespace MWGui
 
         if (!classId.empty())
             setClassId(classId);
+
+        if (showPanelRoot(mPanel) != nullptr)
+        {
+            hideForPanel();
+            drawPanel();
+        }
+    }
+
+    void PickClassDialog::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->setVisible(false);
+        WindowModal::onClose();
+    }
+
+    void PickClassDialog::drawPanel()
+    {
+        if (mPanel == nullptr || !mPanel->getVisible())
+            return;
+        ChoiceScreen screen;
+        screen.mTitle = "#{Interface:ChargenClassTitle}";
+        for (std::size_t i = 0; i < mClassList->getItemCount(); ++i)
+            screen.mChoices.push_back(mClassList->getItemNameAt(i).asUTF8());
+        screen.mFocus = mClassList->getIndexSelected() == MyGUI::ITEM_NONE
+            ? 0
+            : static_cast<std::int32_t>(mClassList->getIndexSelected());
+        const ESM::Class* playerClass
+            = MWBase::Environment::get().getESMStore()->get<ESM::Class>().search(mCurrentClassId);
+        if (playerClass != nullptr)
+            describeClass(*playerClass, screen);
+        screen.mHints = { { SDL_GAMEPAD_BUTTON_SOUTH, "#{sDone}" } };
+        // Pointing at a class shows it, and clicking a class chooses it, as A does.
+        screen.mOnPoint = [this] {
+            selectClass(mList.getFocus());
+            drawPanel();
+        };
+        screen.mOnClick = [this] {
+            selectClass(mList.getFocus());
+            ControllerUi::pressButton(SDL_GAMEPAD_BUTTON_SOUTH);
+        };
+        addClassImage(mPanel, screen.draw(mPanel, mList), mCurrentClassId);
+    }
+
+    void PickClassDialog::selectClass(std::int32_t index)
+    {
+        if (index < 0 || static_cast<std::size_t>(index) >= mClassList->getItemCount())
+            return;
+        mClassList->setIndexSelected(static_cast<std::size_t>(index));
+        onSelectClass(mClassList, static_cast<std::size_t>(index));
     }
 
     void PickClassDialog::setClassId(const ESM::RefId& classId)
@@ -330,7 +480,7 @@ namespace MWGui
         {
             onBackClicked(mBackButton);
         }
-        else if (arg.button == SDL_GAMEPAD_BUTTON_WEST)
+        else if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             onOkClicked(mOkButton);
         }
@@ -347,6 +497,7 @@ namespace MWGui
             winMgr->injectKeyPress(MyGUI::KeyCode::ArrowDown, 0, false);
         }
 
+        drawPanel();
         return true;
     }
 
@@ -394,6 +545,17 @@ namespace MWGui
 
         mDisableGamepadCursor = Settings::gui().mControllerMenus;
         mControllerButtons.mA = "#{Interface:Select}";
+        if (Settings::gui().mControllerMenus)
+            mDialog = std::make_unique<ControllerDialog>();
+    }
+
+    InfoBoxDialog::~InfoBoxDialog() = default;
+
+    void InfoBoxDialog::onClose()
+    {
+        if (mDialog != nullptr)
+            mDialog->hide();
+        WindowModal::onClose();
     }
 
     void InfoBoxDialog::setText(std::string_view str)
@@ -448,6 +610,17 @@ namespace MWGui
         layoutVertically(mMainWidget, 4 + 6);
 
         center();
+
+        if (mDialog != nullptr)
+        {
+            hideForPanel();
+            std::vector<std::string> answers;
+            for (const MyGUI::Button* button : mButtons)
+                answers.push_back(button->getCaption().asUTF8());
+            mControllerFocus = 0;
+            mDialog->show(mText->getCaption().asUTF8(), answers, 0,
+                mButtons.size() == 1 ? std::optional<std::size_t>(0) : mCancelButton);
+        }
     }
 
     void InfoBoxDialog::onButtonClicked(MyGUI::Widget* sender)
@@ -466,6 +639,14 @@ namespace MWGui
 
     bool InfoBoxDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mDialog != nullptr)
+        {
+            if (const std::optional<std::size_t> answer = mDialog->onControllerButtonEvent(arg))
+                if (*answer < mButtons.size())
+                    onButtonClicked(mButtons[*answer]);
+            return true;
+        }
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             if (mControllerFocus < mButtons.size())
@@ -517,6 +698,7 @@ namespace MWGui
             MWBase::Environment::get().getWindowManager()->getGameSettingString("sClassChoiceMenu3", {}));
         buttons.emplace_back(MWBase::Environment::get().getWindowManager()->getGameSettingString("sBack", {}));
         setButtons(buttons);
+        mCancelButton = Class_Back;
     }
 
     /* CreateClassDialog */
@@ -609,9 +791,35 @@ namespace MWGui
 
         setSpecialization(0);
         update();
+
+        if (Settings::gui().mControllerMenus)
+            mPanel = std::make_unique<CreateClassPanel>(*this);
     }
 
     CreateClassDialog::~CreateClassDialog() = default;
+
+    void CreateClassDialog::onOpen()
+    {
+        WindowModal::onOpen();
+        if (mPanel != nullptr)
+        {
+            hideForPanel();
+            mPanel->show();
+        }
+    }
+
+    void CreateClassDialog::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->hide();
+        WindowModal::onClose();
+    }
+
+    void CreateClassDialog::onFrame(float duration)
+    {
+        if (mPanel != nullptr)
+            mPanel->onFrame(duration);
+    }
 
     void CreateClassDialog::update()
     {
@@ -696,6 +904,9 @@ namespace MWGui
 
     bool CreateClassDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+            return mPanel->onControllerButtonEvent(arg);
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             if (mControllerFocus == 0)

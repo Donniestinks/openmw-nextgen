@@ -1,6 +1,7 @@
 #include "interpretercontext.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -24,16 +25,27 @@
 #include <apps/openmw/mwworld/store.hpp>
 #include <components/compiler/locals.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/esm/records.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadfact.hpp>
 #include <components/esm3/loadrace.hpp>
 #include <components/interpreter/types.hpp>
+#include <components/settings/values.hpp>
 
 #include "globalscripts.hpp"
 #include "locals.hpp"
 
 namespace MWScript
 {
+    namespace
+    {
+        void replaceText(std::string& text, std::string_view from, std::string_view to)
+        {
+            for (std::size_t pos = text.find(from); pos != std::string::npos; pos = text.find(from, pos + to.size()))
+                text.replace(pos, from.size(), to);
+        }
+    }
+
     MWWorld::Ptr InterpreterContext::getReferenceImp(const ESM::RefId& id, bool activeOnly, bool doThrow) const
     {
         if (!id.empty())
@@ -153,6 +165,11 @@ namespace MWScript
         return ESM::RefId();
     }
 
+    bool InterpreterContext::usesControllerText()
+    {
+        return Settings::gui().mControllerMenus && MWBase::Environment::get().getInputManager()->joystickLastUsed();
+    }
+
     std::int32_t InterpreterContext::getLocalShort(std::int32_t index) const
     {
         if (!mLocals)
@@ -203,10 +220,19 @@ namespace MWScript
 
     void InterpreterContext::messageBox(std::string_view message, const std::vector<std::string>& buttons)
     {
+        std::string text(message);
+        if (usesControllerText())
+        {
+            // Two of Morrowind's Xbox messages name buttons that only the original Xbox controller had, for the
+            // journal and for resting. Name the buttons the player has for those actions instead.
+            replaceText(text, "the WHITE button", getActionBinding("#{sJournal}"));
+            replaceText(text, "Press BLACK ", "Press " + getActionBinding("#{sRestKey}") + " ");
+        }
+
         if (buttons.empty())
-            MWBase::Environment::get().getWindowManager()->messageBox(message);
+            MWBase::Environment::get().getWindowManager()->messageBox(text);
         else
-            MWBase::Environment::get().getWindowManager()->scriptMessageBox(message, buttons);
+            MWBase::Environment::get().getWindowManager()->scriptMessageBox(text, buttons);
     }
 
     void InterpreterContext::report(const std::string& message) {}

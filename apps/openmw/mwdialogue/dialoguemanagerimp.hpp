@@ -17,6 +17,7 @@
 #include <components/translation/translation.hpp>
 
 #include "keywordsearch.hpp"
+#include "lockouts.hpp"
 
 namespace ESM
 {
@@ -34,6 +35,10 @@ namespace MWDialogue
         };
 
         std::set<ESM::RefId> mKnownTopics; // Those are the topics the player knows.
+        // Topic answers the player heard since the game was loaded, as topic and answer IDs. Some answers remove
+        // themselves from the journal, such as most answers to "Background", so the journal can't tell whether
+        // the player heard them.
+        std::set<std::pair<ESM::RefId, ESM::RefId>> mHeardAnswers;
 
         // Modified faction reactions. <Faction1, <Faction2, Difference> >
         typedef std::map<ESM::RefId, std::map<ESM::RefId, std::int32_t>> ModFactionReactionMap;
@@ -58,6 +63,22 @@ namespace MWDialogue
 
         std::vector<std::pair<std::string, std::int32_t>> mChoices;
 
+        // A topic or answer the player picked whose line closes off other content, while the player is asked whether
+        // to go ahead.
+        struct PendingLockout
+        {
+            ESM::RefId mTopic;
+            std::optional<std::int32_t> mAnswer;
+            ResponseCallback* mCallback = nullptr;
+            // The key of the explanation in the Interface localisation context, and whether the player asked for it.
+            std::string mWarning;
+            bool mExplained = false;
+        };
+        std::optional<PendingLockout> mPendingLockout;
+        // Set while a line the player agreed to is said, so they aren't asked again.
+        bool mLockoutConfirmed = false;
+        std::optional<Lockouts::Data> mLockouts;
+
         std::int32_t mOriginalDisposition;
         std::int32_t mCurrentDisposition;
         std::int32_t mPermanentDispositionChange;
@@ -77,12 +98,22 @@ namespace MWDialogue
 
         void updateOriginalDisposition();
 
+        /// The explanation for a line that closes off other content, if the setting is on and the player should be
+        /// asked before it.
+        std::optional<std::string> lockoutWarning(const ESM::DialInfo& info);
+        /// Asks the player whether to go ahead, and keeps the line waiting for the answer. At first the question only
+        /// says that the choice is a major one, so as not to spoil anything.
+        void askBeforeLockout(PendingLockout pending);
+
     public:
         DialogueManager(const Compiler::Extensions& extensions, Translation::Storage& translationDataStorage);
 
         void clear() override;
 
         bool isInChoice() const override;
+
+        bool isAskingBeforeLockout() const override;
+        void answerLockout(std::int32_t button) override;
 
         bool startDialogue(const MWWorld::Ptr& actor, ResponseCallback* callback) override;
 
@@ -94,6 +125,8 @@ namespace MWDialogue
         bool inJournal(const ESM::RefId& topicId, const ESM::RefId& infoId) const override;
 
         void addTopic(const ESM::RefId& topic) override;
+
+        bool isTopicKnown(const ESM::RefId& topic) const override { return mKnownTopics.contains(topic); }
 
         void addChoice(std::string_view text, std::int32_t choice) override;
         const std::vector<std::pair<std::string, std::int32_t>>& getChoices() const override;

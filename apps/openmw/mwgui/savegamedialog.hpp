@@ -1,8 +1,13 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
+#include <vector>
 
+#include <apps/openmw/mwbase/statemanager.hpp>
+
+#include "controllerscreen.hpp"
 #include "windowbase.hpp"
 
 namespace MWState
@@ -13,11 +18,13 @@ namespace MWState
 
 namespace MWGui
 {
+    class CloudTab;
 
     class SaveGameDialog : public MWGui::WindowModal
     {
     public:
         SaveGameDialog();
+        ~SaveGameDialog() override;
 
         void onOpen() override;
         void onClose() override;
@@ -53,6 +60,8 @@ namespace MWGui
         void accept(bool reallySure = false);
 
         void fillSaveList();
+        /// Lists the characters of the shown saves folder, and selects the one to show.
+        void fillCharacters();
 
         std::unique_ptr<MyGUI::ITexture> mScreenshotTexture;
         MyGUI::ImageBox* mScreenshot{};
@@ -72,6 +81,35 @@ namespace MWGui
 
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
         bool mOkButtonFocus = true;
+
+        // In controller menus mode, a full screen panel shows the saves instead of this window. When saving, the
+        // first entry is a new save with the name the dialog made up. Tabs switch between this game's saves, OpenMW's
+        // when an OpenMW install was found, and the cloud's. OpenMW's tab loads a game from OpenMW or saves it into
+        // its folder. The Cloud tab moves a game to another device.
+        enum class Tab
+        {
+            Own,
+            OpenMW,
+            Cloud,
+        };
+        MyGUI::Widget* mPanel = nullptr;
+        Tab mTab = Tab::Own;
+        MWBase::StateManager::SaveFolder mFolder = MWBase::StateManager::SaveFolder::Own;
+        std::unique_ptr<CloudTab> mCloud;
+        ControllerList mList;
+        std::string mNewSaveName;
+        std::size_t panelEntryCount() const;
+        void selectPanelEntry();
+        void showPanel();
+        void drawPanel();
+        void changeCharacter(std::int32_t delta);
+        std::vector<Tab> tabs() const;
+        void selectTab(Tab tab);
+        void changeTab(std::int32_t delta);
+        bool onControllerTrigger(bool right) override;
+
+    public:
+        void onFrame(float duration) override;
     };
 
 }

@@ -5,6 +5,7 @@
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
+#include <MyGUI_LayerManager.h>
 #include <MyGUI_ListBox.h>
 #include <MyGUI_ScrollView.h>
 #include <MyGUI_UString.h>
@@ -20,6 +21,8 @@
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 
+#include "choicescreen.hpp"
+#include "controllerscreen.hpp"
 #include "widgets.hpp"
 
 namespace
@@ -104,6 +107,80 @@ namespace MWGui
 
         if (!signId.empty())
             setBirthId(signId);
+
+        if (Settings::gui().mControllerMenus && mPanel == nullptr)
+            mPanel = ControllerUi::createPanelRoot("ControllerModal");
+        if (mPanel != nullptr)
+        {
+            hideForPanel();
+            mPanel->setVisible(true);
+            MyGUI::LayerManager::getInstance().upLayerItem(mPanel);
+            drawPanel();
+        }
+    }
+
+    void BirthDialog::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->setVisible(false);
+        WindowModal::onClose();
+    }
+
+    void BirthDialog::drawPanel()
+    {
+        if (mPanel == nullptr || !mPanel->getVisible())
+            return;
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        ChoiceScreen screen;
+        screen.mTitle = "#{Interface:ChargenBirthTitle}";
+        for (std::size_t i = 0; i < mBirthList->getItemCount(); ++i)
+            screen.mChoices.push_back(mBirthList->getItemNameAt(i).asUTF8());
+        screen.mFocus = mBirthList->getIndexSelected() == MyGUI::ITEM_NONE
+            ? 0
+            : static_cast<std::int32_t>(mBirthList->getIndexSelected());
+        const ESM::BirthSign* birth = store.get<ESM::BirthSign>().search(mCurrentBirthId);
+        if (birth != nullptr)
+        {
+            screen.mName = birth->mName;
+            screen.mDescription = birth->mDescription;
+            // The sign's spells by kind, each with its effects.
+            for (const auto& [type, heading] : { std::pair(ESM::Spell::ST_Ability, "#{sBirthsignmenu1}"),
+                     std::pair(ESM::Spell::ST_Power, "#{sPowers}"),
+                     std::pair(ESM::Spell::ST_Spell, "#{sBirthsignmenu2}") })
+            {
+                std::vector<std::string> lines;
+                for (const ESM::RefId& id : birth->mPowers.mList)
+                {
+                    const ESM::Spell* spell = store.get<ESM::Spell>().search(id);
+                    if (spell == nullptr || spell->mData.mType != type)
+                        continue;
+                    lines.push_back(ControllerUi::escaped(spell->mName));
+                    for (const Widgets::SpellEffectParams& params :
+                        Widgets::MWEffectList::effectListFromESM(&spell->mEffects))
+                        lines.push_back("    " + ControllerUi::localised(Widgets::describeSpellEffect(params)));
+                }
+                if (!lines.empty())
+                    screen.mSections.emplace_back(heading, lines);
+            }
+        }
+        screen.mHints = { { SDL_GAMEPAD_BUTTON_SOUTH, "#{sDone}" } };
+        // Pointing at a birthsign shows it, and clicking a birthsign chooses it, as A does.
+        screen.mOnPoint = [this] {
+            selectBirth(mList.getFocus());
+            drawPanel();
+        };
+        screen.mOnClick = [this] {
+            selectBirth(mList.getFocus());
+            ControllerUi::pressButton(SDL_GAMEPAD_BUTTON_SOUTH);
+        };
+        const MyGUI::IntCoord picture = screen.draw(mPanel, mList);
+        if (birth != nullptr)
+        {
+            MyGUI::ImageBox* image = mPanel->createWidget<MyGUI::ImageBox>("ImageBox", picture, MyGUI::Align::Default);
+            image->setNeedMouseFocus(false);
+            image->setImageTexture(Misc::ResourceHelpers::correctTexturePath(
+                birth->mTexture.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()));
+        }
     }
 
     void BirthDialog::setBirthId(const ESM::RefId& birthId)
@@ -121,6 +198,14 @@ namespace MWGui
         }
 
         updateSpells();
+    }
+
+    void BirthDialog::selectBirth(std::int32_t index)
+    {
+        if (index < 0 || static_cast<std::size_t>(index) >= mBirthList->getItemCount())
+            return;
+        mBirthList->setIndexSelected(static_cast<std::size_t>(index));
+        onSelectBirth(mBirthList, static_cast<std::size_t>(index));
     }
 
     // widget controls
@@ -293,7 +378,7 @@ namespace MWGui
         {
             onBackClicked(mBackButton);
         }
-        else if (arg.button == SDL_GAMEPAD_BUTTON_WEST)
+        else if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             onOkClicked(mOkButton);
         }
@@ -310,6 +395,7 @@ namespace MWGui
             winMgr->injectKeyPress(MyGUI::KeyCode::ArrowDown, 0, false);
         }
 
+        drawPanel();
         return true;
     }
 }

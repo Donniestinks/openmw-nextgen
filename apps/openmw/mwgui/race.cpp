@@ -1,17 +1,20 @@
 #include "race.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
+#include <MyGUI_LayerManager.h>
 #include <MyGUI_ListBox.h>
 #include <MyGUI_ScrollBar.h>
 #include <MyGUI_UString.h>
 #include <osg/Math>
 
 #include <apps/openmw/mwbase/environment.hpp>
+#include <apps/openmw/mwbase/inputmanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/characterpreview.hpp>
@@ -20,8 +23,11 @@
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadbody.hpp>
 #include <components/esm3/loadrace.hpp>
+#include <components/esm3/loadskil.hpp>
+#include <components/esm3/loadspel.hpp>
 #include <components/settings/values.hpp>
 
+#include "controllerscreen.hpp"
 #include "tooltips.hpp"
 
 namespace
@@ -124,6 +130,144 @@ namespace MWGui
 
     RaceDialog::~RaceDialog() = default;
 
+    void RaceDialog::drawPanel()
+    {
+        using namespace ControllerUi;
+        if (mPanel == nullptr || !mPanel->getVisible())
+            return;
+        clearPanel(mPanel);
+        const MyGUI::IntSize size = mPanel->getSize();
+        addRect(mPanel, 0, 0, size.width, size.height, MyGUI::Colour::Black)->setNeedMouseFocus(true);
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+
+        addText(mPanel, sMargin, 20, size.width - 2 * sMargin, 40, "#{Interface:ChargenRaceTitle}", sFontTitle,
+            sBrightColour);
+        addRect(mPanel, sMargin, 66, size.width - 2 * sMargin, 1, sAccentColour, 0.2f);
+        const std::int32_t top = 82;
+        const std::int32_t bottom = size.height - 64;
+
+        // The races on the left.
+        constexpr std::int32_t entryH = 44;
+        const std::int32_t listW = 230;
+        const std::int32_t count = static_cast<std::int32_t>(mRaceList->getItemCount());
+        const std::int32_t focus = mRaceList->getIndexSelected() == MyGUI::ITEM_NONE
+            ? 0
+            : static_cast<std::int32_t>(mRaceList->getIndexSelected());
+        const std::int32_t visible = std::max(1, (bottom - top) / entryH);
+        addRect(mPanel, sMargin, top, listW, bottom - top, sPanelColour, 0.9f);
+        const std::vector<ControllerList::Row> rows(
+            static_cast<std::size_t>(count), ControllerList::Row{ entryH, true });
+        mList.setFocus(focus);
+        const auto drawRow = [&](std::size_t i, std::int32_t ry, bool focused) {
+            if (focused)
+            {
+                addRect(mPanel, sMargin + 4, ry, listW - 8, entryH - 4, sAccentColour, 0.16f);
+                addRect(mPanel, sMargin + 4, ry, 3, entryH - 4, sAccentColour);
+            }
+            addText(mPanel, sMargin + 18, ry, listW - 30, entryH - 4, escaped(mRaceList->getItemNameAt(i).asUTF8()),
+                sFontNormal, focused ? sActiveColour : sBrightColour);
+        };
+        // Pointing at a race shows it, and clicking a race chooses it, as A does.
+        mList.draw(
+            mPanel, sMargin + 4, top + 6, listW - 8, visible * entryH, rows, drawRow,
+            [this] {
+                selectRace(mList.getFocus());
+                drawPanel();
+            },
+            [this] {
+                selectRace(mList.getFocus());
+                pressButton(SDL_GAMEPAD_BUTTON_SOUTH);
+            });
+
+        // The head, and how it looks, in the middle.
+        const std::int32_t px = sMargin + listW + 20;
+        const std::int32_t previewH = std::min(bottom - top - 120, 400);
+        const std::int32_t previewW = previewH;
+        addRect(mPanel, px, top, previewW, previewH, MyGUI::Colour::Black);
+        if (mPreviewTexture != nullptr)
+        {
+            MyGUI::ImageBox* head = mPanel->createWidget<MyGUI::ImageBox>(
+                "ImageBox", MyGUI::IntCoord(px, top, previewW, previewH), MyGUI::Align::Default);
+            head->setRenderItemTexture(mPreviewTexture.get());
+            // The widget is Y-down, the RTT image is Y-up, so this UV is inverted
+            head->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
+            head->setNeedMouseFocus(false);
+        }
+        std::int32_t ay = top + previewH + 12;
+        const auto appearance = [&](SDL_GamepadButton button, const std::string& label, const std::string& value) {
+            addGlyph(mPanel, px, ay + 4, 22, button);
+            addText(mPanel, px + 32, ay, 120, 30, label, sFontNormal, sTextColour);
+            addText(mPanel, px + 32, ay, previewW - 32, 30, value, sFontNormal, sBrightColour,
+                MyGUI::Align::Right | MyGUI::Align::VCenter);
+            // Clicking a line changes it, as its button does.
+            addPointerTarget(mPanel, px, ay, previewW, 32, nullptr, [button] { pressButton(button); });
+            ay += 34;
+        };
+        appearance(SDL_GAMEPAD_BUTTON_NORTH, "#{Interface:ChargenSex}",
+            mGenderIndex == 0 ? "#{Interface:ChargenMale}" : "#{Interface:ChargenFemale}");
+        appearance(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, "#{Interface:ChargenFace}",
+            std::to_string(mFaceIndex + 1) + " / " + std::to_string(mAvailableHeads.size()));
+        appearance(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, "#{Interface:ChargenHair}",
+            std::to_string(mHairIndex + 1) + " / " + std::to_string(mAvailableHairs.size()));
+
+        // The race's description, skill bonuses and specials on the right.
+        const std::int32_t dx = px + previewW + 24;
+        const std::int32_t dw = size.width - sMargin - dx;
+        const ESM::Race* race = store.get<ESM::Race>().search(mCurrentRaceId);
+        if (race != nullptr && dw > 100)
+        {
+            std::int32_t ty = top;
+            addText(mPanel, dx, ty, dw, 34, escaped(race->mName), sFontLarge, sBrightColour);
+            ty += 38;
+            for (const std::string& line : wrapText(mPanel, race->mDescription, dw, sFontSmall, 8))
+            {
+                addText(mPanel, dx, ty, dw, 22, escaped(line), sFontSmall, sTextColour);
+                ty += 22;
+            }
+            ty += 10;
+            addText(mPanel, dx, ty, dw, 24, "#{sBonusSkillTitle}", sFontSmall, sDimColour);
+            ty += 26;
+            for (const auto& bonus : race->mData.mBonus)
+            {
+                const ESM::Skill* skill = store.get<ESM::Skill>().search(bonus.mSkill);
+                if (skill == nullptr || ty + 24 > bottom)
+                    continue;
+                addText(mPanel, dx, ty, dw, 24, escaped(skill->mName), sFontNormal, sTextColour);
+                addText(mPanel, dx, ty, dw, 24, "+" + std::to_string(bonus.mBonus), sFontNormal, sBetterColour,
+                    MyGUI::Align::Right | MyGUI::Align::VCenter);
+                ty += 24;
+            }
+            ty += 10;
+            if (!race->mPowers.mList.empty() && ty + 26 < bottom)
+            {
+                addText(mPanel, dx, ty, dw, 24, "#{sRaceMenu7}", sFontSmall, sDimColour);
+                ty += 26;
+                for (const ESM::RefId& id : race->mPowers.mList)
+                    if (const ESM::Spell* spell = store.get<ESM::Spell>().search(id))
+                        if (ty + 24 <= bottom)
+                        {
+                            addText(mPanel, dx, ty, dw, 24, escaped(spell->mName), sFontNormal, sNewColour);
+                            ty += 24;
+                        }
+            }
+        }
+
+        // The button hints along the bottom.
+        std::int32_t hx = sMargin;
+        const std::int32_t hintY = size.height - 48;
+        const auto hint = [&](SDL_GamepadButton button, const std::string& label) {
+            addGlyph(mPanel, hx, hintY + 4, 22, button);
+            MyGUI::TextBox* text = addText(mPanel, hx + 30, hintY, 220, 30, label, sFontNormal, sBrightColour);
+            // Clicking a hint presses its button. The right stick turns the head, so its hint has nothing to press.
+            if (button != SDL_GAMEPAD_BUTTON_RIGHT_STICK)
+                addPointerTarget(
+                    mPanel, hx, hintY, 30 + text->getTextSize().width, 30, nullptr, [button] { pressButton(button); });
+            hx += 30 + text->getTextSize().width + 22;
+        };
+        hint(SDL_GAMEPAD_BUTTON_SOUTH, "#{sDone}");
+        hint(SDL_GAMEPAD_BUTTON_RIGHT_STICK, "#{Interface:ChargenTurn}");
+    }
+
     void RaceDialog::setNextButtonShow(bool shown)
     {
         MyGUI::Button* okButton = nullptr;
@@ -190,6 +334,17 @@ namespace MWGui
         onHeadRotate(mHeadRotate, initialPos);
 
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mRaceList);
+
+        if (Settings::gui().mControllerMenus && mPanel == nullptr)
+            mPanel = ControllerUi::createPanelRoot("ControllerModal");
+        if (mPanel != nullptr)
+        {
+            hideForPanel();
+            mList.reset();
+            mPanel->setVisible(true);
+            MyGUI::LayerManager::getInstance().upLayerItem(mPanel);
+            drawPanel();
+        }
     }
 
     void RaceDialog::setRaceId(const ESM::RefId& raceId)
@@ -213,6 +368,12 @@ namespace MWGui
     void RaceDialog::onClose()
     {
         WindowModal::onClose();
+        if (mPanel != nullptr)
+        {
+            // The panel shows the preview's texture, which goes away below.
+            mPanel->setVisible(false);
+            ControllerUi::clearPanel(mPanel);
+        }
 
         mPreviewImage->setRenderItemTexture(nullptr);
 
@@ -311,6 +472,14 @@ namespace MWGui
         updatePreview();
         updateSkills();
         updateSpellPowers();
+    }
+
+    void RaceDialog::selectRace(std::int32_t index)
+    {
+        if (index < 0 || static_cast<std::size_t>(index) >= mRaceList->getItemCount())
+            return;
+        mRaceList->setIndexSelected(static_cast<std::size_t>(index));
+        onSelectRace(mRaceList, static_cast<std::size_t>(index));
     }
 
     void RaceDialog::onAccept(MyGUI::ListBox* sender, std::size_t index)
@@ -483,7 +652,7 @@ namespace MWGui
         {
             onBackClicked(mBackButton);
         }
-        else if (arg.button == SDL_GAMEPAD_BUTTON_WEST)
+        else if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             onOkClicked(mOkButton);
         }
@@ -512,18 +681,44 @@ namespace MWGui
             winMgr->injectKeyPress(MyGUI::KeyCode::ArrowDown, 0, false);
         }
 
+        drawPanel();
         return true;
     }
 
     bool RaceDialog::onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg)
     {
-        if (arg.axis == SDL_GAMEPAD_AXIS_RIGHTX)
-        {
-            onPreviewScroll(nullptr, arg.value < 0 ? 1 : -1);
-            return true;
-        }
+        // onFrame turns the head from where the stick is. Each movement of the stick sends many events, so turning
+        // a step for each one spun the head round.
+        return arg.axis == SDL_GAMEPAD_AXIS_RIGHTX;
+    }
 
-        return false;
+    void RaceDialog::onFrame(float duration)
+    {
+        // How far the head turns per second with the stick pushed all the way, in radians.
+        const float turnSpeed = osg::PIf;
+        constexpr float deadzone = 0.15f;
+        if (mPreview == nullptr)
+            return;
+
+        const float stick
+            = MWBase::Environment::get().getInputManager()->getControllerAxisValue(SDL_GAMEPAD_AXIS_RIGHTX);
+        const float magnitude = std::abs(stick);
+        if (magnitude < deadzone)
+            return;
+
+        // Squaring the deflection gives finer control near the centre of the stick.
+        const float scaled = (magnitude - deadzone) / (1.f - deadzone);
+        float angle = mCurrentAngle + std::copysign(scaled * scaled, stick) * turnSpeed * duration;
+        if (angle > osg::PIf)
+            angle -= 2 * osg::PIf;
+        else if (angle < -osg::PIf)
+            angle += 2 * osg::PIf;
+
+        // Keep the window's rotation slider in step, as the mouse wheel does.
+        const float range = static_cast<float>(mHeadRotate->getScrollRange() - 1);
+        mHeadRotate->setScrollPosition(static_cast<std::size_t>(std::lround((angle / (2 * osg::PIf) + 0.5f) * range)));
+        mPreview->setAngle(angle);
+        mCurrentAngle = angle;
     }
 
     const ESM::NPC& RaceDialog::getResult() const

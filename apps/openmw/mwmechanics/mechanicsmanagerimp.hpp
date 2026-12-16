@@ -34,6 +34,8 @@ namespace MWMechanics
         // The player's base Strength, base Endurance and level when the "retroactive health" setting last worked out
         // their health, or nothing to work it out on the next update.
         std::optional<std::tuple<float, float, std::int32_t>> mRetroactiveHealthInputs;
+        // The base health the setting last gave the player, or nothing since a game loaded
+        std::optional<float> mLastRetroactiveHealth;
 
         Objects mObjects;
         Actors mActors;
@@ -249,6 +251,8 @@ namespace MWMechanics
 
     private:
         void updateRetroactiveHealth(const MWWorld::Ptr& player);
+        float workOutRetroactiveHealth(
+            const MWWorld::Ptr& player, float strength, float endurance, std::int32_t level) const;
 
         bool canCommitCrimeAgainst(const MWWorld::Ptr& target, const MWWorld::Ptr& attacker);
         bool canReportCrime(

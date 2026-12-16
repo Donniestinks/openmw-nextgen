@@ -1,4 +1,5 @@
-#pragma once
+#ifndef GAME_MWMECHANICS_GLANCINGBLOWS_H
+#define GAME_MWMECHANICS_GLANCINGBLOWS_H
 
 namespace MWMechanics
 {
@@ -13,3 +14,5 @@ namespace MWMechanics
         return !rolledToHit && attackerIsPlayer && enabled;
     }
 }
+
+#endif

@@ -1936,6 +1936,7 @@ namespace MWWorld
 
                     newMarker.x = pos.pos[0];
                     newMarker.y = pos.pos[1];
+                    newMarker.z = pos.pos[2];
                     mOut.push_back(std::move(newMarker));
                 }
                 return true;
@@ -1987,8 +1988,6 @@ namespace MWWorld
         MWRender::RenderingManager::RayResult result
             = mRendering->castCameraToViewportRay(cursorX, cursorY, maxDist, true, true, false);
 
-        CellStore* cell = getPlayerPtr().getCell();
-
         ESM::Position pos = getPlayerPtr().getRefData().getPosition();
         if (result.mHit)
         {
@@ -1999,6 +1998,14 @@ namespace MWWorld
         // We want only the Z part of the player's rotation
         pos.rot[0] = 0;
         pos.rot[1] = 0;
+
+        return placeObjectAt(object, pos, amount, copy);
+    }
+
+    MWWorld::Ptr World::placeObjectAt(
+        const MWWorld::Ptr& object, const ESM::Position& pos, std::int32_t amount, bool copy)
+    {
+        CellStore* cell = getPlayerPtr().getCell();
 
         // copy the object and set its count
         Ptr dropped
@@ -3081,6 +3088,8 @@ namespace MWWorld
         if (!selectedSpell.empty())
         {
             const ESM::Spell* spell = mStore.get<ESM::Spell>().find(selectedSpell);
+            if (casterIsPlayer && !scriptedSpell)
+                mPlayer->addRecentSpell(selectedSpell);
             cast.cast(spell);
         }
         else
@@ -3089,6 +3098,8 @@ namespace MWWorld
             if (inv.getSelectedEnchantItem() != inv.end())
             {
                 const auto& itemPtr = *inv.getSelectedEnchantItem();
+                if (casterIsPlayer && !scriptedSpell)
+                    mPlayer->addRecentSpell(itemPtr.getCellRef().getRefId());
                 cast.cast(itemPtr);
             }
         }

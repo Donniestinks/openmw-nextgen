@@ -1,5 +1,6 @@
 #include "confirmationdialog.hpp"
 
+#include <cstddef>
 #include <cstdint>
 
 #include <MyGUI_Button.h>
@@ -8,6 +9,8 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <components/settings/values.hpp>
+
+#include "controllerscreen.hpp"
 
 namespace MWGui
 {
@@ -26,7 +29,17 @@ namespace MWGui
             mDisableGamepadCursor = true;
             mControllerButtons.mA = "#{Interface:OK}";
             mControllerButtons.mB = "#{Interface:Cancel}";
+            mDialog = std::make_unique<ControllerDialog>();
         }
+    }
+
+    ConfirmationDialog::~ConfirmationDialog() = default;
+
+    void ConfirmationDialog::onClose()
+    {
+        if (mDialog != nullptr)
+            mDialog->hide();
+        WindowModal::onClose();
     }
 
     void ConfirmationDialog::askForConfirmation(const std::string& message)
@@ -53,6 +66,12 @@ namespace MWGui
         }
 
         center();
+
+        if (mDialog != nullptr)
+        {
+            hideForPanel();
+            mDialog->show(message, { mOkButton->getCaption().asUTF8(), mCancelButton->getCaption().asUTF8() }, 0, 1);
+        }
     }
 
     bool ConfirmationDialog::exit()
@@ -76,6 +95,18 @@ namespace MWGui
 
     bool ConfirmationDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mDialog != nullptr)
+        {
+            if (const std::optional<std::size_t> answer = mDialog->onControllerButtonEvent(arg))
+            {
+                if (*answer == 0)
+                    onOkButtonClicked(mOkButton);
+                else
+                    onCancelButtonClicked(mCancelButton);
+            }
+            return true;
+        }
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             if (mOkButtonFocus)

@@ -6,6 +6,7 @@
 
 #include <components/esm/refid.hpp>
 
+#include "controllerscreen.hpp"
 #include "windowbase.hpp"
 
 namespace MWRender
@@ -41,8 +42,7 @@ namespace MWGui
 
         void setNextButtonShow(bool shown);
         void onOpen() override;
-
-        void refitText() override;
+        void onFrame(float duration) override;
         void onClose() override;
 
         bool exit() override { return false; }
@@ -115,5 +115,12 @@ namespace MWGui
 
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
         bool onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg) override;
+
+        // In controller menus mode, a full screen panel shows the races and the head instead of this window.
+        MyGUI::Widget* mPanel = nullptr;
+        ControllerList mList;
+        void drawPanel();
+        /// Selects a race in the race list, as moving the selection there does.
+        void selectRace(std::int32_t index);
     };
 }

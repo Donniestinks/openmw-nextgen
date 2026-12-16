@@ -28,5 +28,7 @@ namespace Settings
         SettingValue<bool> mAllowZooming{ mIndex, "Map", "allow zooming" };
         SettingValue<std::int32_t> mMaxLocalViewingDistance{ mIndex, "Map", "max local viewing distance",
             makeMaxSanitizerInt(Constants::CellGridRadius) };
+        SettingValue<std::int32_t> mLocalMapCellDistance{ mIndex, "Map", "local map cell distance",
+            makeMaxSanitizerInt(Constants::CellGridRadius) };
     };
 }

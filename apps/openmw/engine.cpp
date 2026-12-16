@@ -28,6 +28,7 @@
 #include <osgDB/ReaderWriter>
 #include <osgDB/Registry>
 
+#include <apps/openmw/mwautomation/automation.hpp>
 #include <apps/openmw/mwbase/statemanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwclass/classes.hpp>
@@ -164,6 +165,9 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
         // Input handling can run Lua (the menu key does), so the state
         // must not be collected from this point on.
         mLuaWorker->finishGc();
+
+        if (mAutomation)
+            mAutomation->update();
 
         // update input
         {
@@ -378,6 +382,7 @@ OMW::Engine::~Engine()
         mScreenCaptureOperation = nullptr;
     }
 
+    mAutomation = nullptr;
     mMechanicsManager = nullptr;
     mDialogueManager = nullptr;
     mJournal = nullptr;
@@ -486,6 +491,12 @@ void OMW::Engine::prepareEngine()
         hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles);
     mEnvironment.setStateManager(*mStateManager);
 
+    // The game can start straight into the newest save, as if it had been given on the command line. Characters are
+    // sorted with the newest save first, and each character's saves too.
+    if (mSaveGameFile.empty() && !mSkipMenu && Settings::saves().mLoadNewestSave
+        && mStateManager->characterBegin() != mStateManager->characterEnd())
+        mSaveGameFile = mStateManager->characterBegin()->begin()->mPath;
+
     osg::ref_ptr<osg::Group> rootNode(new osg::Group);
     mRenderer->setTraversalRoot(*rootNode);
 
@@ -568,9 +579,11 @@ void OMW::Engine::prepareEngine()
     mEnvironment.setWindowManager(*mWindowManager);
 
     mRendererKeys = std::make_unique<MWInput::RendererKeys>(*mRenderer);
-    mInputManager = std::make_unique<MWInput::InputManager>(*mRenderer,
-        std::make_unique<SDLUtil::InputWrapper>(mRenderer->getWindow(), *mRendererKeys, mGrab), keybinderUser,
-        keybinderUserExists, userGameControllerdb, gameControllerdb);
+    auto inputWrapper = std::make_unique<SDLUtil::InputWrapper>(mRenderer->getWindow(), *mRendererKeys, mGrab);
+    // The automation harness sends its own mouse events, and the person at the computer keeps the real pointer.
+    inputWrapper->setPointerWarpAllowed(mAutomationPort == 0);
+    mInputManager = std::make_unique<MWInput::InputManager>(*mRenderer, std::move(inputWrapper), keybinderUser,
+        keybinderUserExists, userGameControllerdb, gameControllerdb, mCfgMgr.getUserDataPath() / "touch-tutorial.txt");
     mEnvironment.setInputManager(*mInputManager);
 
     // Create sound system
@@ -630,7 +643,8 @@ void OMW::Engine::prepareEngine()
     auto dataLoading = std::async(std::launch::async,
         [&] { mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener); });
 
-    if (!mSkipMenu)
+    // The company logo plays before the main menu, but not before going straight into a game.
+    if (!mSkipMenu && mSaveGameFile.empty())
     {
         std::string_view logo = Fallback::Map::getString("Movies_Company_Logo");
         if (!logo.empty())
@@ -682,6 +696,10 @@ void OMW::Engine::prepareEngine()
     // starts a separate lua thread if "lua num threads" > 0
     mFrameStats = std::make_unique<OsgFrameStats>(mRenderer->getStats());
     mLuaWorker = std::make_unique<MWLua::Worker>(*mLuaManager);
+
+    if (mAutomationPort != 0)
+        mAutomation = std::make_unique<MWAutomation::Automation>(static_cast<std::uint16_t>(mAutomationPort), mWindow,
+            *mViewer, *mScreenCaptureHandler, *mScreenCaptureOperation);
 }
 
 // Initialise and enter main loop.

@@ -126,7 +126,7 @@ int main(std::int32_t argc, char* argv[])
 
         if (!vm.contains("no-archives"))
         {
-            importer.importArchives(cfg, ini);
+            importer.importArchives(cfg, ini, iniFile);
         }
 
         std::cout << "write to: " << Files::pathToUnicodeString(outputFile) << std::endl;

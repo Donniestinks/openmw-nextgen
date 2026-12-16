@@ -2,11 +2,14 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 #include <components/esm/refid.hpp>
 
 #include "referenceinterface.hpp"
+#include "servicepanel.hpp"
 #include "windowbase.hpp"
+
 namespace ESM
 {
     struct Spell;
@@ -24,11 +27,14 @@ namespace MWGui
     {
     public:
         SpellBuyingWindow();
+        ~SpellBuyingWindow() override;
 
         void setPtr(const MWWorld::Ptr& actor) override;
         void setPtr(const MWWorld::Ptr& actor, std::int32_t startOffset);
 
-        void onFrame(float dt) override { checkReferenceAvailable(); }
+        void onOpen() override;
+        void onClose() override;
+        void onFrame(float dt) override;
         void clear() override { resetReference(); }
 
         void onResChange(std::int32_t, std::int32_t) override { center(); }
@@ -62,5 +68,9 @@ namespace MWGui
         static bool sortSpells(const ESM::Spell* left, const ESM::Spell* right);
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
         std::size_t mControllerFocus = 0;
+
+        // In controller menus mode, a panel on the right side of the screen shows the service instead of this window.
+        std::unique_ptr<ServicePanel> mPanel;
+        std::vector<ServicePanel::Entry> controllerEntries();
     };
 }

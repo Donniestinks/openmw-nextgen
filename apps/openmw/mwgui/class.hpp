@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 #include <MyGUI_EditBox.h>
@@ -12,6 +13,8 @@
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadclas.hpp>
 
+#include "controllerdialog.hpp"
+#include "controllerscreen.hpp"
 #include "widgets.hpp"
 #include "windowbase.hpp"
 
@@ -23,6 +26,7 @@ namespace MWGui
     {
     public:
         InfoBoxDialog();
+        ~InfoBoxDialog() override;
 
         typedef std::vector<std::string> ButtonList;
 
@@ -31,6 +35,7 @@ namespace MWGui
         void setButtons(ButtonList& buttons);
 
         void onOpen() override;
+        void onClose() override;
 
         bool exit() override { return false; }
 
@@ -46,7 +51,13 @@ namespace MWGui
         void onButtonClicked(MyGUI::Widget* sender);
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
 
+        // The button that B clicks, such as "Back". With a single button, B clicks that one.
+        std::optional<std::size_t> mCancelButton;
+
     private:
+        // In controller menus mode, the question shows in a dialog instead of this window.
+        std::unique_ptr<ControllerDialog> mDialog;
+
         void fitToText(MyGUI::TextBox* widget);
         void layoutVertically(MyGUI::Widget* widget, std::int32_t margin);
         MyGUI::Widget* mTextBox{};
@@ -99,6 +110,10 @@ namespace MWGui
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
         bool mOkButtonFocus = true;
 
+    public:
+        void onOpen() override;
+        void onClose() override;
+
     private:
         MyGUI::ImageBox* mClassImage{};
         MyGUI::TextBox* mClassName{};
@@ -106,6 +121,11 @@ namespace MWGui
         MyGUI::Button* mOkButton{};
 
         ESM::RefId mCurrentClassId;
+
+        // In controller menus mode, a full screen panel shows the choice instead of this window.
+        MyGUI::Widget* mPanel = nullptr;
+        ControllerList mList;
+        void drawPanel();
     };
 
     class PickClassDialog : public WindowModal
@@ -141,18 +161,28 @@ namespace MWGui
         void onOkClicked(MyGUI::Widget* sender);
         void onBackClicked(MyGUI::Widget* sender);
 
+    public:
+        void onClose() override;
+
     private:
         void updateClasses();
         void updateStats();
 
-        MyGUI::ImageBox* mClassImage{};
-        MyGUI::ListBox* mClassList{};
-        MyGUI::TextBox* mSpecializationName{};
-        MyGUI::Button* mBackButton{};
-        MyGUI::Button* mOkButton{};
-        Widgets::MWAttributePtr mFavoriteAttribute[2]{};
-        Widgets::MWSkillPtr mMajorSkill[5]{};
-        Widgets::MWSkillPtr mMinorSkill[5]{};
+        // In controller menus mode, a full screen panel shows the choice instead of this window.
+        MyGUI::Widget* mPanel = nullptr;
+        ControllerList mList;
+        void drawPanel();
+        /// Selects a class in the class list, as moving the selection there does.
+        void selectClass(std::int32_t index);
+
+        MyGUI::ImageBox* mClassImage;
+        MyGUI::ListBox* mClassList;
+        MyGUI::TextBox* mSpecializationName;
+        MyGUI::Button* mBackButton;
+        MyGUI::Button* mOkButton;
+        Widgets::MWAttributePtr mFavoriteAttribute[2];
+        Widgets::MWSkillPtr mMajorSkill[5];
+        Widgets::MWSkillPtr mMinorSkill[5];
 
         ESM::RefId mCurrentClassId;
 
@@ -286,11 +316,17 @@ namespace MWGui
         MyGUI::EditBox* mTextEdit{};
     };
 
+    class CreateClassPanel;
+
     class CreateClassDialog : public WindowModal
     {
     public:
         CreateClassDialog();
         ~CreateClassDialog() override;
+
+        void onOpen() override;
+        void onClose() override;
+        void onFrame(float duration) override;
 
         bool exit() override { return false; }
 
@@ -356,5 +392,9 @@ namespace MWGui
 
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
         std::size_t mControllerFocus = 2;
+
+        // In controller menus mode, a full screen panel shows instead of this window, which stays hidden.
+        friend class CreateClassPanel;
+        std::unique_ptr<CreateClassPanel> mPanel;
     };
 }

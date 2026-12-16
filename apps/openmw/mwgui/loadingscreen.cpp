@@ -36,6 +36,7 @@
 #include <components/vfs/recursivedirectoryiterator.hpp> // IWYU pragma: keep: the range whole, which a call returns by value
 
 #include "backgroundimage.hpp"
+#include "controllerscreen.hpp"
 #include "mode.hpp"
 
 namespace MWGui
@@ -71,9 +72,33 @@ namespace MWGui
         findTextBoxParts(mMainWidget);
         if (!mLoadingText->isUserString("LoadingParts"))
             mTextBoxParts.push_back({ mLoadingText, { TextPart::Stage, TextPart::Label, TextPart::Item } });
+        mPanel = ControllerUi::createPanelRoot("ControllerLoading");
+        if (mPanel != nullptr)
+            mLoadingBox->setVisible(false);
     }
 
-    LoadingScreen::~LoadingScreen() {}
+    LoadingScreen::~LoadingScreen()
+    {
+        if (mPanel != nullptr)
+            MyGUI::Gui::getInstance().destroyWidget(mPanel);
+    }
+
+    void LoadingScreen::drawPanel()
+    {
+        if (mPanel == nullptr || !mPanel->getVisible())
+            return;
+        const std::size_t range = mProgressBar->getScrollRange();
+        // Only saving gives an important label. It goes in a corner, so that it gets in the way of play as little as it
+        // can. Other loading goes near the bottom, or in the middle when there are messages at the bottom.
+        using ControllerUi::ProgressPlacement;
+        ProgressPlacement placement = ProgressPlacement::Bottom;
+        if (mImportantLabel)
+            placement = ProgressPlacement::BottomRight;
+        else if (MWBase::Environment::get().getWindowManager()->getMessagesCount() > 0)
+            placement = ProgressPlacement::Middle;
+        ControllerUi::drawProgressPanel(mPanel, ControllerUi::escaped(mPanelLabel),
+            range > 1 ? static_cast<float>(mProgress) / (range - 1) : 0.f, placement);
+    }
 
     void LoadingScreen::findSplashScreens()
     {
@@ -181,6 +206,8 @@ namespace MWGui
         for (const TextBoxParts& textBoxParts : mTextBoxParts)
             textBoxParts.mTextBox->setCaptionWithReplacing(getText(textBoxParts.mParts));
 
+        mPanelLabel = mLoadingText->getCaption().asUTF8();
+        drawPanel();
         std::int32_t padding = mLoadingBox->getWidth() - mLoadingText->getWidth();
         MyGUI::IntSize size(mLoadingText->getTextSize().width + padding, mLoadingBox->getHeight());
         size.width = std::max(300, size.width);
@@ -234,6 +261,11 @@ namespace MWGui
         WindowBase::setVisible(visible);
         mSplashImage->setVisible(visible);
         mSceneImage->setVisible(visible);
+        if (mPanel != nullptr)
+        {
+            mPanel->setVisible(visible);
+            drawPanel();
+        }
     }
 
     double LoadingScreen::getTargetFrameRate() const
@@ -250,6 +282,8 @@ namespace MWGui
         // Early-out if already on
         if (mNestedLoadingCount++ > 0 && mMainWidget->getVisible())
             return;
+
+        mSaveNoticeTime = 0;
 
         mLoadingOnTime = mTimer.time_m();
 
@@ -272,7 +306,10 @@ namespace MWGui
         if (--mNestedLoadingCount > 0)
             return;
 
-        if (mLastRenderTime < mLoadingOnTime)
+        // In controller menus mode, the panel stays in its corner for a moment after an important label, which only
+        // saving gives, so that a save too quick to draw the panel still shows that it happened.
+        const bool saveNotice = mImportantLabel && mPanel != nullptr;
+        if (mLastRenderTime < mLoadingOnTime && mImportantLabel && !saveNotice)
         {
             // the loading was so fast that we didn't show loading screen at all
             // we may still want to show the label if the caller requested it
@@ -282,8 +319,8 @@ namespace MWGui
                 mImportantLabel = false;
             }
         }
-        else
-            mImportantLabel = false; // label was already shown on loading screen
+        if (!saveNotice)
+            mImportantLabel = false;
 
         setVisible(false);
         setNote({});
@@ -294,6 +331,26 @@ namespace MWGui
         MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_LoadingWallpaper);
 
         setStages({});
+        if (saveNotice)
+        {
+            mSaveNoticeTime = 1.5f;
+            mProgress = mProgressBar->getScrollRange();
+            mPanel->setVisible(true);
+            drawPanel();
+        }
+    }
+
+    void LoadingScreen::updateSaveNotice(float duration)
+    {
+        if (mSaveNoticeTime <= 0)
+            return;
+        mSaveNoticeTime -= duration;
+        if (mSaveNoticeTime > 0)
+            return;
+        mSaveNoticeTime = 0;
+        mImportantLabel = false;
+        if (mNestedLoadingCount == 0)
+            mPanel->setVisible(false);
     }
 
     void LoadingScreen::changeWallpaper()
@@ -328,6 +385,7 @@ namespace MWGui
         value = std::min(value, mProgressRange);
         mProgress = value;
         updateProgressBar();
+        drawPanel();
         draw();
     }
 
@@ -370,6 +428,7 @@ namespace MWGui
         mProgressBar->setScrollPosition(0);
         mProgressBar->setTrackSize(
             std::min(static_cast<std::int32_t>(getBarFill() * static_cast<float>(lineSize)), largestVisibleTrack));
+        drawPanel();
     }
 
     void LoadingScreen::setStages(const std::vector<Loading::Stage>& stages)

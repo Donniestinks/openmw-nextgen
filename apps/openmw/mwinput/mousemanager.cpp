@@ -7,12 +7,16 @@
 #include <MyGUI_Button.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_RenderManager.h>
+#include <SDL_timer.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
 #include <apps/openmw/mwbase/luamanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
+#include <apps/openmw/mwgui/controllerscreen.hpp>
+#include <apps/openmw/mwgui/settingswindow.hpp>
+#include <apps/openmw/mwgui/windowbase.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <apps/openmw/mwworld/player.hpp>
 #include <components/lua_ui/input.hpp>
@@ -22,6 +26,8 @@
 
 #include "actions.hpp"
 #include "bindingsmanager.hpp"
+#include "menupointer.hpp"
+#include "touchgestures.hpp"
 
 namespace MWInput
 {
@@ -58,6 +64,17 @@ namespace MWInput
         const osg::Vec2f held(std::clamp(position.x(), 0.f, static_cast<float>(viewSize.width - 1)),
             std::clamp(position.y(), 0.f, static_cast<float>(viewSize.height - 1)));
         mGuiCursor = held * MWBase::Environment::get().getWindowManager()->getScalingFactor();
+    }
+
+    bool MouseManager::usesControllerMenus() const
+    {
+        if (!Settings::gui().mControllerMenus || mBindingsManager->isDetectingBindingState())
+            return false;
+        MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+        if (!winMgr->isGuiMode())
+            return false;
+        const MWGui::WindowBase* topWin = winMgr->getActiveControllerWindow();
+        return topWin != nullptr && topWin->isVisible();
     }
 
     void MouseManager::mouseMoved(const SDLUtil::MouseMotionEvent& arg)
@@ -99,6 +116,25 @@ namespace MWInput
                 winMgr->setCursorVisible(true);
             }
 
+            // In controller menus mode, a mouse that moves points at the menus' pointer targets.
+            if (!isFromWarp && (arg.xrel != 0 || arg.yrel != 0) && usesControllerMenus())
+            {
+                menuMouseUsed();
+                MWGui::ControllerUi::pointerMoved(cursorPoint().left, cursorPoint().top);
+            }
+
+            // A held press follows the pointer once it has become a hold.
+            if (mHeldPress)
+            {
+                mHeldPress->mFarthest
+                    = std::max(mHeldPress->mFarthest, (cursorInWindow() - mHeldPress->mStart).length());
+                if (mHeldPress->mHolding)
+                {
+                    const osg::Vec2f onScreen = cursorOnScreen();
+                    MWGui::ControllerUi::pointerHoldMove(onScreen.x(), onScreen.y());
+                }
+            }
+
             // Clear warp tracking after processing
             mLastWarp.reset();
         }
@@ -133,6 +169,24 @@ namespace MWInput
     void MouseManager::mouseReleased(const SDL_MouseButtonEvent& arg, Uint8 id)
     {
         MWBase::Environment::get().getInputManager()->setJoystickLastUsed(false);
+
+        // Letting go of a held press ends the hold, or clicks the target it was on when it never became one.
+        if (id == SDL_BUTTON_LEFT && mHeldPress)
+        {
+            const HeldPress press = *mHeldPress;
+            mHeldPress.reset();
+            if (press.mHolding)
+            {
+                const osg::Vec2f onScreen = cursorOnScreen();
+                MWGui::ControllerUi::pointerHoldEnd(onScreen.x(), onScreen.y());
+            }
+            else if (press.mFarthest < TouchGestures::sSlopMm * pointsPerMm() && usesControllerMenus())
+            {
+                const float uiScale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
+                MWGui::ControllerUi::pointerClicked(static_cast<std::int32_t>(press.mStart.x() / uiScale),
+                    static_cast<std::int32_t>(press.mStart.y() / uiScale));
+            }
+        }
 
         if (mBindingsManager->isDetectingBindingState())
         {
@@ -170,6 +224,18 @@ namespace MWInput
         MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::MouseWheel,
             MWBase::LuaManager::InputEvent::WheelChange{ arg.integer_x, arg.integer_y } });
 
+        // In controller menus mode, the wheel works as the d-pad's up and down: it moves through lists, and zooms the
+        // map.
+        if (arg.y != 0 && usesControllerMenus())
+        {
+            menuMouseUsed();
+            // An area of text scrolls by itself.
+            const std::int32_t steps = arg.y > 0 ? 1 : -1;
+            if (!MWGui::ControllerUi::pointerWheel(cursorPoint().left, cursorPoint().top, steps))
+                input->pressControllerMenuButton(steps > 0 ? SDL_GAMEPAD_BUTTON_DPAD_UP : SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+            return;
+        }
+
         if (mGuiCursorEnabled)
         {
             if (MyGUI::Widget* widget = MyGUI::InputManager::getInstance().getMouseFocusWidget())
@@ -185,6 +251,28 @@ namespace MWInput
         MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
         input->setJoystickLastUsed(false);
         bool guiMode = false;
+        if (usesControllerMenus())
+            menuMouseUsed();
+
+        // In controller menus mode, the right button goes back, as B does, rather than closing every menu. The left
+        // button clicks the menus' pointer targets.
+        if (id == SDL_BUTTON_RIGHT && usesControllerMenus())
+        {
+            input->pressControllerMenuButton(SDL_GAMEPAD_BUTTON_EAST);
+            return;
+        }
+        if (id == SDL_BUTTON_LEFT && usesControllerMenus())
+        {
+            const std::int32_t x = cursorPoint().left;
+            const std::int32_t y = cursorPoint().top;
+            if (MWGui::ControllerUi::pointerTakesHold(x, y))
+            {
+                mHeldPress = HeldPress{ SDL_GetTicks(), cursorInWindow() };
+                return;
+            }
+            if (MWGui::ControllerUi::pointerClicked(x, y))
+                return;
+        }
 
         if (id == SDL_BUTTON_LEFT || id == SDL_BUTTON_RIGHT) // MyGUI only uses these mouse events
         {
@@ -215,6 +303,16 @@ namespace MWInput
             { MWBase::LuaManager::InputEvent::MouseButtonPressed, arg.button });
     }
 
+    void MouseManager::menuMouseUsed()
+    {
+        mMenuMouseIdle = 0.f;
+    }
+
+    bool MouseManager::menuPointerShown() const
+    {
+        return MWInput::menuPointerShown(mMenuMouseIdle);
+    }
+
     void MouseManager::updateCursorMode()
     {
         bool wasRelative = mInputWrapper->getMouseRelative();
@@ -241,96 +339,151 @@ namespace MWInput
         SDL_GetRelativeMouseState(&mMouseMoveX, &mMouseMoveY);
     }
 
+    osg::Vec2f MouseManager::cursorInWindow() const
+    {
+        const float uiScale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
+        return cursorInInterface() * uiScale;
+    }
+
+    osg::Vec2f MouseManager::cursorOnScreen() const
+    {
+        const osg::Vec2i frame = mRenderer.getPresentation().mFrame;
+        return { mGuiCursor.x() / static_cast<float>(std::max(1, frame.x())),
+            mGuiCursor.y() / static_cast<float>(std::max(1, frame.y())) };
+    }
+
+    float MouseManager::pointsPerMm() const
+    {
+        // SDL3 gives a display's scale rather than its DPI: 1 is the platform's 96 points an inch.
+        const SDL_DisplayID display = SDL_GetDisplayForWindow(mRenderer.getWindow());
+        const float scale = display == 0 ? 0.f : SDL_GetDisplayContentScale(display);
+        const float dpi = 96.f * scale;
+        // The pointer's position is in window points, so no points to pixels conversion is needed.
+        return TouchGestures::pixelsPerMm(dpi, 1, 1);
+    }
+
+    void MouseManager::updateHeldPress()
+    {
+        if (!mHeldPress || mHeldPress->mHolding)
+            return;
+        // The menus can close under a press, such as when a gamepad closes them.
+        if (!usesControllerMenus())
+        {
+            mHeldPress.reset();
+            return;
+        }
+        // The same hold as a finger's starts placing an item, half a second without moving more than a little.
+        if (!TouchGestures::isHold(mHeldPress->mDownTime, SDL_GetTicks(), mHeldPress->mFarthest, pointsPerMm()))
+            return;
+        const float uiScale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
+        const osg::Vec2f onScreen = cursorOnScreen();
+        mHeldPress->mHolding
+            = MWGui::ControllerUi::pointerHoldStart(static_cast<std::int32_t>(mHeldPress->mStart.x() / uiScale),
+                static_cast<std::int32_t>(mHeldPress->mStart.y() / uiScale), onScreen.x(), onScreen.y(), true);
+        // The target went away, such as when the list changed under the pointer.
+        if (!mHeldPress->mHolding)
+            mHeldPress.reset();
+    }
+
     void MouseManager::update(float dt)
     {
-        if (!mMouseLookEnabled)
-            return;
+        updateHeldPress();
+        // Closing the menus hides the pointer until the mouse is used in them again.
+        if (!usesControllerMenus())
+            mMenuMouseIdle.reset();
+        else if (mMenuMouseIdle.has_value())
+            *mMenuMouseIdle += dt;
 
-        float xAxis = mBindingsManager->getActionValue(A_LookLeftRight) * 2.0f - 1.0f;
-        float yAxis = mBindingsManager->getActionValue(A_LookUpDown) * 2.0f - 1.0f;
-        if (xAxis == 0 && yAxis == 0)
-            return;
-
-        const float cameraSensitivity = Settings::input().mCameraSensitivity;
-        const float rot[3] = {
-            -yAxis * dt * 1000.0f * cameraSensitivity * static_cast<float>((Settings::input().mInvertYAxis ? -1 : 1))
-                * Settings::input().mCameraYMultiplier / 256.f,
-            0.0f,
-            -xAxis * dt * 1000.0f * cameraSensitivity * static_cast<float>((Settings::input().mInvertXAxis ? -1 : 1))
-                / 256.f,
-        };
-
-        // Only actually turn player when we're not in vanity mode
-        bool playerLooking = MWBase::Environment::get().getInputManager()->getControlSwitch("playerlooking");
-        if (!MWBase::Environment::get().getWorld()->vanityRotateCamera(rot) && playerLooking)
+        void MouseManager::update(float dt)
         {
-            MWWorld::Player& player = MWBase::Environment::get().getWorld()->getPlayer();
-            player.yaw(-rot[2]);
-            player.pitch(-rot[0]);
-        }
-        else if (!playerLooking)
-            MWBase::Environment::get().getWorld()->disableDeferredPreviewRotation();
+            if (!mMouseLookEnabled)
+                return;
 
-        MWBase::Environment::get().getInputManager()->resetIdleTime();
-    }
+            float xAxis = mBindingsManager->getActionValue(A_LookLeftRight) * 2.0f - 1.0f;
+            float yAxis = mBindingsManager->getActionValue(A_LookUpDown) * 2.0f - 1.0f;
+            if (xAxis == 0 && yAxis == 0)
+                return;
 
-    bool MouseManager::injectMouseButtonPress(Uint8 button)
-    {
-        const MyGUI::IntPoint cursor = cursorPoint();
-        return MyGUI::InputManager::getInstance().injectMousePress(
-            cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button));
-    }
+            const float cameraSensitivity = Settings::input().mCameraSensitivity;
+            const float rot[3] = {
+                -yAxis * dt * 1000.0f * cameraSensitivity
+                    * static_cast<float>((Settings::input().mInvertYAxis ? -1 : 1))
+                    * Settings::input().mCameraYMultiplier / 256.f,
+                0.0f,
+                -xAxis * dt * 1000.0f * cameraSensitivity
+                    * static_cast<float>((Settings::input().mInvertXAxis ? -1 : 1)) / 256.f,
+            };
 
-    bool MouseManager::injectMouseButtonRelease(Uint8 button)
-    {
-        const MyGUI::IntPoint cursor = cursorPoint();
-        return MyGUI::InputManager::getInstance().injectMouseRelease(
-            cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button));
-    }
+            // Only actually turn player when we're not in vanity mode
+            bool playerLooking = MWBase::Environment::get().getInputManager()->getControlSwitch("playerlooking");
+            if (!MWBase::Environment::get().getWorld()->vanityRotateCamera(rot) && playerLooking)
+            {
+                MWWorld::Player& player = MWBase::Environment::get().getWorld()->getPlayer();
+                player.yaw(-rot[2]);
+                player.pitch(-rot[0]);
+            }
+            else if (!playerLooking)
+                MWBase::Environment::get().getWorld()->disableDeferredPreviewRotation();
 
-    void MouseManager::injectMouseMove(float xMove, float yMove, float mouseWheelMove)
-    {
-        placeCursor(cursorInInterface() + osg::Vec2f(xMove, yMove));
-        mMouseWheel += static_cast<std::int32_t>(mouseWheelMove);
-
-        const MyGUI::IntPoint cursor = cursorPoint();
-        MyGUI::InputManager::getInstance().injectMouseMove(cursor.left, cursor.top, mMouseWheel);
-    }
-
-    void MouseManager::setCursorPosition(const osg::Vec2f& position)
-    {
-        placeCursor(position);
-        const MyGUI::IntPoint cursor = cursorPoint();
-        MyGUI::InputManager::getInstance().injectMouseMove(cursor.left, cursor.top, mMouseWheel);
-
-        if (!mInputWrapper->getMouseRelative())
-        {
-            mLastWarp = mGuiCursor;
-            warpMouse();
+            MWBase::Environment::get().getInputManager()->resetIdleTime();
         }
 
-        MWBase::Environment::get().getWindowManager()->setCursorActive(true);
-    }
-
-    void MouseManager::warpMouse()
-    {
-        const osg::Vec2f window = mRenderer.getPresentation().toDrawable(mGuiCursor);
-        mInputWrapper->warpMouse(window.x(), window.y());
-    }
-
-    void MouseManager::warpMouseToWidget(MyGUI::Widget* widget)
-    {
-        const osg::Vec2f target(
-            static_cast<float>(widget->getAbsoluteCoord().left) + static_cast<float>(widget->getWidth()) / 2.f,
-            static_cast<float>(widget->getAbsoluteCoord().top) + static_cast<float>(widget->getHeight()) / 4.f);
-        const osg::Vec2f cursor = cursorInInterface();
-        if (std::abs(cursor.x() - target.x()) > 1 || std::abs(cursor.y() - target.y()) > 1)
+        bool MouseManager::injectMouseButtonPress(Uint8 button)
         {
-            mGuiCursor = target * MWBase::Environment::get().getWindowManager()->getScalingFactor();
-            // Remember where we warped to so we can ignore movement from this warp
-            mLastWarp = mGuiCursor;
-            warpMouse();
+            const MyGUI::IntPoint cursor = cursorPoint();
+            return MyGUI::InputManager::getInstance().injectMousePress(
+                cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button));
+        }
+
+        bool MouseManager::injectMouseButtonRelease(Uint8 button)
+        {
+            const MyGUI::IntPoint cursor = cursorPoint();
+            return MyGUI::InputManager::getInstance().injectMouseRelease(
+                cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button));
+        }
+
+        void MouseManager::injectMouseMove(float xMove, float yMove, float mouseWheelMove)
+        {
+            placeCursor(cursorInInterface() + osg::Vec2f(xMove, yMove));
+            mMouseWheel += static_cast<std::int32_t>(mouseWheelMove);
+
+            const MyGUI::IntPoint cursor = cursorPoint();
+            MyGUI::InputManager::getInstance().injectMouseMove(cursor.left, cursor.top, mMouseWheel);
+        }
+
+        void MouseManager::setCursorPosition(const osg::Vec2f& position)
+        {
+            placeCursor(position);
+            const MyGUI::IntPoint cursor = cursorPoint();
+            MyGUI::InputManager::getInstance().injectMouseMove(cursor.left, cursor.top, mMouseWheel);
+
+            if (!mInputWrapper->getMouseRelative())
+            {
+                mLastWarp = mGuiCursor;
+                warpMouse();
+            }
+
+            MWBase::Environment::get().getWindowManager()->setCursorActive(true);
+        }
+
+        void MouseManager::warpMouse()
+        {
+            const osg::Vec2f window = mRenderer.getPresentation().toDrawable(mGuiCursor);
+            mInputWrapper->warpMouse(window.x(), window.y());
+        }
+
+        void MouseManager::warpMouseToWidget(MyGUI::Widget * widget)
+        {
+            const osg::Vec2f target(
+                static_cast<float>(widget->getAbsoluteCoord().left) + static_cast<float>(widget->getWidth()) / 2.f,
+                static_cast<float>(widget->getAbsoluteCoord().top) + static_cast<float>(widget->getHeight()) / 4.f);
+            const osg::Vec2f cursor = cursorInInterface();
+            if (std::abs(cursor.x() - target.x()) > 1 || std::abs(cursor.y() - target.y()) > 1)
+            {
+                mGuiCursor = target * MWBase::Environment::get().getWindowManager()->getScalingFactor();
+                // Remember where we warped to so we can ignore movement from this warp
+                mLastWarp = mGuiCursor;
+                warpMouse();
+            }
         }
     }
-
-}

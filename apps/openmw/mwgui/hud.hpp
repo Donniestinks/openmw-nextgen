@@ -15,6 +15,8 @@ namespace MWWorld
 namespace MWGui
 {
     class DragAndDrop;
+    class QuestCompass;
+    class BreathMeter;
     class ItemWidget;
     class SpellWidget;
 
@@ -37,7 +39,6 @@ namespace MWGui
         void setSneakVisible(bool visible);
 
         void setEffectVisible(bool visible);
-        void setMinimapVisible(bool visible);
 
         void setSelectedSpell(const ESM::RefId& spellId, std::int32_t successChancePercent);
         void setSelectedEnchantItem(const MWWorld::Ptr& item, std::int32_t chargePercent);
@@ -56,6 +57,10 @@ namespace MWGui
 
         void setCellName(const std::string& cellName);
 
+        /// Shows a quick key's icon and name for a moment, after the player uses it. An item shows its own icon.
+        /// Otherwise, the icon is a texture, such as a spell effect's.
+        void showQuickKey(const MWWorld::Ptr& item, const std::string& icon, const std::string& name);
+
         bool getWorldMouseOver() { return mWorldMouseOver; }
 
         MyGUI::Widget* getEffectBox() { return mEffectBox; }
@@ -64,11 +69,15 @@ namespace MWGui
 
         void clear() override;
 
+        void onResChange(std::int32_t width, std::int32_t height) override;
+
+        /// Applies the "HUD size" setting.
+        void updateSize();
+
         void dropDraggedItem(float mouseX, float mouseY);
 
     private:
-        MyGUI::ProgressBar *mHealth = nullptr, *mMagicka = nullptr, *mStamina = nullptr, *mEnemyHealth = nullptr,
-                           *mDrowning = nullptr;
+        MyGUI::ProgressBar *mHealth = nullptr, *mMagicka = nullptr, *mStamina = nullptr, *mEnemyHealth = nullptr;
         MyGUI::Widget* mHealthFrame = nullptr;
         MyGUI::Widget *mWeapBox = nullptr, *mSpellBox = nullptr, *mSneakBox = nullptr;
         ItemWidget* mWeapImage = nullptr;
@@ -80,8 +89,6 @@ namespace MWGui
         MyGUI::ImageBox* mCrosshair = nullptr;
         MyGUI::ImageBox* mMouseEmulationCursor = nullptr;
         MyGUI::TextBox* mCellNameBox = nullptr;
-        MyGUI::TextBox* mWeaponSpellBox = nullptr;
-        MyGUI::Widget *mDrowningBar = nullptr, *mDrowningFrame = nullptr, *mDrowningFlash = nullptr;
         DragAndDrop* mDragAndDrop;
         std::string mCellName;
         std::string mWeaponName;
@@ -91,19 +98,35 @@ namespace MWGui
 
         // bottom left elements
         std::int32_t mHealthManaStaminaBaseLeft, mWeapBoxBaseLeft, mSpellBoxBaseLeft, mSneakBoxBaseLeft;
-        // bottom right elements
-        std::int32_t mMinimapBoxBaseRight, mEffectBoxBaseRight;
+
+        // Fades a widget, and its children, toward fully shown or fully hidden.
+        struct Fader
+        {
+            MyGUI::Widget* mWidget = nullptr;
+            float mAlpha = 1.f;
+
+            void update(bool shown, float dt);
+        };
+
+        Fader mHealthFader, mMagickaFader, mFatigueFader, mWeaponFader, mSpellFader;
+        bool mHealthFull = false;
+        bool mMagickaFull = false;
+        bool mFatigueFull = false;
+        float mWeaponShowTimer = 0.f;
+        float mSpellShowTimer = 0.f;
+        float mCombatCheckTimer = 0.f;
+        bool mInCombat = false;
 
         float mCellNameTimer = 0.f;
-        float mWeaponSpellTimer = 0.f;
+        MyGUI::Widget* mQuickKeyBox = nullptr;
+        std::unique_ptr<QuestCompass> mQuestCompass;
+        std::unique_ptr<BreathMeter> mBreathMeter;
+        float mQuickKeyTimer = 0.f;
         float mEnemyHealthTimer = -1;
-        float mDrowningFlashTheta = 0.f;
 
-        bool mMapVisible = true;
         bool mWeaponVisible = true;
         bool mSpellVisible = true;
         bool mWorldMouseOver = false;
-        bool mIsDrowning = false;
 
         void onWorldClicked(MyGUI::Widget* sender);
         void onWorldMouseOver(MyGUI::Widget* sender, std::int32_t x, std::int32_t y);

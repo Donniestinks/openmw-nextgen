@@ -474,6 +474,7 @@ target_sources(
         esm3/stolenitems.cpp
         esm3/timestamp.cpp
         esm3/transport.cpp
+        esm3/uistate.cpp
         esm3/variant.cpp
         esm3/variantimp.cpp
         esm3/weatherstate.cpp
@@ -573,6 +574,7 @@ target_sources(
                 esm3/timestamp.hpp
                 esm3/transport.hpp
                 esm3/typetraits.hpp
+                esm3/uistate.hpp
                 esm3/variant.hpp
                 esm3/variantimp.hpp
                 esm3/weatherstate.hpp

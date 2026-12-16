@@ -1,0 +1,17 @@
+# The reviewed quest markers of B6_CurioHort.
+# Each stage lists the targets the markers should show, worked out from the content files and
+# questcorrections.yaml, and the reviewer's verdict.
+quest: B6_CurioHort
+stages:
+  - stage: 5
+    verdict: corrected  # a councilor is dead, so Curio's refusal line always wins over his gift answers; nothing is marked
+    marked: []
+  - stage: 50
+    verdict: corrected  # the repeat vote is hidden; the belt step is marked through B6_HlaaluBook once all five councilors have voted
+    marked: []
+  - stage: 60
+    verdict: corrected  # same as 50: the repeat vote is hidden, and B6_HlaaluBook marks the belt step after all five votes
+    marked: []
+  - stage: 65
+    verdict: right  # Curio has voted and nothing is left in his quest; B6_HlaaluBook marks the belt step after all five votes
+    marked: []

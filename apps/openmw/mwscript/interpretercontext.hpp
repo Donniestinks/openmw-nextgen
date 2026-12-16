@@ -48,6 +48,10 @@ namespace MWScript
 
         ESM::RefId getTarget() const override;
 
+        /// Whether scripts get the text that Morrowind wrote for the Xbox, which names controller buttons instead of
+        /// keys and the mouse. They do while the player uses a controller with the controller menus.
+        static bool usesControllerText();
+
         std::int32_t getLocalShort(std::int32_t index) const override;
 
         std::int32_t getLocalLong(std::int32_t index) const override;

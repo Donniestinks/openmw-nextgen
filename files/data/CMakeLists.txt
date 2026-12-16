@@ -37,6 +37,11 @@ set(BUILTIN_DATA_FILES
     textures/omw_xbox_button_rb.dds
     textures/omw_xbox_button_rt.dds
     textures/omw/water_nm.png
+    textures/omw/quest_marker.png
+    textures/omw/quest_marker_optional.png
+    textures/omw/quest_marker_new.png
+    textures/omw/quest_arrow_up.png
+    textures/omw/quest_arrow_down.png
     fonts/DejaVuFontLicense.txt
     fonts/DejaVuLGCSansMono.ttf
     fonts/DejaVuLGCSansMono.omwfont
@@ -48,6 +53,12 @@ set(BUILTIN_DATA_FILES
     fonts/MysticCardsFontLicense.txt
     # Default animation blending config
     animations/animation-config.yaml
+    # Dialogue choices that close off other content
+    lockouts.yaml
+    # Hand-made corrections to the quest markers
+    questcorrections.yaml
+    # The questlines the Stats screen's quest completion lists, and the ones a playthrough can only do one of
+    questcompletion.yaml
     # Month names and date formatting
     l10n/Calendar/de.yaml
     l10n/Calendar/en.yaml
@@ -110,6 +121,7 @@ set(BUILTIN_DATA_FILES
     scripts/omw/activationhandlers.lua
     scripts/omw/ai.lua
     scripts/omw/camera/camera.lua
+    scripts/omw/camera/dialogue_framing.lua
     scripts/omw/camera/head_bobbing.lua
     scripts/omw/camera/third_person.lua
     scripts/omw/camera/settings.lua
@@ -158,7 +170,8 @@ set(BUILTIN_DATA_FILES
     shaders/debug.omwfx
     shaders/internal_distortion.omwfx
     mygui/core.skin
-    mygui/core.xml
+    mygui/mm_core.xml
+    mygui/openmw_game_options_dialog.layout
     mygui/core_layouteditor.xml
     mygui/openmw_alchemy_window.layout
     mygui/openmw_book.layout
@@ -178,7 +191,7 @@ set(BUILTIN_DATA_FILES
     mygui/openmw_console.layout
     mygui/openmw_console.skin.xml
     mygui/openmw_container_window.layout
-    mygui/openmw_controllerbuttons.layout
+    mygui/openmw_controller_screen.layout
     mygui/openmw_count_window.layout
     mygui/openmw_dialogue_window.layout
     mygui/openmw_dialogue_window.skin.xml
@@ -189,11 +202,11 @@ set(BUILTIN_DATA_FILES
     mygui/openmw_infobox.layout
     mygui/openmw_interactive_messagebox.layout
     mygui/openmw_interactive_messagebox_notransp.layout
-    mygui/openmw_inventory_tabs.layout
+    mygui/mm_inventory_tabs.layout
     mygui/openmw_inventory_window.layout
     mygui/openmw_journal.layout
     mygui/openmw_journal.skin.xml
-    mygui/openmw_layers.xml
+    mygui/mm_layers.xml
     mygui/openmw_lua.xml
     mygui/openmw_list.skin.xml
     mygui/openmw_mainmenu.layout

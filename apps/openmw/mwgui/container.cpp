@@ -36,6 +36,7 @@
 #include "itemmodel.hpp"
 #include "itemtransfer.hpp"
 #include "itemview.hpp"
+#include "lootpanel.hpp"
 #include "mode.hpp"
 #include "pickpocketitemmodel.hpp"
 #include "referenceinterface.hpp"
@@ -75,7 +76,15 @@ namespace MWGui
         mControllerButtons.mX = "#{Interface:TakeAll}";
         mControllerButtons.mR3 = "#{Interface:Info}";
         mControllerButtons.mL2 = "#{Interface:Inventory}";
+
+        if (Settings::gui().mControllerMenus)
+        {
+            mPanel = std::make_unique<LootPanel>(*this);
+            mDisableGamepadCursor = true;
+        }
     }
+
+    ContainerWindow::~ContainerWindow() = default;
 
     void ContainerWindow::onItemSelected(std::int32_t index)
     {
@@ -202,6 +211,11 @@ namespace MWGui
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mCloseButton);
 
         setTitle(container.getClass().getName(container));
+
+        // The window opens, which shows the panel, before it is given the container. The panel only draws itself
+        // again when the items change, which an empty container's don't, so it draws the container now.
+        if (mPanel != nullptr)
+            mPanel->update();
     }
 
     void ContainerWindow::resetReference()
@@ -215,10 +229,19 @@ namespace MWGui
     void ContainerWindow::onOpen()
     {
         mItemTransfer->addTarget(*mItemView);
+        if (mPanel == nullptr)
+            return;
+        // The panel shows the container, so this window stays invisible.
+        mMainWidget->setAlpha(0.f);
+        if (MyGUI::Widget* client = mMainWidget->getClientWidget())
+            client->setVisible(false);
+        mPanel->show();
     }
 
     void ContainerWindow::onClose()
     {
+        if (mPanel != nullptr)
+            mPanel->hide();
         // Make sure the window was actually closed and not temporarily hidden.
         if (MWBase::Environment::get().getWindowManager()->containsMode(GM_Container))
             return;
@@ -247,7 +270,14 @@ namespace MWGui
 
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mCloseButton);
 
-        // transfer everything into the player's inventory
+        takeItems([](const ItemStack&) { return true; });
+
+        MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Container);
+    }
+
+    void ContainerWindow::takeItems(const std::function<bool(const ItemStack&)>& wanted)
+    {
+        // transfer the wanted items into the player's inventory
         ItemModel* playerModel = MWBase::Environment::get().getWindowManager()->getInventoryWindow()->getModel();
         assert(mModel);
         mModel->update();
@@ -259,7 +289,7 @@ namespace MWGui
             for (std::size_t i = 0; i < mModel->getItemCount(); ++i)
             {
                 const ItemStack& item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i));
-                if (invStore.isEquipped(item.mBase) == false)
+                if (!wanted(item) || invStore.isEquipped(item.mBase) == false)
                     continue;
 
                 invStore.unequipItem(item.mBase);
@@ -268,25 +298,26 @@ namespace MWGui
 
         mModel->update();
 
+        bool first = true;
         for (std::size_t i = 0; i < mModel->getItemCount(); ++i)
         {
-            if (i == 0)
+            const ItemStack item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i));
+            if (!wanted(item))
+                continue;
+
+            if (first)
             {
                 // play the sound of the first object
-                MWWorld::Ptr item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i)).mBase;
-                const ESM::RefId& sound = item.getClass().getUpSoundId(item);
+                const ESM::RefId& sound = item.mBase.getClass().getUpSoundId(item.mBase);
                 MWBase::Environment::get().getWindowManager()->playSound(sound);
+                first = false;
             }
-
-            const ItemStack item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i));
 
             if (!mModel->onTakeItem(item.mBase, static_cast<std::int32_t>(item.mCount)))
                 break;
 
             mModel->moveItem(item, item.mCount, playerModel);
         }
-
-        MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Container);
     }
 
     void ContainerWindow::onDisposeCorpseButtonClicked(MyGUI::Widget* /*sender*/)
@@ -373,8 +404,17 @@ namespace MWGui
         return &mControllerButtons;
     }
 
+    bool ContainerWindow::onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg)
+    {
+        // The panel reads the left stick every frame.
+        return mPanel != nullptr && (arg.axis == SDL_GAMEPAD_AXIS_LEFTX || arg.axis == SDL_GAMEPAD_AXIS_LEFTY);
+    }
+
     bool ContainerWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+            return mPanel->onControllerButtonEvent(arg);
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             std::int32_t index = mItemView->getControllerFocus();
@@ -413,6 +453,9 @@ namespace MWGui
     void ContainerWindow::onFrame(float dt)
     {
         checkReferenceAvailable();
+
+        if (mPanel != nullptr)
+            mPanel->onFrame(dt);
 
         if (mUpdateNextFrame)
         {

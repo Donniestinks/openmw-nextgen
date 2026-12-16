@@ -1,4 +1,5 @@
-#pragma once
+#ifndef GAME_MWMECHANICS_RUNFATIGUE_H
+#define GAME_MWMECHANICS_RUNFATIGUE_H
 
 namespace MWMechanics
 {
@@ -12,3 +13,5 @@ namespace MWMechanics
         return loss;
     }
 }
+
+#endif

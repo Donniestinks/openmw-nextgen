@@ -53,6 +53,7 @@ target_sources(
         fx/technique.cpp
         lua/testasync.cpp
         lua/testconfiguration.cpp
+        lua/testdialogueframing.cpp
         lua/testinputactions.cpp
         lua/testl10n.cpp
         lua/testlua.cpp
@@ -80,6 +81,8 @@ target_sources(
         misc/testresourcehelpers.cpp
         misc/teststringops.cpp
         misc/worldposition.cpp
+        mwiniimporter/testimporter.cpp
+        myguiplatform/testscalinglayer.cpp
         nif/testphysics.cpp
         nifloader/testbulletnifloader.cpp
         nifosg/testcontroller.cpp
@@ -128,6 +131,7 @@ target_sources(
         settings/shadermanager.cpp
         settings/testvalues.cpp
         shader/automaps.cpp
+        shader/mergeshaders.cpp
         shader/parsedefines.cpp
         shader/parsefors.cpp
         shader/parselinks.cpp

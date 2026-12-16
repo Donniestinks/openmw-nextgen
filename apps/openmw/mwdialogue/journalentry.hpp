@@ -68,6 +68,10 @@ namespace MWDialogue
         std::int32_t mDay;
         std::int32_t mMonth;
         std::int32_t mDayOfMonth;
+        // The actor the player was talking to when the entry was added, and the cell the player was in. Entries from
+        // older saves have neither.
+        ESM::RefId mActor;
+        ESM::RefId mCell;
 
         StampedJournalEntry();
 

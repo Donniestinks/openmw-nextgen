@@ -11,7 +11,11 @@ namespace MWGui
     {
     public:
         JailScreen();
+        ~JailScreen() override;
         void goToJail(std::int32_t days);
+
+        void onOpen() override;
+        void onClose() override;
 
         void onFrame(float dt) override;
 
@@ -30,5 +34,10 @@ namespace MWGui
         void onJailFinished();
 
         TimeAdvancer mTimeAdvancer;
+
+        // In controller menus mode, the progress shows in a panel that scales with the screen instead.
+        MyGUI::Widget* mPanel = nullptr;
+        float mProgress = 0.f;
+        void drawPanel();
     };
 }

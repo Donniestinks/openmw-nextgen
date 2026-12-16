@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "controllerscreen.hpp"
 #include "windowbase.hpp"
 
 namespace Gui
@@ -16,7 +17,10 @@ namespace MWGui
     {
     public:
         CountDialog();
+        ~CountDialog() override;
         void openCountDialog(const std::string& item, const std::string& message, const std::int32_t maxCount);
+        void onClose() override;
+        void onFrame(float duration) override;
         void setCount(std::int32_t count);
 
         /** Event : Ok button was clicked.\n
@@ -38,6 +42,13 @@ namespace MWGui
         void onSliderMoved(MyGUI::ScrollBar* sender, std::size_t position);
         void onEnterKeyPressed(MyGUI::EditBox* sender);
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
+
+        // In controller menus mode, a panel in the middle of the screen shows the count instead of this window.
+        MyGUI::Widget* mPanel = nullptr;
+        std::string mItem;
+        std::string mMessage;
+        HeldDirection mHeldDirection;
+        void drawPanel();
     };
 
 }

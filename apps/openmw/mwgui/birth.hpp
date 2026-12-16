@@ -1,9 +1,11 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 
 #include <components/esm/refid.hpp>
 
+#include "controllerscreen.hpp"
 #include "windowbase.hpp"
 
 namespace MWGui
@@ -24,6 +26,7 @@ namespace MWGui
 
         void setNextButtonShow(bool shown);
         void onOpen() override;
+        void onClose() override;
 
         void refitText() override { updateSpells(); }
 
@@ -63,5 +66,12 @@ namespace MWGui
         ESM::RefId mCurrentBirthId;
 
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
+
+        // In controller menus mode, a full screen panel shows the choice instead of this window.
+        MyGUI::Widget* mPanel = nullptr;
+        ControllerList mList;
+        void drawPanel();
+        /// Selects a birthsign in the birthsign list, as moving the selection there does.
+        void selectBirth(std::int32_t index);
     };
 }

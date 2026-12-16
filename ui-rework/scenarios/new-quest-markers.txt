@@ -1,0 +1,28 @@
+# With "new quest markers" on, the people near the player who would start a quest, or make the player a member of a
+# faction, if the player talked to them now are marked. Someone indoors is marked on the door on the way to them.
+launch --start "Balmora" --set "GUI.new quest markers=true" --set "GUI.quest compass=true"
+# Sugar-Lips Habasi, in the South Wall Cornerclub, makes the player a member of the Thieves Guild. From the street,
+# her marker is on the cornerclub's door. It has no quest, so the maps name it by what to do.
+expect-marker habasi newquest=yes map=local
+expect-marker habasi newquest=yes map=local "label=Talk to Sugar-Lips Habasi"
+# Edd Theman starts a quest in "amulet of unity", which the player can't ask about until they know it.
+expect-no-marker "edd theman"
+console "command=addtopic \"amulet of unity\""
+expect-marker "edd theman" newquest=yes
+# Inside the Mages Guild, Ranis Athrys makes the player a member. She brings up joining herself.
+console "command=coc \"Balmora, Guild of Mages\""
+wait frames=30
+expect-marker "ranis athrys" newquest=yes map=local
+# Once the player is a member, she isn't marked for it any more.
+console "command=player->pcjoinfaction \"Mages Guild\""
+expect-no-marker "ranis athrys" newquest=yes
+# With the setting off, nobody is marked.
+launch --start "Balmora" --set "GUI.quest compass=true"
+expect-no-marker habasi
+# A quest that is only a note isn't marked. Elone tells the player the rules of the Blades, which writes a journal entry
+# with nothing after it. With the main quest under way, that is all she would start.
+launch --start "Seyda Neen" --set "GUI.new quest markers=true"
+console "command=journal a1_1_findspymaster 1"
+console "command=addtopic rules"
+expect-no-marker elone
+expect-marker fargoth newquest=yes

@@ -108,6 +108,26 @@ namespace ESM
                 mSaveSkills[skill] = value;
             }
         }
+
+        mRecentItems.clear();
+        if (esm.getFormatVersion() > MaxNoRecentItemsFormatVersion)
+        {
+            while (esm.isNextSub("RCIT"))
+            {
+                RecentItem& item = mRecentItems.emplace_back();
+                item.mItem = esm.getRefId();
+                std::uint8_t seen = 0;
+                esm.getHNT(seen, "RCSN");
+                item.mSeen = seen != 0;
+            }
+        }
+
+        mRecentSpells.clear();
+        if (esm.getFormatVersion() > MaxNoRecentSpellsFormatVersion)
+        {
+            while (esm.isNextSub("RCSP"))
+                mRecentSpells.push_back(esm.getRefId());
+        }
     }
 
     void Player::save(ESMWriter& esm) const
@@ -174,6 +194,21 @@ namespace ESM
                 esm.writeHRefId(id);
                 esm.endRecord("WWSK");
             }
+        }
+
+        if (esm.getFormatVersion() > MaxNoRecentItemsFormatVersion)
+        {
+            for (const RecentItem& item : mRecentItems)
+            {
+                esm.writeHNRefId("RCIT", item.mItem);
+                esm.writeHNT("RCSN", static_cast<std::uint8_t>(item.mSeen ? 1 : 0));
+            }
+        }
+
+        if (esm.getFormatVersion() > MaxNoRecentSpellsFormatVersion)
+        {
+            for (const ESM::RefId& spell : mRecentSpells)
+                esm.writeHNRefId("RCSP", spell);
         }
     }
 

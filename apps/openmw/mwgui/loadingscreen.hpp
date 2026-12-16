@@ -57,6 +57,8 @@ namespace MWGui
         /// Upstream's request to keep the next frame as the background of the loading screen after it, which
         /// `MWRender::Renderer::freezeFrame` already is: it reads the last frame drawn when the screen comes up.
         void copyNextFrame();
+        /// Hides the notice that a save happened, once it has shown for long enough.
+        void updateSaveNotice(float duration);
 
     private:
         enum class TextPart
@@ -123,6 +125,14 @@ namespace MWGui
         BackgroundImage* mSceneImage{};
 
         std::vector<std::string> mSplashScreens;
+
+        // In controller menus mode, the label and progress show in a panel that scales with the screen, instead of
+        // the small loading box.
+        MyGUI::Widget* mPanel = nullptr;
+        std::string mPanelLabel;
+        // How much longer, in seconds, the panel stays after a save, to show that the save happened.
+        float mSaveNoticeTime = 0;
+        void drawPanel();
 
         void changeWallpaper();
 

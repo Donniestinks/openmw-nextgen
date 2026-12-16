@@ -42,6 +42,32 @@ namespace MWGui
         void activateQuickKey(std::int32_t index);
         void updateActivatedQuickKey();
 
+        /// What a quick key slot holds.
+        struct Slot
+        {
+            ESM::QuickKeys::Type mType = ESM::QuickKeys::Type::Unassigned;
+            // The spell's ID, or the item's record ID
+            ESM::RefId mId;
+            MWWorld::Ptr mItem;
+            std::string mName;
+            // The icon of a spell's first effect, or of hand-to-hand. Items have their own icons.
+            std::string mIcon;
+        };
+
+        /// Returns what a slot holds. The slots are numbered from 1 to 10, like the number keys that use them.
+        Slot getSlot(std::int32_t index);
+
+        /// Puts an item, an enchanted item or a spell on a slot from 1 to 9, in place of what the slot held. The
+        /// item or spell leaves any other slot it was on, so each one is on one slot at most.
+        void assignSlot(
+            std::int32_t index, ESM::QuickKeys::Type type, const MWWorld::Ptr& item, const ESM::RefId& spell);
+        void unassignSlot(std::int32_t index);
+
+        /// Returns the slot from 1 to 9 that holds the item, or -1 when none does.
+        std::int32_t findItemSlot(const MWWorld::Ptr& item);
+        /// Returns the slot from 1 to 9 that holds the spell, or -1 when none does.
+        std::int32_t findSpellSlot(const ESM::RefId& spell);
+
         void write(ESM::ESMWriter& writer);
         void readRecord(ESM::ESMReader& reader, std::uint32_t type);
         void clear() override;

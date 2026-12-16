@@ -1,9 +1,15 @@
 #include "statemanagerimp.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <optional>
 #include <sstream>
+#include <string>
+#include <string_view>
+#include <system_error>
 #include <utility>
 
 #include <SDL3/SDL_clipboard.h>
@@ -18,6 +24,7 @@
 #include <apps/openmw/mwbase/soundmanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
+#include <apps/openmw/mwgui/questmarkers.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwmechanics/npcstats.hpp>
 #include <apps/openmw/mwscript/globalscripts.hpp>
@@ -26,6 +33,7 @@
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/globals.hpp>
+#include <apps/openmw/mwworld/player.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/crashcatcher/crash.hpp>
@@ -36,13 +44,27 @@
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadclas.hpp>
+#include <components/esm3/uistate.hpp>
 #include <components/files/conversion.hpp>
 #include <components/l10n/manager.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/settings/values.hpp>
 
+#include "autosave.hpp"
+#include "cloudsaves.hpp"
+#include "questlists.hpp"
 #include "quicksavemanager.hpp"
+#include "savefolders.hpp"
+
+namespace
+{
+    // Finds the saves folder of an OpenMW install on this computer, or an empty path when there is none.
+    std::filesystem::path findOpenMWSaves(const std::filesystem::path& ownSaves)
+    {
+        return MWState::chooseOpenMWSaves(Settings::saves().mOpenMWSavesFolder, MWState::openMWInstalls(), ownSaves);
+    }
+}
 
 void MWState::StateManager::cleanup(bool force)
 {
@@ -58,7 +80,9 @@ void MWState::StateManager::cleanup(bool force)
         MWBase::Environment::get().getMechanicsManager()->clear();
 
         mCharacterManager.setCurrentCharacter(nullptr);
+        mOpenMWFolderName.clear();
         mTimePlayed = 0;
+        mPlayedSinceSave = 0;
         mLastSavegame.clear();
 
         mState = State_NoGame;
@@ -98,8 +122,74 @@ MWState::StateManager::StateManager(const std::filesystem::path& saves, const st
     , mAskLoadRecent(false)
     , mState(State_NoGame)
     , mCharacterManager(saves, contentFiles)
+    , mContentFiles(contentFiles)
+    , mOpenMWSaves(findOpenMWSaves(saves))
     , mTimePlayed(0)
 {
+    if (!mOpenMWSaves.empty())
+        Log(Debug::Info) << "Found OpenMW's saves folder " << mOpenMWSaves;
+    rescanSaveFolder(SaveFolder::OpenMW);
+}
+
+bool MWState::StateManager::hasSaveFolder(SaveFolder folder) const
+{
+    return folder == SaveFolder::Own || !mOpenMWSaves.empty();
+}
+
+void MWState::StateManager::rescanSaveFolder(SaveFolder folder)
+{
+    // This game keeps its own list up to date as it saves and deletes.
+    if (folder != SaveFolder::OpenMW)
+        return;
+    mOpenMWCharacters.reset();
+    std::error_code ec;
+    if (mOpenMWSaves.empty() || !std::filesystem::is_directory(mOpenMWSaves, ec))
+        return;
+    try
+    {
+        mOpenMWCharacters.emplace(mOpenMWSaves, mContentFiles);
+    }
+    catch (const std::exception& e)
+    {
+        Log(Debug::Warning) << "Failed to read OpenMW's saves in " << mOpenMWSaves << ": " << e.what();
+        mOpenMWCharacters.reset();
+    }
+}
+
+MWState::CharacterManager& MWState::StateManager::openMWCharacters()
+{
+    if (mOpenMWSaves.empty())
+        throw std::runtime_error("No OpenMW install was found");
+    if (!mOpenMWCharacters)
+        mOpenMWCharacters.emplace(mOpenMWSaves, mContentFiles);
+    return *mOpenMWCharacters;
+}
+
+bool MWState::StateManager::isOpenMWSave(const std::filesystem::path& filepath) const
+{
+    return isSaveInFolder(filepath, mOpenMWSaves);
+}
+
+std::filesystem::path MWState::StateManager::currentFolderName()
+{
+    if (const Character* character = mCharacterManager.getCurrentCharacter())
+        return character->getPath().filename();
+    return mOpenMWFolderName;
+}
+
+MWState::Character* MWState::StateManager::findSaveCharacter(SaveFolder folder)
+{
+    if (folder == SaveFolder::Own)
+        return mCharacterManager.getCurrentCharacter();
+    const std::filesystem::path folderName = currentFolderName();
+    if (!mOpenMWCharacters || folderName.empty())
+        return nullptr;
+    return mOpenMWCharacters->findCharacter(folderName);
+}
+
+const MWState::Character* MWState::StateManager::getSaveCharacter(SaveFolder folder)
+{
+    return findSaveCharacter(folder);
 }
 
 void MWState::StateManager::requestQuit()
@@ -205,9 +295,15 @@ void MWState::StateManager::resumeGame()
 
 void MWState::StateManager::saveGame(std::string_view description, const Slot* slot)
 {
+    saveGame(description, slot, SaveFolder::Own);
+}
+
+void MWState::StateManager::saveGame(std::string_view description, const Slot* slot, SaveFolder folder)
+{
     MWBase::Environment::get().getLuaManager()->applyDelayedActions();
 
-    MWState::Character* character = getCurrentCharacter();
+    const bool toOpenMW = folder == SaveFolder::OpenMW;
+    MWState::Character* character = nullptr;
 
     try
     {
@@ -215,13 +311,29 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
 
         MWBase::Environment::get().getWindowManager()->asyncPrepareSaveMap();
 
+        character = findSaveCharacter(folder);
         if (!character)
         {
-            MWWorld::ConstPtr player = MWMechanics::getPlayer();
-            const std::string& name = player.get<ESM::NPC>()->mBase->mName;
-
-            character = mCharacterManager.createCharacter(name);
-            mCharacterManager.setCurrentCharacter(character);
+            // A game loaded from one folder keeps its character folder's name in the other.
+            CharacterManager& characters = toOpenMW ? openMWCharacters() : mCharacterManager;
+            const std::filesystem::path folderName = currentFolderName();
+            if (folderName.empty())
+            {
+                // A new game's first save in OpenMW's folder names the game's character folder in both folders, so
+                // the name must be free in this game's own folder too. Otherwise the game's later saves there would
+                // join another playthrough's folder.
+                MWWorld::ConstPtr player = MWMechanics::getPlayer();
+                character = characters.createCharacter(player.get<ESM::NPC>()->mBase->mName,
+                    toOpenMW ? mCharacterManager.getPath() : std::filesystem::path());
+            }
+            else
+                character = characters.findOrCreateCharacter(folderName);
+            if (!toOpenMW)
+                mCharacterManager.setCurrentCharacter(character);
+            else if (folderName.empty())
+                // A new game's first save went into OpenMW's folder. Its later saves there, and its first save in
+                // this game's own folder, go to a character folder of the same name.
+                mOpenMWFolderName = character->getPath().filename();
         }
 
         ESM::SavedGame profile;
@@ -291,7 +403,8 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
             + MWBase::Environment::get().getDialogueManager()->countSavedGameRecords()
             + MWBase::Environment::get().getMechanicsManager()->countSavedGameRecords()
             + MWBase::Environment::get().getInputManager()->countSavedGameRecords()
-            + MWBase::Environment::get().getWindowManager()->countSavedGameRecords();
+            + MWBase::Environment::get().getWindowManager()->countSavedGameRecords()
+            + 1; // the controller menus' record
         writer.setRecordCount(static_cast<std::int32_t>(recordCount));
 
         writer.save(stream);
@@ -318,6 +431,21 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         MWBase::Environment::get().getInputManager()->write(writer, listener);
         MWBase::Environment::get().getWindowManager()->write(writer, listener);
 
+        // What the controller menus remember goes in a record of its own, which other OpenMW versions skip. It comes
+        // last, so the journal is loaded by the time it is read.
+        ESM::UiState uiState;
+        MWBase::Environment::get().getWorld()->getPlayer().writeUiState(uiState);
+        MWBase::Environment::get().getJournal()->writeUiState(uiState);
+        // The markers look at the journal a few times a second, so a quest that started just now is tracked first.
+        if (MWGui::QuestMarkers* markers = MWBase::Environment::get().getWindowManager()->getQuestMarkers())
+        {
+            markers->refresh();
+            uiState.mTrackedQuests.emplace(markers->getTracked().begin(), markers->getTracked().end());
+        }
+        writer.startRecord(ESM::REC_UIST);
+        uiState.save(writer);
+        writer.endRecord(ESM::REC_UIST);
+
         // Ensure we have written the number of records that was estimated
         if (static_cast<std::size_t>(writer.getRecordCount()) != recordCount + 1) // 1 extra for TES3 record
             Log(Debug::Warning) << "Warning: number of written savegame records does not match. Estimated: "
@@ -329,17 +457,23 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
             throw std::runtime_error(
                 "Write operation failed (memory stream): " + std::generic_category().message(errno));
 
-        // All good, write to file: whole and synced, so a crash or a full disk leaves the old save and never a part
-        const Result<void, Platform::IoError> written
-            = Platform::writeWhole(slot->mPath, stream.view(), Platform::Durability::Synced);
-        if (!written.isOk() && written.error().mFailure == Platform::IoFailure::NotDurable)
-            Log(Debug::Warning) << "Saved " << slot->mPath << ", which the system could not confirm on the disk: "
-                                << written.error().mCode.message();
-        else if (!written.isOk())
-            throw std::runtime_error("Write operation failed (file stream): " + written.error().mCode.message());
+        // All good, write to file. A save in OpenMW's folder may hold a game played there, so it is backed up before
+        // being saved over.
+        std::optional<std::filesystem::path> backups;
+        if (toOpenMW)
+            backups = mCharacterManager.getPath().parent_path() / "backups" / "OpenMW";
+        writeSaveFile(stream.view(), slot->mPath, backups);
 
-        Settings::saves().mCharacter.set(Files::pathToUnicodeString(slot->mPath.parent_path().filename()));
-        mLastSavegame = slot->mPath;
+        writeQuestList(slot->mPath.parent_path(), sPinnedQuests, uiState.mPinnedQuests);
+        writeQuestList(slot->mPath.parent_path(), sArchivedQuests, uiState.mArchivedQuests);
+
+        // Saving into OpenMW's folder leaves this game's own saves as the ones to continue from.
+        if (!toOpenMW)
+        {
+            Settings::saves().mCharacter.set(Files::pathToUnicodeString(slot->mPath.parent_path().filename()));
+            mLastSavegame = slot->mPath;
+        }
+        mPlayedSinceSave = 0;
 
         const auto finish = std::chrono::steady_clock::now();
 
@@ -378,6 +512,31 @@ void MWState::StateManager::quickSave(std::string name)
         return;
     }
 
+    if (Settings::saves().mQuicksaveHistory)
+    {
+        // Each quicksave is a new save, and older ones thin out once it is written.
+        const std::size_t count = findSaves(name).size();
+        saveGame(name, nullptr);
+        if (findSaves(name).size() <= count)
+            return;
+        std::vector<std::filesystem::path> paths;
+        for (const Slot* slot : findQuickSavesToDelete(findSaves(name)))
+            paths.push_back(slot->mPath);
+        // Deleting a save moves the others in memory, so each is found again by its file.
+        for (const std::filesystem::path& path : paths)
+        {
+            for (const Slot* slot : findSaves(name))
+            {
+                if (slot->mPath == path)
+                {
+                    deleteGame(getCurrentCharacter(), slot);
+                    break;
+                }
+            }
+        }
+        return;
+    }
+
     Character* currentCharacter = getCurrentCharacter(); // Get current character
     QuickSaveManager saveFinder(name, static_cast<std::uint32_t>(Settings::saves().mMaxQuicksaves));
 
@@ -393,6 +552,31 @@ void MWState::StateManager::quickSave(std::string name)
     // Once all the saves have been visited, the save finder can tell us which
     // one to replace (or create)
     saveGame(name, saveFinder.getNextQuickSaveSlot());
+}
+
+std::vector<const MWState::Slot*> MWState::StateManager::findSaves(std::string_view description)
+{
+    std::vector<const Slot*> saves;
+    if (const Character* character = getCurrentCharacter())
+    {
+        for (const Slot& slot : *character)
+        {
+            if (slot.mProfile.mDescription == description)
+                saves.push_back(&slot);
+        }
+    }
+    return saves;
+}
+
+std::filesystem::path MWState::StateManager::cloudSavePath(std::string_view playerName, std::string_view description)
+{
+    const Character* character = mCharacterManager.findOrCreateCharacter(characterFolderName(playerName));
+    return cloudDownloadPath(character->getPath(), description);
+}
+
+void MWState::StateManager::loadCloudSave(const std::filesystem::path& file)
+{
+    loadGame(mCharacterManager.addSave(file), file);
 }
 
 void MWState::StateManager::loadGame(const std::filesystem::path& filepath)
@@ -456,6 +640,17 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
     {
         cleanup();
 
+        // A game loaded from OpenMW's folder goes on in this game's character folder of the same name. If there is
+        // none yet, the first save here creates it.
+        std::filesystem::path openMWFolderName;
+        const bool fromOpenMW = isOpenMWSave(filepath);
+        if (fromOpenMW)
+        {
+            character = mCharacterManager.findCharacter(filepath.parent_path().filename());
+            if (character == nullptr)
+                openMWFolderName = filepath.parent_path().filename();
+        }
+
         Log(Debug::Info) << "Reading save file " << filepath.filename();
 
         // Which save a crash while it is read, or any time after, came from.
@@ -467,7 +662,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         reader.open(filepath);
 
         ESM::FormatVersion version = reader.getFormatVersion();
-        if (version > ESM::CurrentSaveGameFormatVersion)
+        if (isSaveFormatTooNew(version, fromOpenMW))
             throw SaveVersionTooNewError(version);
         else if (version < ESM::MinSupportedSaveGameFormatVersion)
             throw SaveVersionTooOldError(version);
@@ -491,6 +686,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
 
         std::size_t total = reader.getFileSize();
         std::int32_t currentPercent = 0;
+        std::optional<ESM::UiState> uiState;
         while (reader.hasMoreRecs())
         {
             ESM::NAME n = reader.getRecName();
@@ -592,6 +788,11 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                     MWBase::Environment::get().getLuaManager()->readRecord(reader, n.toInt());
                     break;
 
+                case ESM::REC_UIST:
+                    uiState.emplace();
+                    uiState->load(reader);
+                    break;
+
                 default:
 
                     // ignore invalid records
@@ -606,7 +807,24 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                 currentPercent = progressPercent;
             }
         }
+
+        if (usesQuestListFiles(uiState.has_value(), version))
+        {
+            uiState.emplace();
+            uiState->mPinnedQuests = readQuestList(filepath.parent_path(), sPinnedQuests);
+            uiState->mArchivedQuests = readQuestList(filepath.parent_path(), sArchivedQuests);
+        }
+        if (uiState)
+        {
+            MWBase::Environment::get().getWorld()->getPlayer().readUiState(*uiState);
+            MWBase::Environment::get().getJournal()->readUiState(*uiState);
+            MWGui::QuestMarkers* markers = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+            if (markers != nullptr && uiState->mTrackedQuests)
+                markers->restoreTracked(*uiState->mTrackedQuests);
+        }
+
         mCharacterManager.setCurrentCharacter(character);
+        mOpenMWFolderName = openMWFolderName;
 
         mState = State_Running;
 
@@ -752,6 +970,26 @@ MWState::StateManager::CharacterIterator MWState::StateManager::characterEnd()
     return mCharacterManager.end();
 }
 
+namespace
+{
+    // The characters of OpenMW's folder when it has none.
+    const std::list<MWState::Character> sNoCharacters;
+}
+
+MWState::StateManager::CharacterIterator MWState::StateManager::characterBegin(SaveFolder folder)
+{
+    if (folder == SaveFolder::Own)
+        return mCharacterManager.begin();
+    return mOpenMWCharacters ? mOpenMWCharacters->begin() : sNoCharacters.begin();
+}
+
+MWState::StateManager::CharacterIterator MWState::StateManager::characterEnd(SaveFolder folder)
+{
+    if (folder == SaveFolder::Own)
+        return mCharacterManager.end();
+    return mOpenMWCharacters ? mOpenMWCharacters->end() : sNoCharacters.end();
+}
+
 void MWState::StateManager::update(float duration)
 {
     mTimePlayed += static_cast<double>(duration);
@@ -796,6 +1034,30 @@ void MWState::StateManager::update(float duration)
         loadGame(character, mLoadRequest->second);
         mLoadRequest = std::nullopt;
     }
+
+    updateTimedAutosave(duration);
+}
+
+void MWState::StateManager::updateTimedAutosave(float duration)
+{
+    const std::int32_t interval = Settings::saves().mAutosaveInterval;
+    MWBase::WindowManager& windowManager = *MWBase::Environment::get().getWindowManager();
+    if (!autosaveClockRuns(
+            Settings::saves().mTimedAutosave, interval, mState == State_Running, windowManager.isGuiMode()))
+        return;
+    mPlayedSinceSave += duration;
+    if (!autosaveDue(mPlayedSinceSave, interval))
+        return;
+
+    MWBase::World& world = *MWBase::Environment::get().getWorld();
+    const MWWorld::Ptr player = world.getPlayerPtr();
+    if (!canAutosave(world.getGlobalInt(MWWorld::Globals::sCharGenState) == -1, windowManager.isSavingAllowed(),
+            player.getClass().getCreatureStats(player).isDead(), world.getPlayer().isInCombat()))
+        return;
+
+    // If the save fails, it waits for another interval rather than trying again on the next frame.
+    mPlayedSinceSave = 0;
+    quickSave("Autosave");
 }
 
 bool MWState::StateManager::confirmLoading(const std::vector<std::string_view>& missingFiles) const

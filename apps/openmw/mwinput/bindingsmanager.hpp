@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <span>
 #include <string>
@@ -44,8 +45,15 @@ namespace MWInput
 
         bool isLeftOrRightButton(std::int32_t action, bool joystick) const;
 
+        /// Whether the player bound the controller button to an action.
+        bool isControllerButtonBound(std::int32_t button) const;
+
         bool actionIsActive(std::int32_t id) const;
         float getActionValue(std::int32_t id) const; // returns value in range [0, 1]
+
+        /// Holds an action at a value, as a bound key or stick would, until it is cleared. Touch controls use it.
+        void setTouchActionValue(std::int32_t id, float value) { mTouchValues[id] = value; }
+        void clearTouchActionValue(std::int32_t id) { mTouchValues.erase(id); }
 
         SDL_Gamepad* getControllerOrNull() const;
 
@@ -78,6 +86,9 @@ namespace MWInput
     private:
         void setupSDLKeyMappings();
 
+        /// The name of the controller stick that does a movement action, or "None" for other actions.
+        std::string getMovementStickName(std::int32_t action);
+
         std::unique_ptr<InputControlSystem> mInputBinder;
         std::unique_ptr<BindingsListener> mListener;
 
@@ -87,5 +98,6 @@ namespace MWInput
 
         /// Each axis's value as the controls last heard it, at rest until they hear one.
         std::array<Sint16, SDL_GAMEPAD_AXIS_COUNT> mHeardAxes{};
+        std::map<std::int32_t, float> mTouchValues;
     };
 }

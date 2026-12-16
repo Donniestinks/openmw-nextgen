@@ -1,7 +1,9 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadclas.hpp>
@@ -47,7 +49,7 @@ namespace MWGui
 
         void onOpen() override;
 
-        void refitText() override { updateSkillArea(); }
+        void onClose() override;
 
         void onFrame(float duration) override;
 
@@ -110,5 +112,11 @@ namespace MWGui
         // 0 = Name, 1 = Race, 2 = Class, 3 = BirthSign, 4 = Back, 5 = OK
         std::vector<MyGUI::Button*> mButtons;
         std::size_t mControllerFocus = 0;
+
+        // In controller menus mode, a full screen panel shows the character instead of this window. The health,
+        // magicka and fatigue are kept here as current and full values for it.
+        MyGUI::Widget* mPanel = nullptr;
+        std::array<std::pair<std::int32_t, std::int32_t>, 3> mDynamicValues{};
+        void drawPanel();
     };
 }

@@ -1,0 +1,36 @@
+# Choosing how to make a class, then answering the questions that work one out, in controller menus mode.
+launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true"
+console command=EnableClassMenu
+wait frames=10
+wait-mode ChargenClass
+shot class-choice
+expect-mode ChargenClass
+pad button=a
+wait frames=10
+wait-mode ChargenClassGenerate
+shot class-question
+expect-mode ChargenClassGenerate
+pad button=a
+wait frames=5
+pad button=a
+wait frames=5
+pad button=a
+wait frames=5
+pad button=a
+wait frames=5
+pad button=a
+wait frames=5
+pad button=a
+wait frames=5
+pad button=a
+wait frames=5
+pad button=a
+wait frames=5
+pad button=a
+wait frames=5
+pad button=a
+wait frames=5
+wait frames=10
+wait-mode ChargenClassGenerate
+shot class-result
+expect-mode ChargenClassGenerate

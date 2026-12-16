@@ -36,6 +36,10 @@ namespace MWDialogue
         ///< Add a journal entry.
         /// @param actor Used as context for replacing of escape sequences (%name, etc).
 
+        /// Takes the quest, and the other quests with its name, out of the archive. Adding an entry to a quest does
+        /// this.
+        void unarchiveQuest(const ESM::RefId& id);
+
         void setJournalIndex(const ESM::RefId& id, std::int32_t index) override;
         ///< Set the journal index without adding an entry.
 
@@ -60,5 +64,9 @@ namespace MWDialogue
         void write(ESM::ESMWriter& writer, Loading::Listener& progress) const override;
 
         void readRecord(ESM::ESMReader& reader, std::uint32_t type) override;
+
+        void writeUiState(ESM::UiState& state) const override;
+
+        void readUiState(const ESM::UiState& state) override;
     };
 }

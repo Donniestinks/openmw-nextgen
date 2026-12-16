@@ -2,6 +2,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <map>
+#include <tuple>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
@@ -12,6 +15,7 @@
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/journalentry.hpp>
 #include <components/esm3/queststate.hpp>
+#include <components/esm3/uistate.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
 namespace MWDialogue
@@ -110,7 +114,20 @@ namespace MWDialogue
         {
             mJournal.push_back(std::move(entry));
             MWBase::Environment::get().getWindowManager()->messageBox("#{sJournalEntry}");
+
+            // A quest that moves on comes back out of the archive.
+            unarchiveQuest(id);
         }
+    }
+
+    void Journal::unarchiveQuest(const ESM::RefId& id)
+    {
+        // The other quests that share its name come out too, as the journal shows them as one quest.
+        const Quest* quest = getQuestOrNull(id);
+        const std::string_view name = quest != nullptr ? quest->getName() : std::string_view();
+        for (auto& [otherId, other] : mQuests)
+            if (otherId == id || (!name.empty() && Misc::StringUtils::ciEqual(other.getName(), name)))
+                other.setArchived(false);
     }
 
     void Journal::setJournalIndex(const ESM::RefId& id, std::int32_t index)
@@ -253,5 +270,43 @@ namespace MWDialogue
                 result.first->second.setIndex(record.mState);
             }
         }
+    }
+
+    void Journal::writeUiState(ESM::UiState& state) const
+    {
+        for (const StampedJournalEntry& entry : mJournal)
+            if (!entry.mActor.empty() || !entry.mCell.empty())
+                state.mJournalSources.push_back(
+                    ESM::UiState::JournalSource{ entry.mTopic, entry.mInfoId, entry.mDay, entry.mActor, entry.mCell });
+
+        for (const auto& [id, quest] : mQuests)
+        {
+            if (quest.isPinned())
+                state.mPinnedQuests.push_back(id);
+            if (quest.isArchived())
+                state.mArchivedQuests.push_back(id);
+        }
+    }
+
+    void Journal::readUiState(const ESM::UiState& state)
+    {
+        std::map<std::tuple<ESM::RefId, ESM::RefId, std::int32_t>, const ESM::UiState::JournalSource*> sources;
+        for (const ESM::UiState::JournalSource& source : state.mJournalSources)
+            sources[{ source.mQuest, source.mInfo, source.mDay }] = &source;
+        for (StampedJournalEntry& entry : mJournal)
+        {
+            const auto found = sources.find({ entry.mTopic, entry.mInfoId, entry.mDay });
+            if (found == sources.end())
+                continue;
+            entry.mActor = found->second->mActor;
+            entry.mCell = found->second->mCell;
+        }
+
+        for (const ESM::RefId& id : state.mPinnedQuests)
+            if (Quest* quest = getQuestOrNull(id))
+                quest->setPinned(true);
+        for (const ESM::RefId& id : state.mArchivedQuests)
+            if (Quest* quest = getQuestOrNull(id))
+                quest->setArchived(true);
     }
 }

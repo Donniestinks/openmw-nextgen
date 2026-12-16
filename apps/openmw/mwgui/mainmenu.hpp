@@ -22,6 +22,8 @@ namespace MWGui
 {
 
     class BackgroundImage;
+    class GameOptionsDialog;
+    class PauseMenu;
     class VideoWidget;
     class MenuVideo
     {
@@ -48,6 +50,7 @@ namespace MWGui
 
     public:
         MainMenu(std::int32_t w, std::int32_t h, const VFS::Manager* vfs, const std::string& versionDescription);
+        ~MainMenu() override;
 
         void onResChange(std::int32_t w, std::int32_t h) override;
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
@@ -72,6 +75,7 @@ namespace MWGui
 
         void onButtonClicked(MyGUI::Widget* sender);
         void onNewGameConfirmed();
+        void onGameOptionsBegin();
         void onExitConfirmed();
 
         void showBackground(bool show);
@@ -79,6 +83,13 @@ namespace MWGui
         void updateMenu();
 
         std::unique_ptr<SaveGameDialog> mSaveGameDialog;
+
+        // In controller menus mode, a new game first offers the gameplay options.
+        std::unique_ptr<GameOptionsDialog> mGameOptionsDialog;
+
+        // In controller menus mode, the menu during a game is drawn by this instead of the image buttons.
+        std::unique_ptr<PauseMenu> mPauseMenu;
+        bool usePauseMenu() const;
     };
 
 }

@@ -1,11 +1,14 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 namespace MWRender
 {
     class Renderer;
 }
+
+#include <apps/openmw/mwgui/quickkeyslots.hpp>
 
 namespace MWInput
 {
@@ -39,10 +42,12 @@ namespace MWInput
 
     private:
         void handleGuiArrowKey(std::int32_t action);
+        void updateDpadQuickKeys(float dt);
 
         BindingsManager* mBindingsManager;
         MWRender::Renderer& mRenderer;
 
         float mTimeIdle;
+        std::array<MWGui::QuickKeySlots::DpadPress, 4> mDpadPresses;
     };
 }

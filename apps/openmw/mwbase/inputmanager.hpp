@@ -76,6 +76,10 @@ namespace MWBase
 
         virtual float getActionValue(std::int32_t action) const = 0; // returns value in range [0, 1]
         virtual bool isControllerButtonPressed(SDL_GamepadButton button) const = 0;
+        /// In controller menus mode, presses a controller button for the menu that shows, as the mouse does for its
+        /// clicks and its wheel. The button also counts as held for the rest of the frame, for the menus that read the
+        /// d-pad each frame.
+        virtual void pressControllerMenuButton(SDL_GamepadButton button) = 0;
         virtual float getControllerAxisValue(SDL_GamepadAxis axis) const = 0; // returns value in range [-1, 1]
         virtual float getMouseMoveX() const = 0;
         virtual float getMouseMoveY() const = 0;
@@ -95,6 +99,8 @@ namespace MWBase
         /// Returns if the last used input device was a joystick or a keyboard
         /// @return true if joystick, false otherwise
         virtual bool joystickLastUsed() = 0;
+        /// Whether the game shows the mouse pointer.
+        virtual bool isMousePointerShown() const = 0;
         virtual void setJoystickLastUsed(bool enabled) = 0;
         virtual std::string getControllerButtonIcon(std::int32_t button) = 0;
         virtual std::string getControllerAxisIcon(std::int32_t axis) = 0;

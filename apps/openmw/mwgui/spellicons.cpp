@@ -114,6 +114,10 @@ namespace MWGui
         const MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
         for (const auto& params : stats.getActiveSpells())
         {
+            if (mHideLasting
+                && (params.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)
+                    || params.hasFlag(ESM::ActiveSpells::Flag_Equipment)))
+                continue;
             for (const auto& source : params.getEffects())
             {
                 if (!(source.mFlags & ESM::ActiveEffect::Flag_Applied))
@@ -166,10 +170,9 @@ namespace MWGui
 
         if (adjustSize)
         {
+            // Grow to the right, keeping the left edge in place.
             const std::int32_t newWidth = horizontalOffset > 2 ? horizontalOffset + 2 : 0;
-            const std::int32_t diff = parent->getWidth() - newWidth;
             parent->setSize(newWidth, parent->getHeight());
-            parent->setPosition(parent->getLeft() + diff, parent->getTop());
         }
 
         for (auto& [effectId, widget] : mWidgetMap)
