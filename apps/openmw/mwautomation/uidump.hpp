@@ -13,7 +13,7 @@ namespace MWAutomation
         // Include widgets that are hidden, and their children.
         bool mHidden = false;
         // When not empty, only dump the subtrees of widgets with this name.
-        std::string mRoot;
+        std::string mRoot{};
         // Stop after this many levels below each root. 0 means no limit.
         std::int32_t mMaxDepth = 0;
     };

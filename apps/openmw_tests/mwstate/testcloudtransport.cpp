@@ -67,19 +67,19 @@ namespace MWState
             struct Reply
             {
                 std::int32_t mStatus = 200;
-                std::string mBody;
+                std::string mBody{};
                 // The Content-Length the reply gives. When it is more than the body's size, the server closes the
                 // connection after the body, as a connection that drops in the middle of a download does.
-                std::optional<std::size_t> mLength;
+                std::optional<std::size_t> mLength{};
             };
 
             struct Request
             {
-                std::string mMethod;
-                std::string mTarget;
+                std::string mMethod{};
+                std::string mTarget{};
                 // The header names are in lower case.
-                std::map<std::string, std::string> mHeaders;
-                std::string mBody;
+                std::map<std::string, std::string> mHeaders{};
+                std::string mBody{};
             };
 
             explicit LocalServer(Reply reply)
@@ -153,7 +153,8 @@ namespace MWState
                 {
                     const std::int32_t piece
                         = static_cast<std::int32_t>(std::min<std::size_t>(data.size() - sent, 65536));
-                    const auto written = ::send(client, data.data() + sent, static_cast<std::size_t>(piece), sSendFlags);
+                    const auto written
+                        = ::send(client, data.data() + sent, static_cast<std::size_t>(piece), sSendFlags);
                     if (written <= 0)
                         return false;
                     sent += static_cast<std::size_t>(written);
@@ -225,13 +226,13 @@ namespace MWState
                     shutdown(client, sStopSending);
             }
 
-            const Reply mReply;
+            const Reply mReply{};
             Socket mListener = sNoSocket;
             std::uint16_t mPort = 0;
             std::atomic<bool> mStopping = false;
-            std::mutex mMutex;
-            Request mLast;
-            std::thread mThread;
+            std::mutex mMutex{};
+            Request mLast{};
+            std::thread mThread{};
         };
 
         const std::string sUserAgent = "ModernMorrow/tests";

@@ -1,5 +1,7 @@
 #include "placingpreview.hpp"
 
+#include <cstdint>
+
 #include <osg/ComputeBoundsVisitor>
 #include <osg/Group>
 #include <osg/PositionAttitudeTransform>
@@ -58,7 +60,7 @@ namespace MWRender
         mPlain->setNodeMask(Mask_Effect);
         osg::Matrix matrix = osg::Matrix::scale(scale, scale, scale) * osg::Matrix::rotate(turn(yaw));
         osg::ComputeBoundsVisitor computeBounds;
-        computeBounds.setTraversalMask(~static_cast<unsigned int>(Mask_ParticleSystem));
+        computeBounds.setTraversalMask(~static_cast<std::uint32_t>(Mask_ParticleSystem));
         computeBounds.pushMatrix(matrix);
         mPlain->accept(computeBounds);
         updateMasks();

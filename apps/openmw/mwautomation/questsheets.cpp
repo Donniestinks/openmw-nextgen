@@ -143,9 +143,9 @@ namespace MWAutomation
         // stands for its group, and the outdoors' group has the key outdoors.
         struct DoorGroups
         {
-            std::unordered_map<ESM::RefId, ESM::RefId> mGroup;
-            std::unordered_map<ESM::RefId, std::size_t> mSizes;
-            ESM::RefId mOutdoors;
+            std::unordered_map<ESM::RefId, ESM::RefId> mGroup{};
+            std::unordered_map<ESM::RefId, std::size_t> mSizes{};
+            ESM::RefId mOutdoors{};
         };
 
         DoorGroups doorGroups(const MWWorld::ESMStore& store)

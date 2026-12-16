@@ -490,14 +490,16 @@ namespace MWGui
             addPointerTarget(mContent, coord.left, coord.top, coord.width, coord.height, select, select);
         }
 
-        drawDetails(width - sMargin - panelW, top, panelW, bottom - top, mTiles[static_cast<std::size_t>(mTileFocus)].first);
+        drawDetails(
+            width - sMargin - panelW, top, panelW, bottom - top, mTiles[static_cast<std::size_t>(mTileFocus)].first);
     }
 
     void StatsScreen::drawBar(
         std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h, float fraction, const MyGUI::Colour& colour)
     {
         addRect(mContent, x, y, w, h, MyGUI::Colour::Black, 0.6f);
-        const std::int32_t filled = static_cast<std::int32_t>(std::round(static_cast<float>(w) * std::clamp(fraction, 0.f, 1.f)));
+        const std::int32_t filled
+            = static_cast<std::int32_t>(std::round(static_cast<float>(w) * std::clamp(fraction, 0.f, 1.f)));
         if (filled > 0)
             addRect(mContent, x, y, filled, h, colour, 0.9f);
     }
@@ -559,7 +561,8 @@ namespace MWGui
                 if (text->getTextSize().width > barW)
                     text->setCaption(progress);
                 drawBar(barX, y + 40, barW, 10,
-                    total > 0 ? static_cast<float>(npcStats.getLevelProgress()) / static_cast<float>(total) : 0.f, sAccentColour);
+                    total > 0 ? static_cast<float>(npcStats.getLevelProgress()) / static_cast<float>(total) : 0.f,
+                    sAccentColour);
                 break;
             }
             case Kind::Quests:
@@ -574,7 +577,9 @@ namespace MWGui
                 const std::int32_t barX = x + 104;
                 const std::int32_t barW = w - 104 - 16;
                 drawBar(barX, y + 40, barW, 10,
-                    completion.mTotal > 0 ? static_cast<float>(completion.mFinished) / static_cast<float>(completion.mTotal) : 0.f,
+                    completion.mTotal > 0
+                        ? static_cast<float>(completion.mFinished) / static_cast<float>(completion.mTotal)
+                        : 0.f,
                     sAccentColour);
                 break;
             }
@@ -1117,17 +1122,18 @@ namespace MWGui
                 const std::int32_t rank = it != ranks.end() ? std::max(0, it->second) : 0;
                 const bool expelled = npcStats.getExpelled(info.mId);
                 title(escaped(faction->mName),
-                    expelled
-                        ? std::string("#{sExpelled}")
-                        : (rank < static_cast<std::int32_t>(faction->mRanks.size()) ? escaped(faction->mRanks[static_cast<std::size_t>(rank)])
-                                                                                    : std::string()),
+                    expelled ? std::string("#{sExpelled}")
+                             : (rank < static_cast<std::int32_t>(faction->mRanks.size())
+                                       ? escaped(faction->mRanks[static_cast<std::size_t>(rank)])
+                                       : std::string()),
                     {});
                 ty = drawValueRow(innerX, ty, innerW, "#{sReputation}",
                     std::to_string(npcStats.getFactionReputation(info.mId)), sBrightColour);
                 const std::int32_t next = rank + 1;
                 if (expelled)
                     break;
-                if (next >= static_cast<std::int32_t>(faction->mRanks.size()) || faction->mRanks[static_cast<std::size_t>(next)].empty())
+                if (next >= static_cast<std::int32_t>(faction->mRanks.size())
+                    || faction->mRanks[static_cast<std::size_t>(next)].empty())
                 {
                     ty += 8;
                     ty = drawParagraph(innerX, ty, innerW, "#{Interface:StatsHighestRank}", sFontNormal, sTextColour);
@@ -1210,7 +1216,8 @@ namespace MWGui
         if (mTiles.empty())
             return;
         const MyGUI::IntCoord& from
-            = mTiles[static_cast<std::size_t>(std::clamp(mTileFocus, 0, static_cast<std::int32_t>(mTiles.size()) - 1))].second;
+            = mTiles[static_cast<std::size_t>(std::clamp(mTileFocus, 0, static_cast<std::int32_t>(mTiles.size()) - 1))]
+                  .second;
         const float fromX = static_cast<float>(from.left) + static_cast<float>(from.width) / 2.f;
         const float fromY = static_cast<float>(from.top) + static_cast<float>(from.height) / 2.f;
         float best = std::numeric_limits<float>::max();

@@ -218,8 +218,10 @@ namespace MWGui
                 order[i] = static_cast<std::int32_t>(i);
             if (mYourTab != 0)
                 std::stable_sort(order.begin(), order.end(), [&](std::int32_t a, std::int32_t b) {
-                    return mItems[static_cast<std::size_t>(a)].mBase.getClass().getValue(mItems[static_cast<std::size_t>(a)].mBase)
-                        > mItems[static_cast<std::size_t>(b)].mBase.getClass().getValue(mItems[static_cast<std::size_t>(b)].mBase);
+                    return mItems[static_cast<std::size_t>(a)].mBase.getClass().getValue(
+                               mItems[static_cast<std::size_t>(a)].mBase)
+                        > mItems[static_cast<std::size_t>(b)].mBase.getClass().getValue(
+                            mItems[static_cast<std::size_t>(b)].mBase);
                 });
             std::vector<Row> rows;
             for (std::int32_t item : order)
@@ -243,7 +245,9 @@ namespace MWGui
         std::int32_t groups = 0;
         for (std::size_t i = 0; i < order.size(); ++i)
             if (itemGroup(mItems[static_cast<std::size_t>(order[i])].mBase) != ItemGroup::Gold
-                && (i == 0 || itemGroup(mItems[static_cast<std::size_t>(order[i])].mBase) != itemGroup(mItems[static_cast<std::size_t>(order[i - 1])].mBase)))
+                && (i == 0
+                    || itemGroup(mItems[static_cast<std::size_t>(order[i])].mBase)
+                        != itemGroup(mItems[static_cast<std::size_t>(order[i - 1])].mBase)))
                 ++groups;
 
         // Group headers only help when there is more than one group.
@@ -251,7 +255,8 @@ namespace MWGui
         for (std::size_t i = 0; i < order.size(); ++i)
         {
             const ItemGroup group = itemGroup(mItems[static_cast<std::size_t>(order[i])].mBase);
-            if (groups > 1 && group != ItemGroup::Gold && (i == 0 || group != itemGroup(mItems[static_cast<std::size_t>(order[i - 1])].mBase)))
+            if (groups > 1 && group != ItemGroup::Gold
+                && (i == 0 || group != itemGroup(mItems[static_cast<std::size_t>(order[i - 1])].mBase)))
                 rows.push_back(Row{ itemGroupKey(group), -1 });
             rows.push_back(Row{ {}, order[i] });
         }
@@ -604,7 +609,8 @@ namespace MWGui
                     switchView();
                 break;
             case SDL_GAMEPAD_BUTTON_WEST:
-                if (const std::int32_t item = focusedItem(); item >= 0 && canTakeAndEquip(mItems[static_cast<std::size_t>(item)]))
+                if (const std::int32_t item = focusedItem();
+                    item >= 0 && canTakeAndEquip(mItems[static_cast<std::size_t>(item)]))
                     take(true);
                 break;
             case SDL_GAMEPAD_BUTTON_NORTH:

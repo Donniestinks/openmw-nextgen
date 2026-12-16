@@ -30,7 +30,7 @@ namespace MWGui::QuestTracking
         }
 
     private:
-        std::set<std::string> mNames;
+        std::set<std::string> mNames{};
     };
 
     /// What decides whether a quest that has just appeared in the journal is tracked.

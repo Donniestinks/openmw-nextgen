@@ -87,7 +87,8 @@ namespace MWGui
         }
         // The wheel scrolls the page.
         addWheelTarget(mRoot, x + 12, pageY, w - 24, pageH, [this](std::int32_t steps) {
-            mScroll = std::clamp(mScroll - static_cast<float>(steps) * sWheelScrollStep, 0.f, static_cast<float>(mScrollMax));
+            mScroll = std::clamp(
+                mScroll - static_cast<float>(steps) * sWheelScrollStep, 0.f, static_cast<float>(mScrollMax));
             place();
         });
 
@@ -113,7 +114,8 @@ namespace MWGui
             addRect(mRoot, mTrack.left, mTrack.top, mTrack.width, mTrack.height, MyGUI::Colour::Black, 0.12f);
             const float visible = static_cast<float>(textArea->getHeight()) / static_cast<float>(mPaper->getHeight());
             mScrollThumb = addRect(mRoot, mTrack.left, mTrack.top, mTrack.width,
-                std::max(16, static_cast<std::int32_t>(static_cast<float>(mTrack.height) * visible)), MyGUI::Colour::Black, 0.45f);
+                std::max(16, static_cast<std::int32_t>(static_cast<float>(mTrack.height) * visible)),
+                MyGUI::Colour::Black, 0.45f);
         }
         place();
     }

@@ -34,9 +34,9 @@ namespace MWGui
 
     private:
         MyGUI::Widget* mRoot = nullptr;
-        std::vector<std::string> mItems;
+        std::vector<std::string> mItems{};
         std::int32_t mFocus = 0;
-        HeldDirection mHeldDirection;
+        HeldDirection mHeldDirection{};
 
         void redraw();
     };

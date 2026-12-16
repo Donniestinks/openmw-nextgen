@@ -111,8 +111,8 @@ namespace MWInput
             Role mFallback = Role::Ignored;
             /// For an edge finger, -1 for the left edge and 1 for the right.
             std::int32_t mEdge = 0;
-            MyGUI::FloatPoint mStart;
-            MyGUI::FloatPoint mPosition;
+            MyGUI::FloatPoint mStart{};
+            MyGUI::FloatPoint mPosition{};
             Uint32 mDownTime = 0;
             float mFarthest = 0;
             /// Whether the right thumb holds the attack, or the menu finger has scrolled.
@@ -144,8 +144,8 @@ namespace MWInput
 
         struct PendingAction
         {
-            std::int32_t mAction;
-            std::int32_t mFrames;
+            std::int32_t mAction{};
+            std::int32_t mFrames{};
         };
 
         Finger* find(SDL_FingerID id);
@@ -212,14 +212,14 @@ namespace MWInput
         void queueAction(std::int32_t action, std::int32_t frames = 0);
         void pause(bool paused);
 
-        BindingsManager* mBindingsManager;
-        MouseManager* mMouseManager;
-        SDL_Window* mWindow;
-        std::unique_ptr<MWGui::TouchOverlay> mOverlay;
-        std::unique_ptr<MWGui::TouchTrace> mTrace;
+        BindingsManager* mBindingsManager{};
+        MouseManager* mMouseManager{};
+        SDL_Window* mWindow{};
+        std::unique_ptr<MWGui::TouchOverlay> mOverlay{};
+        std::unique_ptr<MWGui::TouchTrace> mTrace{};
 
-        std::vector<Finger> mFingers;
-        std::vector<PendingAction> mPending;
+        std::vector<Finger> mFingers{};
+        std::vector<PendingAction> mPending{};
         std::int32_t mUseFrames = 0;
         bool mUseHeld = false;
         bool mMoving = false;
@@ -233,10 +233,10 @@ namespace MWInput
         std::int32_t mPickerCurrent = Mode_Use;
         std::int32_t mPickerHighlight = Mode_Use;
         /// The picker's boxes, one per mode, in screen pixels.
-        std::vector<MyGUI::IntCoord> mPickerBoxes;
+        std::vector<MyGUI::IntCoord> mPickerBoxes{};
         /// Where the thumb was when the picker opened. Its moves from there pick the item.
-        MyGUI::FloatPoint mPickerOrigin;
-        MyGUI::FloatPoint mPickerCentre;
+        MyGUI::FloatPoint mPickerOrigin{};
+        MyGUI::FloatPoint mPickerCentre{};
 
         /// How far apart a pinch's fingers were when it last zoomed the map.
         float mPinchZoomedAt = 0;
@@ -245,7 +245,7 @@ namespace MWInput
         TouchGestures::TwoFingers mTwoFingers = TouchGestures::TwoFingers::Undecided;
         std::int32_t mFloorsDragged = 0;
 
-        std::filesystem::path mTutorialFile;
+        std::filesystem::path mTutorialFile{};
         TutorialPage mTutorialPage = TutorialPage::None;
         /// A game started or loaded, so the tutorial may be due once the player is in the game.
         bool mTutorialCheck = false;
@@ -258,8 +258,8 @@ namespace MWInput
         bool mTutorialCharacterDue = false;
 
         bool mRadialOpen = false;
-        std::vector<MyGUI::IntCoord> mRadialSlots;
-        MyGUI::IntCoord mRadialCentre;
+        std::vector<MyGUI::IntCoord> mRadialSlots{};
+        MyGUI::IntCoord mRadialCentre{};
     };
 }
 

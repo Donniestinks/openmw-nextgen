@@ -39,16 +39,16 @@ namespace MWGui
         // A line in the list: a group header, or an index into the items.
         struct Row
         {
-            std::string mHeader;
+            std::string mHeader{};
             std::int32_t mItem = -1;
         };
 
         CompanionWindow& mWindow;
         MyGUI::Widget* mRoot = nullptr;
-        std::vector<ItemStack> mItems;
+        std::vector<ItemStack> mItems{};
         // Whether the list shows the player's own items, to give to the companion
         bool mYourItems = false;
-        ControllerList mList;
+        ControllerList mList{};
 
         void readItems();
         std::vector<Row> buildRows() const;

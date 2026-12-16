@@ -55,9 +55,9 @@ namespace MWGui
         // A line in the options list: a group header, or an option.
         struct Row
         {
-            std::string mHeader;
+            std::string mHeader{};
             std::string mLabel{};
-            std::string mDetail;
+            std::string mDetail{};
             bool mMentioned = false;
             bool mAsked = false;
             // The choice's ID, for choices
@@ -70,7 +70,7 @@ namespace MWGui
             Gui::EditBox* mText = nullptr;
             std::size_t mBegin = 0;
             std::size_t mEnd = 0;
-            std::string mTopicId;
+            std::string mTopicId{};
         };
 
         DialogueWindow& mWindow;
@@ -82,10 +82,10 @@ namespace MWGui
         MyGUI::Widget* mEarlierHint = nullptr;
 
         Tab mTab = Tab::Topics;
-        ControllerList mList;
+        ControllerList mList{};
         // How many options the list had when it was last drawn, for moving through them with the d-pad.
         std::int32_t mOptionCount = 0;
-        std::string mFocusedLabel;
+        std::string mFocusedLabel{};
         // After a new answer, the focus stays on the top option, even as the topics update after it.
         bool mFocusOnTop = true;
 
@@ -95,7 +95,7 @@ namespace MWGui
         std::int32_t mLatestTop = 0;
         std::size_t mShownEntries = 0;
         std::int32_t mShownDisposition = -1;
-        std::vector<AnswerLink> mLinks;
+        std::vector<AnswerLink> mLinks{};
 
         std::vector<Row> buildRows() const;
         std::vector<std::string> mentionedTopics() const;

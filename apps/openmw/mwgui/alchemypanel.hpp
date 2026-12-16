@@ -45,17 +45,17 @@ namespace MWGui
         // A line in the ingredient list: a group header, or an ingredient.
         struct Row
         {
-            std::string mHeader;
+            std::string mHeader{};
             MWWorld::Ptr mItem{};
-            std::vector<std::string> mEffects;
+            std::vector<std::string> mEffects{};
             bool mInPotion = false;
         };
 
         AlchemyWindow& mWindow;
         MyGUI::Widget* mRoot = nullptr;
-        std::vector<Row> mRows;
-        ControllerList mList;
-        std::unique_ptr<TextInputDialog> mRenameDialog;
+        std::vector<Row> mRows{};
+        ControllerList mList{};
+        std::unique_ptr<TextInputDialog> mRenameDialog{};
 
         void readIngredients();
         const Row* focusedRow() const;

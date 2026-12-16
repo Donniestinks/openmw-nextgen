@@ -569,8 +569,9 @@ namespace MWGui
             case Line::Kind::MajorSkill:
             case Line::Kind::MinorSkill:
             {
-                Widgets::MWSkillPtr target = line.mKind == Line::Kind::MajorSkill ? mWindow.mMajorSkill[static_cast<std::size_t>(line.mIndex)]
-                                                                                  : mWindow.mMinorSkill[static_cast<std::size_t>(line.mIndex)];
+                Widgets::MWSkillPtr target = line.mKind == Line::Kind::MajorSkill
+                    ? mWindow.mMajorSkill[static_cast<std::size_t>(line.mIndex)]
+                    : mWindow.mMinorSkill[static_cast<std::size_t>(line.mIndex)];
                 for (Widgets::MWSkillPtr& skill : mWindow.mSkills)
                 {
                     if (skill != target && skill->getSkillId() == choice.mId)

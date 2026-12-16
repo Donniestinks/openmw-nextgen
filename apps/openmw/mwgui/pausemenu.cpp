@@ -109,8 +109,8 @@ namespace MWGui
                 addRect(mRoot, x + 16, rowY + 4, sPanelWidth - 32, sRowHeight - 8, sAccentColour, 0.16f);
                 addRect(mRoot, x + 16, rowY + 4, 3, sRowHeight - 8, sAccentColour);
             }
-            addText(mRoot, x + 36, rowY, sPanelWidth - 72, sRowHeight, itemLabel(mItems[static_cast<std::size_t>(i)]), sFontLarge,
-                focused ? sActiveColour : sBrightColour);
+            addText(mRoot, x + 36, rowY, sPanelWidth - 72, sRowHeight, itemLabel(mItems[static_cast<std::size_t>(i)]),
+                sFontLarge, focused ? sActiveColour : sBrightColour);
             // Pointing at an item focuses it, and clicking it chooses it, as A does.
             addPointerTarget(
                 mRoot, x + 16, rowY + 4, sPanelWidth - 32, sRowHeight - 8,

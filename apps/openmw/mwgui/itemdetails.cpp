@@ -77,7 +77,7 @@ namespace MWGui::ItemDetails
         struct DetailRow
         {
             std::string mLabel{};
-            std::string mValue;
+            std::string mValue{};
             float mNumber = 0;
             bool mComparable = false;
             bool mHigherIsBetter = true;
@@ -386,7 +386,7 @@ namespace MWGui::ItemDetails
     {
         static const std::array<std::string_view, 8> names
             = { "", "Weapons", "Armor", "Clothing", "Consumables", "Books", "Tools", "Misc" };
-        return "#{Interface:LootGroup" + std::string(names[static_cast<std::int32_t>(group)]) + "}";
+        return "#{Interface:LootGroup" + std::string(names[static_cast<std::size_t>(group)]) + "}";
     }
 
     float upgradeNumber(const MWWorld::Ptr& ptr)

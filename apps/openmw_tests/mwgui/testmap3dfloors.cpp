@@ -17,15 +17,15 @@ namespace
     TEST(MWGuiMap3DFloorsTest, theLastStepUpShouldCutAboveEverything)
     {
         const Map3DFloorSteps steps = map3DFloorSteps(0.f, 0.f, 600.f);
-        static_cast<float>(EXPECT_GE(steps.mHighest * sMap3DFloorHeight + sMap3DHeadroom, 600.f));
-        static_cast<float>(EXPECT_LT((steps.mHighest - 1) * sMap3DFloorHeight + sMap3DHeadroom, 600.f));
+        EXPECT_GE(static_cast<float>(steps.mHighest) * sMap3DFloorHeight + sMap3DHeadroom, 600.f);
+        EXPECT_LT(static_cast<float>(steps.mHighest - 1) * sMap3DFloorHeight + sMap3DHeadroom, 600.f);
     }
 
     TEST(MWGuiMap3DFloorsTest, theLowestStepShouldNotLookBelowTheBottom)
     {
         const Map3DFloorSteps steps = map3DFloorSteps(600.f, 0.f, 800.f);
-        static_cast<float>(EXPECT_GE(600.f + steps.mLowest * sMap3DFloorHeight, 0.f));
-        static_cast<float>(EXPECT_LT(600.f + (steps.mLowest - 1) * sMap3DFloorHeight, 0.f));
+        EXPECT_GE(600.f + static_cast<float>(steps.mLowest) * sMap3DFloorHeight, 0.f);
+        EXPECT_LT(600.f + static_cast<float>(steps.mLowest - 1) * sMap3DFloorHeight, 0.f);
     }
 
     TEST(MWGuiMap3DFloorsTest, aOneStoreyRoomShouldHaveNoStepsDown)

@@ -34,7 +34,7 @@ namespace MWAutomation
             // overflowing the stack, since each level is parsed by a call of its own.
             static constexpr std::int32_t sMaxDepth = 64;
 
-            std::string_view mText;
+            std::string_view mText{};
             std::size_t mPos = 0;
             std::int32_t mDepth = 0;
 

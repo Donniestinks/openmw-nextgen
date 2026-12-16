@@ -25,10 +25,10 @@ namespace MWState
 
         struct Finished
         {
-            Kind mKind;
-            CloudResult mResult;
+            Kind mKind{};
+            CloudResult mResult{};
             // The file uploaded or downloaded.
-            std::filesystem::path mFile;
+            std::filesystem::path mFile{};
         };
 
         struct Progress
@@ -65,7 +65,7 @@ namespace MWState
 
         bool start(Kind kind, const std::string& phrase, const std::filesystem::path& file);
 
-        std::shared_ptr<State> mState;
+        std::shared_ptr<State> mState{};
     };
 }
 

@@ -11,11 +11,11 @@ namespace MWGui::QuestMarkerLabels
     /// What a label needs to know about a quest marker.
     struct Named
     {
-        osg::Vec3f mPos;
+        osg::Vec3f mPos{};
         /// The quest's name, or nothing for someone who would start a quest.
-        std::string mQuest;
+        std::string mQuest{};
         /// What to do there, such as "Talk to Fargoth".
-        std::string mObjective;
+        std::string mObjective{};
     };
 
     /// The text that names each marker, when the mouse is over it or a finger taps it. It lists the quests that have a

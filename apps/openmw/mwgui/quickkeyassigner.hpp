@@ -28,7 +28,7 @@ namespace MWGui
         {
             ESM::QuickKeys::Type mType = ESM::QuickKeys::Type::Item;
             MWWorld::Ptr mItem{};
-            ESM::RefId mSpell;
+            ESM::RefId mSpell{};
         };
 
         /// Whether the player is choosing a direction, and the screen shows the slots.
@@ -70,7 +70,7 @@ namespace MWGui
         void assign(std::int32_t slot);
         std::int32_t targetSlot() const;
 
-        Target mTarget;
+        Target mTarget{};
         State mState = State::Idle;
         std::int32_t mDirection = -1;
         float mHeldTime = 0.f;

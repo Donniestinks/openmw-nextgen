@@ -210,7 +210,8 @@ namespace MWGui
         const std::int32_t item = focusedItem();
         if (item >= 0)
         {
-            const std::int32_t headerBottom = drawHeader(mRoot, dx, contentTop - 10, dw, mItems[static_cast<std::size_t>(item)], mYourItems);
+            const std::int32_t headerBottom
+                = drawHeader(mRoot, dx, contentTop - 10, dw, mItems[static_cast<std::size_t>(item)], mYourItems);
             drawStats(mRoot, dx, headerBottom + 4, dw, hintY - 12, mItems[static_cast<std::size_t>(item)].mBase, {});
         }
         std::int32_t hx = dx + 16;

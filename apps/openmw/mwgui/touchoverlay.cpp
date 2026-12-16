@@ -113,7 +113,8 @@ namespace MWGui
         // The layer keeps a canvas 720 units tall, so a pixel is the same fraction of either.
         const float scale = static_cast<float>(mRoot->getHeight()) / static_cast<float>(std::max(1, screen.height));
         return MyGUI::IntCoord(static_cast<std::int32_t>(static_cast<float>(pixels.left) * scale),
-            static_cast<std::int32_t>(static_cast<float>(pixels.top) * scale), static_cast<std::int32_t>(static_cast<float>(pixels.width) * scale),
+            static_cast<std::int32_t>(static_cast<float>(pixels.top) * scale),
+            static_cast<std::int32_t>(static_cast<float>(pixels.width) * scale),
             static_cast<std::int32_t>(static_cast<float>(pixels.height) * scale));
     }
 

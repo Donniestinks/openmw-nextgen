@@ -10,7 +10,7 @@ namespace MWGui
     struct ConsumableGroup
     {
         bool mIngredients = false;
-        std::string mEffect;
+        std::string mEffect{};
 
         bool operator==(const ConsumableGroup&) const = default;
     };

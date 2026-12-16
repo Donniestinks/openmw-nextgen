@@ -50,25 +50,25 @@ namespace MWGui
         static constexpr std::int32_t sTabCount = 4;
 
         Tab mTab = Tab::Recent;
-        std::vector<QuestLog::Quest> mQuests;
+        std::vector<QuestLog::Quest> mQuests{};
         // The highlighted quest, by its key, so it stays highlighted when the tab changes. Its name won't do, because
         // two notes can share a name.
-        std::string mSelected;
+        std::string mSelected{};
         // The list's focus is set from mSelected each time the screen draws.
-        ControllerList mList;
+        ControllerList mList{};
 
         // The highlighted quest's entries, or a topic's page, which the right stick scrolls when they don't fit.
         MyGUI::Widget* mEntriesPaper = nullptr;
         MyGUI::ImageBox* mEntriesScrollThumb = nullptr;
-        MyGUI::IntCoord mEntriesTrack;
-        std::string mEntriesPage;
+        MyGUI::IntCoord mEntriesTrack{};
+        std::string mEntriesPage{};
         float mEntriesScroll = 0.f;
         std::int32_t mEntriesScrollMax = 0;
         std::int32_t mEntriesViewHeight = 0;
 
         // The topics the player has asked about, to find them in the text of quests and topics.
-        MWDialogue::KeywordSearch mKeywordSearch;
-        std::unordered_map<std::string, const MWDialogue::Topic*> mTopics;
+        MWDialogue::KeywordSearch mKeywordSearch{};
+        std::unordered_map<std::string, const MWDialogue::Topic*> mTopics{};
 
         // Whether the focus is in the details panel, rather than in the list.
         bool mInDetails = false;
@@ -76,20 +76,20 @@ namespace MWGui
         // the page before it. The quest's entries show while there are none.
         struct TopicPage
         {
-            const MWDialogue::Topic* mTopic;
-            std::int32_t mLinkBefore;
+            const MWDialogue::Topic* mTopic{};
+            std::int32_t mLinkBefore{};
         };
-        std::vector<TopicPage> mTopicPages;
+        std::vector<TopicPage> mTopicPages{};
         // The topics highlighted on the page that shows, in reading order, with where each one is on the paper. A
         // topic that wraps onto a second line has a part on each.
         struct Link
         {
-            const MWDialogue::Topic* mTopic;
-            std::vector<MyGUI::IntCoord> mParts;
+            const MWDialogue::Topic* mTopic{};
+            std::vector<MyGUI::IntCoord> mParts{};
         };
-        std::vector<Link> mLinks;
+        std::vector<Link> mLinks{};
         std::int32_t mLinkFocus = 0;
-        HeldDirection mLinkHeld;
+        HeldDirection mLinkHeld{};
 
         using LinkedText = MWGui::LinkedText;
 

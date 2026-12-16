@@ -44,7 +44,7 @@ namespace MWGui
         // Something the merchant sells or the player could sell, and how many of it are in the deal.
         struct Entry
         {
-            ItemStack mStack;
+            ItemStack mStack{};
             // How many are left out of the deal, and how many are in it
             std::int32_t mAvailable = 0;
             std::int32_t mInDeal = 0;
@@ -53,17 +53,17 @@ namespace MWGui
         // A line in the list: a group header, or an index into the entries.
         struct Row
         {
-            std::string mHeader;
+            std::string mHeader{};
             std::int32_t mEntry = -1;
         };
 
         TradeWindow& mWindow;
         MyGUI::Widget* mRoot = nullptr;
         bool mSelling = false;
-        std::vector<Entry> mEntries;
-        ControllerList mList;
+        std::vector<Entry> mEntries{};
+        ControllerList mList{};
         // The d-pad moves through the list, and also changes how many of the focused item are in the deal.
-        HeldDirection mHeldDirection;
+        HeldDirection mHeldDirection{};
         float mHaggleTimer = 0.f;
         // How many of the focused item were in the deal when a finger started sliding along it.
         std::int32_t mSlideStartInDeal = 0;

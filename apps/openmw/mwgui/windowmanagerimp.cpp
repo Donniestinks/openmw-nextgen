@@ -307,8 +307,7 @@ namespace MWGui
         mWindows.push_back(std::move(menu));
 
         mLocalMapRender = MWBase::Environment::get().getWorld()->getRenderingManager()->createLocalMap();
-        auto map = std::make_unique<MapWindow>(
-            mCustomMarkers, mDragAndDrop.get(), mLocalMapRender.get(), mWorkQueue, mCfgMgr.getUserDataPath());
+        auto map = std::make_unique<MapWindow>(mCustomMarkers, mDragAndDrop.get(), mLocalMapRender.get(), mWorkQueue);
         mMap = map.get();
         mWindows.push_back(std::move(map));
         mMap->renderGlobalMap();
@@ -1568,7 +1567,8 @@ namespace MWGui
         if (mode == GM_Journal && mJournalScreen != nullptr)
         {
             const std::vector<WindowBase*>& tabs = mGuiModeStates[GM_Inventory].mWindows;
-            mActiveControllerWindows[GM_Inventory] = static_cast<std::size_t>(std::find(tabs.begin(), tabs.end(), mJournalScreen) - tabs.begin());
+            mActiveControllerWindows[GM_Inventory]
+                = static_cast<std::size_t>(std::find(tabs.begin(), tabs.end(), mJournalScreen) - tabs.begin());
             mode = GM_Inventory;
         }
 
@@ -2365,8 +2365,6 @@ namespace MWGui
         bool skipButtonWasPressed = skipButtonPressed();
         mSkippableVideo = allowSkipping;
 
-        Misc::FrameRateLimiter frameRateLimiter
-            = Misc::makeFrameRateLimiter(MWBase::Environment::get().getFrameRateLimit());
         while (mVideoWidget->update() && !MWBase::Environment::get().getStateManager()->hasQuitRequest())
         {
             const float dt = mRenderer.openNestedFrame();

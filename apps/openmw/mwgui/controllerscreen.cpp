@@ -335,7 +335,8 @@ namespace MWGui
             addText(root, x + padding, y + (corner ? 8 : 14), w - 2 * padding, 30, label, sFontNormal, sBrightColour);
             const std::int32_t barY = y + h - padding - barHeight + (corner ? 4 : 0);
             addRect(root, x + padding, barY, w - 2 * padding, barHeight, MyGUI::Colour::Black, 0.6f);
-            const std::int32_t filled = static_cast<std::int32_t>((static_cast<float>(w - 2 * padding)) * std::clamp(fraction, 0.f, 1.f));
+            const std::int32_t filled
+                = static_cast<std::int32_t>((static_cast<float>(w - 2 * padding)) * std::clamp(fraction, 0.f, 1.f));
             if (filled > 0)
                 addRect(root, x + padding, barY, filled, barHeight, sAccentColour);
         }
@@ -618,8 +619,8 @@ namespace MWGui
             for (std::int32_t tab = 0; tab < static_cast<std::int32_t>(captions.size()); ++tab)
             {
                 const bool isSelected = tab == selected;
-                MyGUI::TextBox* label = addText(parent, x, 50, 200, 40, captions[static_cast<std::size_t>(tab)], sFontNormal,
-                    isSelected ? sBrightColour : sDimColour, MyGUI::Align::Left | MyGUI::Align::VCenter);
+                MyGUI::TextBox* label = addText(parent, x, 50, 200, 40, captions[static_cast<std::size_t>(tab)],
+                    sFontNormal, isSelected ? sBrightColour : sDimColour, MyGUI::Align::Left | MyGUI::Align::VCenter);
                 const std::int32_t labelW = label->getTextSize().width + 24;
                 label->setCoord(x, 50, labelW, 40);
                 label->setTextAlign(MyGUI::Align::Center);
@@ -657,8 +658,9 @@ namespace MWGui
                 // A part too wide for the room on its own reaches left into the gap, rather than being cut off.
                 probe->setCaptionWithReplacing(lines[static_cast<std::size_t>(i)]);
                 const std::int32_t left = std::min(statusLeft, width - sMargin - probe->getTextSize().width);
-                addText(parent, left, bandTop + i * lineHeight, width - sMargin - left, lineHeight, lines[static_cast<std::size_t>(i)],
-                    sFontSmall, sDimColour, MyGUI::Align::Right | MyGUI::Align::VCenter);
+                addText(parent, left, bandTop + i * lineHeight, width - sMargin - left, lineHeight,
+                    lines[static_cast<std::size_t>(i)], sFontSmall, sDimColour,
+                    MyGUI::Align::Right | MyGUI::Align::VCenter);
             }
             MyGUI::Gui::getInstance().destroyWidget(probe);
             addRect(parent, 0, 94, width, 1, sAccentColour, 0.2f);

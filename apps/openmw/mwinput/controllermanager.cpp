@@ -9,6 +9,7 @@
 
 #include <MyGUI_Button.h>
 #include <MyGUI_InputManager.h>
+#include <SDL3/SDL_timer.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
@@ -553,7 +554,7 @@ namespace MWInput
         mPressedMenuButtons.insert(button);
         SDL_GamepadButtonEvent event{};
         event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
-        event.timestamp = SDL_GetTicks();
+        event.timestamp = SDL_GetTicksNS();
         event.button = static_cast<Uint8>(button);
         event.down = true;
         topWin->onControllerButtonEvent(event);

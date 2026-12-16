@@ -10,7 +10,6 @@
 #include <vector>
 
 #include <SDL3/SDL_keyboard.h>
-#include <osgViewer/ViewerEventHandlers>
 
 #include "json.hpp"
 #include "server.hpp"
@@ -22,9 +21,9 @@ namespace MyGUI
     class Widget;
 }
 
-namespace osgViewer
+namespace MWRender
 {
-    class Viewer;
+    class Renderer;
 }
 
 namespace MWAutomation
@@ -39,9 +38,7 @@ namespace MWAutomation
     class Automation
     {
     public:
-        Automation(std::uint16_t port, SDL_Window* window, osgViewer::Viewer& viewer,
-            osgViewer::ScreenCaptureHandler& screenCaptureHandler,
-            osgViewer::ScreenCaptureHandler::CaptureOperation& screenCaptureOperation);
+        Automation(std::uint16_t port, SDL_Window* window, MWRender::Renderer& renderer);
         ~Automation();
 
         // Runs once per frame, before input is processed, so that any input a command injects is handled in the
@@ -56,24 +53,24 @@ namespace MWAutomation
 
         struct Pending
         {
-            ClientId mClient;
+            ClientId mClient{};
             Json mId{};
-            Poll mPoll;
+            Poll mPoll{};
         };
 
         Server mServer;
-        SDL_Window* mWindow;
-        std::unique_ptr<Screenshotter> mScreenshotter;
-        std::unique_ptr<InputInjector> mInput;
-        std::unique_ptr<VirtualGamepad> mGamepad;
+        SDL_Window* mWindow{};
+        std::unique_ptr<Screenshotter> mScreenshotter{};
+        std::unique_ptr<InputInjector> mInput{};
+        std::unique_ptr<VirtualGamepad> mGamepad{};
         std::uint64_t mFrame = 0;
-        std::unordered_map<std::string, Handler> mHandlers;
-        std::vector<Pending> mPending;
+        std::unordered_map<std::string, Handler> mHandlers{};
+        std::vector<Pending> mPending{};
         bool mCapturingConsole = false;
         // Each printed message, and whether it was printed as an error.
-        std::vector<std::pair<std::string, bool>> mConsoleOutput;
+        std::vector<std::pair<std::string, bool>> mConsoleOutput{};
         // The top-level widgets of the layout file that the "layout" command loaded.
-        std::vector<MyGUI::Widget*> mLayoutWidgets;
+        std::vector<MyGUI::Widget*> mLayoutWidgets{};
 
         void registerHandlers();
         void registerGamepadHandler();

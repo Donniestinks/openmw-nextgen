@@ -66,12 +66,12 @@ namespace MWGui
 
         struct AreaDef
         {
-            std::string_view mName;
-            std::vector<std::int32_t> mSlots;
+            std::string_view mName{};
+            std::vector<std::int32_t> mSlots{};
             // Which slot's item the overview shows, from the outermost layer in.
-            std::vector<std::int32_t> mTopOrder;
+            std::vector<std::int32_t> mTopOrder{};
             // Whether the item list has a group for each slot.
-            bool mGroupBySlot;
+            bool mGroupBySlot{};
         };
 
         // The left column of the overview holds the first six areas, the right column the rest.
@@ -161,13 +161,13 @@ namespace MWGui
         {
             static const std::array<std::string_view, 11> names = { "Armor", "Damage", "Speed", "Weight", "TotalWeight",
                 "Value", "Count", "Effect", "Quality", "Uses", "Name" };
-            return "#{Interface:InventoryColumn" + std::string(names[static_cast<std::int32_t>(stat)]) + "}";
+            return "#{Interface:InventoryColumn" + std::string(names[static_cast<std::size_t>(stat)]) + "}";
         }
 
         struct Column
         {
-            Stat mStat;
-            std::int32_t mWidth;
+            Stat mStat{};
+            std::int32_t mWidth{};
         };
 
         std::string statText(Stat stat, const ItemStack& item)
@@ -347,7 +347,6 @@ namespace MWGui
         // A new game or a loaded one has another player, so the paper doll is made again for them. The screen's
         // widgets show the doll's texture, so they go first.
         clearContent();
-        mPreviewTexture.reset();
         mPreview.reset();
     }
 
@@ -367,7 +366,6 @@ namespace MWGui
         if (!mPreview)
         {
             mPreview = MWBase::Environment::get().getWorld()->getRenderingManager()->createInventoryPreview(player());
-            mPreviewTexture = mPreview->makeGuiTexture();
             // The doll fills its whole texture, and the screen scales the picture to fit.
             mPreview->setViewport(mPreview->getTextureWidth(), mPreview->getTextureHeight());
         }
@@ -650,8 +648,10 @@ namespace MWGui
                 if (numberA != numberB)
                     return numberA > numberB;
             }
-            return mItems[static_cast<std::size_t>(a)].mBase.getClass().getName(mItems[static_cast<std::size_t>(a)].mBase)
-                < mItems[static_cast<std::size_t>(b)].mBase.getClass().getName(mItems[static_cast<std::size_t>(b)].mBase);
+            return mItems[static_cast<std::size_t>(a)].mBase.getClass().getName(
+                       mItems[static_cast<std::size_t>(a)].mBase)
+                < mItems[static_cast<std::size_t>(b)].mBase.getClass().getName(
+                    mItems[static_cast<std::size_t>(b)].mBase);
         };
 
         if (mTab == Tab::Equipment)
@@ -793,7 +793,8 @@ namespace MWGui
             if (mFocus == Focus::Slots)
             {
                 MWWorld::InventoryStore& inventory = playerInventory();
-                const auto it = inventory.getSlot(sAreas[static_cast<std::size_t>(mArea)].mSlots[static_cast<std::size_t>(mSlotFocus)]);
+                const auto it = inventory.getSlot(
+                    sAreas[static_cast<std::size_t>(mArea)].mSlots[static_cast<std::size_t>(mSlotFocus)]);
                 if (it == inventory.end())
                     return -1;
                 for (std::size_t i = 0; i < mItems.size(); ++i)
@@ -803,7 +804,7 @@ namespace MWGui
             }
         }
         const std::vector<Row> rows = buildRows();
-        const ControllerList& list = mTab == Tab::Equipment ? mAreaList : mLists[static_cast<std::int32_t>(mTab)];
+        const ControllerList& list = mTab == Tab::Equipment ? mAreaList : mLists[static_cast<std::size_t>(mTab)];
         std::int32_t index = 0;
         for (const Row& row : rows)
         {
@@ -818,13 +819,15 @@ namespace MWGui
 
     std::int32_t& InventoryScreen::sortIndex()
     {
-        return mTab == Tab::Equipment ? mAreaSort[static_cast<std::size_t>(mArea)] : mTabSort[static_cast<std::int32_t>(mTab)];
+        return mTab == Tab::Equipment ? mAreaSort[static_cast<std::size_t>(mArea)]
+                                      : mTabSort[static_cast<std::size_t>(mTab)];
     }
 
     std::int32_t InventoryScreen::compareSlot(std::int32_t item) const
     {
         // The slot whose item the given one would replace.
-        if (item < 0 || !isEquipment(mItems[static_cast<std::size_t>(item)].mBase) || mItems[static_cast<std::size_t>(item)].mType == ItemStack::Type_Equipped)
+        if (item < 0 || !isEquipment(mItems[static_cast<std::size_t>(item)].mBase)
+            || mItems[static_cast<std::size_t>(item)].mType == ItemStack::Type_Equipped)
             return -1;
         const MWWorld::Ptr& ptr = mItems[static_cast<std::size_t>(item)].mBase;
         const std::vector<std::int32_t> slots = ptr.getClass().getEquipmentSlots(ptr).first;
@@ -860,8 +863,9 @@ namespace MWGui
         const MWWorld::Ptr& ptr = mItems[static_cast<std::size_t>(item)].mBase;
         const std::uint32_t type = ptr.getType();
         if (isEquipment(ptr) || type == ESM::Lockpick::sRecordId || type == ESM::Probe::sRecordId)
-            return mItems[static_cast<std::size_t>(item)].mType == ItemStack::Type_Equipped ? "#{Interface:InventoryActionUnequip}"
-                                                                  : "#{Interface:Equip}";
+            return mItems[static_cast<std::size_t>(item)].mType == ItemStack::Type_Equipped
+                ? "#{Interface:InventoryActionUnequip}"
+                : "#{Interface:Equip}";
         if (type == ESM::Potion::sRecordId)
             return "#{Interface:InventoryActionDrink}";
         if (type == ESM::Ingredient::sRecordId)
@@ -913,11 +917,12 @@ namespace MWGui
         }
 
         // The Notes tab shows the highlighted book's text, so its details panel gets half the width.
-        const std::int32_t panelW = mTab == Tab::Notes ? (size.width - 2 * sMargin - 16) / 2
-                                                       : std::max(300, static_cast<std::int32_t>(static_cast<float>(size.width) * 0.3f));
+        const std::int32_t panelW = mTab == Tab::Notes
+            ? (size.width - 2 * sMargin - 16) / 2
+            : std::max(300, static_cast<std::int32_t>(static_cast<float>(size.width) * 0.3f));
         const std::int32_t listW = size.width - 2 * sMargin - panelW - 16;
         const std::vector<Row> rows = buildRows();
-        drawList(sMargin, top, listW, bottom - top, rows, mLists[static_cast<std::int32_t>(mTab)], true);
+        drawList(sMargin, top, listW, bottom - top, rows, mLists[static_cast<std::size_t>(mTab)], true);
         const std::int32_t item = focusedItem();
         if (item >= 0 && mTab == Tab::Notes && !mQuickKeys.isChoosing())
             drawBook(size.width - sMargin - panelW, top, panelW, bottom - top, item);
@@ -1031,7 +1036,7 @@ namespace MWGui
         }
 
         addRect(mContent, dollX, top, dollW, dollH, sPanelColour, 0.9f);
-        if (mPreview != nullptr && mPreviewTexture != nullptr)
+        if (mPreview != nullptr)
         {
             // The doll is drawn again when what the player wears has changed since it was last drawn. Equipping
             // goes through Lua, so the change can land a frame after the screen asked for it.
@@ -1043,7 +1048,7 @@ namespace MWGui
             }
             MyGUI::ImageBox* doll = mContent->createWidget<MyGUI::ImageBox>(
                 "ImageBox", MyGUI::IntCoord(dollX, top, dollW, dollH), MyGUI::Align::Default, "PaperDoll");
-            doll->setRenderItemTexture(mPreviewTexture.get());
+            doll->setRenderItemTexture(&mPreview->getTexture());
             // The widget is Y-down, and the texture the doll is drawn into is Y-up, so the picture is turned over.
             doll->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
             doll->setNeedMouseFocus(false);
@@ -1382,7 +1387,8 @@ namespace MWGui
         }
         std::vector<Compared> compared;
         if (const std::int32_t compare = compareItem(item); compare >= 0)
-            compared.push_back(Compared{ "#{Interface:InventoryEquipped}", mItems[static_cast<std::size_t>(compare)].mBase });
+            compared.push_back(
+                Compared{ "#{Interface:InventoryEquipped}", mItems[static_cast<std::size_t>(compare)].mBase });
 
         // The stats go on a page of their own, which shows through an area that ends above the button hints. When the
         // page is longer, such as for an artifact with many effects on a small screen, the right stick scrolls it.
@@ -1408,8 +1414,8 @@ namespace MWGui
         if (scrolls)
         {
             addWheelTarget(mContent, x, pageY, w, areaH, [this](std::int32_t steps) {
-                mPageScroll
-                    = std::clamp(mPageScroll - static_cast<float>(steps) * sWheelScrollStep, 0.f, static_cast<float>(mPageScrollMax));
+                mPageScroll = std::clamp(mPageScroll - static_cast<float>(steps) * sWheelScrollStep, 0.f,
+                    static_cast<float>(mPageScrollMax));
                 placePage();
             });
             // A scroll bar along the panel's right edge.
@@ -1418,7 +1424,8 @@ namespace MWGui
             addRect(mContent, mPageTrack.left, mPageTrack.top, mPageTrack.width, mPageTrack.height, sDimColour, 0.2f);
             const float visible = static_cast<float>(areaH) / static_cast<float>(pageH);
             mPageScrollThumb = addRect(mContent, mPageTrack.left, mPageTrack.top, mPageTrack.width,
-                std::max(16, static_cast<std::int32_t>(static_cast<float>(mPageTrack.height) * visible)), sDimColour, 0.8f);
+                std::max(16, static_cast<std::int32_t>(static_cast<float>(mPageTrack.height) * visible)), sDimColour,
+                0.8f);
         }
         placePage();
     }
@@ -1462,8 +1469,8 @@ namespace MWGui
         // The wheel scrolls the page too, as does dragging it on a touch screen.
         if (scrolls)
             addWheelTarget(mContent, pageX, pageY, pageW, pageH, [this](std::int32_t steps) {
-                mPageScroll = std::clamp(
-                    mPageScroll - static_cast<float>(steps) * sWheelScrollStep, 0.f, static_cast<float>(std::max(0, mPageScrollMax)));
+                mPageScroll = std::clamp(mPageScroll - static_cast<float>(steps) * sWheelScrollStep, 0.f,
+                    static_cast<float>(std::max(0, mPageScrollMax)));
                 placePage();
             });
         drawButtonHints(x, y, w, h, item, actionFor(item), scrolls);
@@ -1473,9 +1480,11 @@ namespace MWGui
                 pageX + pageW - padding / 2 - barWidth / 2, pageY + padding, barWidth, pageH - 2 * padding);
             addRect(mContent, mPageTrack.left, mPageTrack.top, mPageTrack.width, mPageTrack.height,
                 MyGUI::Colour::Black, 0.12f);
-            const float visible = static_cast<float>(textArea->getHeight()) / static_cast<float>(mPagePaper->getHeight());
+            const float visible
+                = static_cast<float>(textArea->getHeight()) / static_cast<float>(mPagePaper->getHeight());
             mPageScrollThumb = addRect(mContent, mPageTrack.left, mPageTrack.top, mPageTrack.width,
-                std::max(16, static_cast<std::int32_t>(static_cast<float>(mPageTrack.height) * visible)), MyGUI::Colour::Black, 0.45f);
+                std::max(16, static_cast<std::int32_t>(static_cast<float>(mPageTrack.height) * visible)),
+                MyGUI::Colour::Black, 0.45f);
         }
         placePage();
     }
@@ -1526,7 +1535,8 @@ namespace MWGui
             }
             else if (mFocus == Focus::Slots)
             {
-                const std::int32_t slotCount = static_cast<std::int32_t>(sAreas[static_cast<std::size_t>(mArea)].mSlots.size());
+                const std::int32_t slotCount
+                    = static_cast<std::int32_t>(sAreas[static_cast<std::size_t>(mArea)].mSlots.size());
                 mSlotFocus = std::clamp(mSlotFocus + dy, 0, slotCount - 1);
                 if (dx > 0 && mPendingRing < 0)
                     mFocus = Focus::Items;
@@ -1543,7 +1553,7 @@ namespace MWGui
             }
         }
         else if (dy != 0)
-            moveInList(mLists[static_cast<std::int32_t>(mTab)], buildRows(), dy);
+            moveInList(mLists[static_cast<std::size_t>(mTab)], buildRows(), dy);
         redraw();
     }
 
@@ -1564,7 +1574,8 @@ namespace MWGui
             }
             if (mFocus == Focus::Slots)
             {
-                const std::int32_t slot = sAreas[static_cast<std::size_t>(mArea)].mSlots[static_cast<std::size_t>(mSlotFocus)];
+                const std::int32_t slot
+                    = sAreas[static_cast<std::size_t>(mArea)].mSlots[static_cast<std::size_t>(mSlotFocus)];
                 if (mPendingRing >= 0)
                 {
                     equipInSlot(mPendingRing, slot);
@@ -1635,8 +1646,9 @@ namespace MWGui
         if (inventory.getSlot(slot) != inventory.end())
             inventory.unequipSlot(slot);
         updateItems();
-        const MWWorld::Ptr ptr
-            = mItems[static_cast<std::size_t>(std::min<std::int32_t>(item, static_cast<std::int32_t>(mItems.size()) - 1))].mBase;
+        const MWWorld::Ptr ptr = mItems[static_cast<std::size_t>(
+                                            std::min<std::int32_t>(item, static_cast<std::int32_t>(mItems.size()) - 1))]
+                                     .mBase;
         MWBase::Environment::get().getLuaManager()->useItem(ptr, player(), false);
     }
 
@@ -1692,7 +1704,8 @@ namespace MWGui
         const std::int32_t item = focusedItem();
         if (!canQuickKey(item))
             return;
-        mQuickKeys.start(QuickKeyAssigner::Target{ ESM::QuickKeys::Type::Item, mItems[static_cast<std::size_t>(item)].mBase, {} });
+        mQuickKeys.start(
+            QuickKeyAssigner::Target{ ESM::QuickKeys::Type::Item, mItems[static_cast<std::size_t>(item)].mBase, {} });
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
         redraw();
     }
@@ -1703,7 +1716,8 @@ namespace MWGui
         {
             // Unequips the item in the focused slot.
             MWWorld::InventoryStore& inventory = playerInventory();
-            const std::int32_t slot = sAreas[static_cast<std::size_t>(mArea)].mSlots[static_cast<std::size_t>(mSlotFocus)];
+            const std::int32_t slot
+                = sAreas[static_cast<std::size_t>(mArea)].mSlots[static_cast<std::size_t>(mSlotFocus)];
             const auto it = inventory.getSlot(slot);
             if (it != inventory.end())
             {

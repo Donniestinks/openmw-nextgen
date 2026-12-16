@@ -22,8 +22,8 @@ namespace MWState
         // upload or download as done.
         struct Gate
         {
-            std::mutex mMutex;
-            std::condition_variable mChanged;
+            std::mutex mMutex{};
+            std::condition_variable mChanged{};
             bool mOpen = false;
             std::int32_t mStarted = 0;
             std::atomic<bool> mFinished{ false };
@@ -65,8 +65,8 @@ namespace MWState
             }
 
         private:
-            std::shared_ptr<Gate> mGate;
-            CloudReply mReply;
+            std::shared_ptr<Gate> mGate{};
+            CloudReply mReply{};
         };
 
         std::unique_ptr<CloudRequests> makeRequests(const std::shared_ptr<Gate>& gate, CloudReply reply)

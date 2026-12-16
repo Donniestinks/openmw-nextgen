@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <MyGUI_EditBox.h>
+#include <MyGUI_Gui.h>
 #include <MyGUI_ScrollBar.h>
 #include <MyGUI_TextBox.h>
 #include <MyGUI_TextIterator.h>

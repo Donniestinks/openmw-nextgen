@@ -44,8 +44,8 @@ namespace MWGui
         Repair* mRepair = nullptr;
         Recharge* mRecharge = nullptr;
         MyGUI::Widget* mRoot = nullptr;
-        std::vector<MWWorld::Ptr> mItems;
-        ControllerList mList;
+        std::vector<MWWorld::Ptr> mItems{};
+        ControllerList mList{};
 
         MWWorld::Ptr tool() const;
         std::vector<MWWorld::Ptr> tools() const;

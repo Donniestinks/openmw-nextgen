@@ -59,7 +59,8 @@ namespace MWGui
             for (std::int32_t y = 0; y < size; ++y)
                 for (std::int32_t x = 0; x < size; ++x)
                 {
-                    const float distance = std::hypot(static_cast<float>(x) + 0.5f - size / 2.f, static_cast<float>(y) + 0.5f - size / 2.f);
+                    const float distance = std::hypot(
+                        static_cast<float>(x) + 0.5f - size / 2.f, static_cast<float>(y) + 0.5f - size / 2.f);
                     const float alpha = std::clamp(outer - distance, 0.f, 1.f) * std::clamp(distance - inner, 0.f, 1.f);
                     *(data++) = 255;
                     *(data++) = 255;
@@ -192,7 +193,8 @@ namespace MWGui
         // The trails go under the dots and rings.
         for (Finger& finger : mFingers)
         {
-            std::erase_if(finger.mPath, [&](const Point& point) { return static_cast<float>(now - point.mTime) > sTrailTime; });
+            std::erase_if(
+                finger.mPath, [&](const Point& point) { return static_cast<float>(now - point.mTime) > sTrailTime; });
             if (!finger.mMoved || finger.mPath.empty())
                 continue;
             const MyGUI::Colour& colour = sColours[static_cast<std::size_t>(finger.mColour) % sColours.size()];
@@ -217,7 +219,9 @@ namespace MWGui
                     const float t = static_cast<float>(step) / static_cast<float>(steps);
                     const MyGUI::FloatPoint at(from.mPosition.left + (to.mPosition.left - from.mPosition.left) * t,
                         from.mPosition.top + (to.mPosition.top - from.mPosition.top) * t);
-                    addDot(at, static_cast<float>(from.mTime) + (static_cast<float>(to.mTime) - static_cast<float>(from.mTime)) * t);
+                    addDot(at,
+                        static_cast<float>(from.mTime)
+                            + (static_cast<float>(to.mTime) - static_cast<float>(from.mTime)) * t);
                 }
             }
         }

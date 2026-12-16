@@ -54,10 +54,10 @@ namespace MWGui
 
         struct Columns
         {
-            std::int32_t mTextX;
-            std::int32_t mTextW;
-            std::int32_t mOptionsX;
-            std::int32_t mOptionsW;
+            std::int32_t mTextX{};
+            std::int32_t mTextW{};
+            std::int32_t mOptionsX{};
+            std::int32_t mOptionsW{};
         };
 
         Columns columns(std::int32_t width)
@@ -741,7 +741,7 @@ namespace MWGui
             else if (mWindow.mGoodbye)
                 mWindow.onGoodbyeActivated();
             else
-                mWindow.onSelectListItem(row.mLabel, 0);
+                mWindow.onSelectListItem(row.mLabel);
             return;
         }
     }

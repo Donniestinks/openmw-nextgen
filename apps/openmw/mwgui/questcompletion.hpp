@@ -13,7 +13,7 @@ namespace MWGui::QuestCompletion
         std::string mId{};
         /// The name the journal shows. Quests with the same name count as one, as the journal shows them as one, such
         /// as the steps of a quest that each have their own ID.
-        std::string mName;
+        std::string mName{};
         bool mStarted = false;
         bool mFinished = false;
     };
@@ -22,22 +22,22 @@ namespace MWGui::QuestCompletion
     /// Interface localisation context, and choices a name for their branch.
     struct Match
     {
-        std::string mName;
-        std::vector<std::string> mIdPrefixes;
+        std::string mName{};
+        std::vector<std::string> mIdPrefixes{};
     };
 
     /// Questlines a playthrough can only do one of, such as the Great Houses.
     struct Choice
     {
-        std::string mName;
-        std::vector<Match> mBranches;
+        std::string mName{};
+        std::vector<Match> mBranches{};
     };
 
     /// What questcompletion.yaml says: the questlines the breakdown lists, in order, and the choices.
     struct Data
     {
-        std::vector<Match> mLines;
-        std::vector<Choice> mChoices;
+        std::vector<Match> mLines{};
+        std::vector<Choice> mChoices{};
     };
 
     /// Reads questcompletion.yaml. A problem with an entry is added to problems, and the entry is left out.
@@ -46,12 +46,12 @@ namespace MWGui::QuestCompletion
     struct Line
     {
         /// The questline's key, or empty for the quests no questline matches, such as a mod's.
-        std::string mKey;
+        std::string mKey{};
         std::int32_t mFinished = 0;
         std::int32_t mTotal = 0;
         /// The IDs of the quests that count and that the player hasn't started, for finding someone who would start
         /// one.
-        std::vector<std::string> mNotStarted;
+        std::vector<std::string> mNotStarted{};
     };
 
     struct Result
@@ -59,7 +59,7 @@ namespace MWGui::QuestCompletion
         std::int32_t mFinished = 0;
         std::int32_t mTotal = 0;
         /// The questlines with quests that count, in the data's order, and then the quests no questline matches.
-        std::vector<Line> mLines;
+        std::vector<Line> mLines{};
     };
 
     /// How many of the quests the player could do in this playthrough are finished. Quests with the same name count

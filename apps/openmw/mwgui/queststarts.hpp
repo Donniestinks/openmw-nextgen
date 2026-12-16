@@ -32,18 +32,18 @@ namespace MWGui
         {
             // The quest the line starts, and the stage it starts it at, or nothing for a line that makes the player a
             // member of a faction.
-            ESM::RefId mQuest;
+            ESM::RefId mQuest{};
             std::int32_t mStage = 0;
             // The faction the line makes the player a member of, or nothing for a line that starts a quest.
-            ESM::RefId mJoins;
+            ESM::RefId mJoins{};
             // The topic or greeting the line is in, and whether it is a greeting.
-            ESM::RefId mDialogue;
+            ESM::RefId mDialogue{};
             bool mGreeting = false;
             // The lines the person must say for the player to hear it: the line itself, or, for an answer to a
             // question, the lines that ask the question.
-            std::vector<ESM::RefId> mLines;
+            std::vector<ESM::RefId> mLines{};
             // Who says it: one person, or else anyone in a faction of a rank or higher.
-            ESM::RefId mSpeaker;
+            ESM::RefId mSpeaker{};
             ESM::RefId mFaction{};
             std::int32_t mRank = -1;
         };
@@ -51,8 +51,8 @@ namespace MWGui
         /// A line of dialogue that names a topic or adds it, so the player can learn the topic by hearing it.
         struct Mention
         {
-            ESM::RefId mDialogue;
-            ESM::RefId mLine;
+            ESM::RefId mDialogue{};
+            ESM::RefId mLine{};
             bool mGreeting = false;
         };
 
@@ -109,9 +109,9 @@ namespace MWGui
             static Index build(const MWWorld::ESMStore& store);
 
         private:
-            std::vector<Start> mStarts;
+            std::vector<Start> mStarts{};
             // By the topic's name in lowercase.
-            std::unordered_map<std::string, std::vector<Mention>> mMentions;
+            std::unordered_map<std::string, std::vector<Mention>> mMentions{};
         };
     }
 }

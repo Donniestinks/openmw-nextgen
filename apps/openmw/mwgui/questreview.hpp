@@ -22,9 +22,9 @@ namespace MWGui
         /// target is an object ID, "cell:" and a cell's name, or "faction:" and a faction's ID, all in lowercase.
         struct Shown
         {
-            std::set<std::string> mMarked;
+            std::set<std::string> mMarked{};
             // The targets that only optional ways give.
-            std::set<std::string> mOptional;
+            std::set<std::string> mOptional{};
 
             bool operator==(const Shown& other) const = default;
         };
@@ -36,15 +36,15 @@ namespace MWGui
             // What the reviewer found: "right" when the markers were right without a correction, "corrected" when a
             // correction makes them right, or "unfixable" when no marker can be right, such as for a stage that
             // depends on a random roll.
-            std::string mVerdict;
-            Shown mShown;
+            std::string mVerdict{};
+            Shown mShown{};
         };
 
         /// The review of one quest.
         struct Record
         {
-            ESM::RefId mQuest;
-            std::vector<Stage> mStages;
+            ESM::RefId mQuest{};
+            std::vector<Stage> mStages{};
         };
 
         /// The target an objective names, as Shown has it.
@@ -67,8 +67,8 @@ namespace MWGui
         struct Change
         {
             std::int32_t mStage = 0;
-            Shown mExpected;
-            Shown mActual;
+            Shown mExpected{};
+            Shown mActual{};
         };
 
         /// The reviewed stages whose markers have changed since the review.

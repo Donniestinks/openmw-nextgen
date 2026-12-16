@@ -31,29 +31,29 @@ namespace MWGui
         {
             // The window's button for this entry
             MyGUI::Widget* mButton = nullptr;
-            std::string mName;
-            std::string mSubtitle;
+            std::string mName{};
+            std::string mSubtitle{};
             std::int32_t mPrice = 0;
             // Why the player can't pick the entry, such as not having enough gold. Empty when they can.
-            std::string mUnavailable;
+            std::string mUnavailable{};
             // The entry's picture: an item's icon, or an image such as a skill's icon.
             MWWorld::Ptr mItem{};
-            std::string mIcon;
+            std::string mIcon{};
             // Labelled values and paragraphs for the details panel
-            std::vector<std::pair<std::string, std::string>> mFacts;
-            std::vector<std::string> mParagraphs;
+            std::vector<std::pair<std::string, std::string>> mFacts{};
+            std::vector<std::string> mParagraphs{};
         };
 
         struct Service
         {
             // The service's name, such as "Spells", and what A does, such as "Buy"
-            std::string mTitle;
-            std::string mAction;
-            std::string mEmpty;
-            std::function<MWWorld::Ptr()> mMerchant;
-            std::function<std::vector<Entry>()> mEntries;
-            std::function<void(MyGUI::Widget*)> mChoose;
-            std::function<void()> mBack;
+            std::string mTitle{};
+            std::string mAction{};
+            std::string mEmpty{};
+            std::function<MWWorld::Ptr()> mMerchant{};
+            std::function<std::vector<Entry>()> mEntries{};
+            std::function<void(MyGUI::Widget*)> mChoose{};
+            std::function<void()> mBack{};
         };
 
         explicit ServicePanel(Service service);
@@ -68,10 +68,10 @@ namespace MWGui
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg);
 
     private:
-        Service mService;
+        Service mService{};
         MyGUI::Widget* mRoot = nullptr;
-        std::vector<Entry> mEntries;
-        ControllerList mList;
+        std::vector<Entry> mEntries{};
+        ControllerList mList{};
 
         void draw();
         void drawList(std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h);

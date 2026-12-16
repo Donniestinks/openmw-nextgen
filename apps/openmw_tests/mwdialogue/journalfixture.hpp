@@ -30,16 +30,16 @@ namespace MWDialogue::Testing
     /// the quest.
     struct QuestStage
     {
-        std::int32_t mIndex;
-        std::string mText;
+        std::int32_t mIndex{};
+        std::string mText{};
         bool mFinishes = false;
     };
 
     /// An entry the player has in their journal, on a day of the game.
     struct HeardEntry
     {
-        std::string mQuest;
-        std::int32_t mStage;
+        std::string mQuest{};
+        std::int32_t mStage{};
         std::int32_t mDay = 1;
     };
 
@@ -49,13 +49,13 @@ namespace MWDialogue::Testing
     class JournalFixture : public ::testing::Test
     {
     protected:
-        MWBase::Environment mEnvironment;
-        MWWorld::World mWorld{ nullptr, -1, {}, {} };
+        MWBase::Environment mEnvironment{};
+        MWWorld::World mWorld{ nullptr, -1, {}, {}, {} };
         MWWorld::ESMStore& mStore = mWorld.getStore();
         // Quests tell Lua scripts when their stage changes.
         MWLua::LuaManager mLuaManager{ nullptr, {} };
-        Journal mJournal;
-        std::vector<ESM::Dialogue> mContent;
+        Journal mJournal{};
+        std::vector<ESM::Dialogue> mContent{};
 
         void SetUp() override
         {

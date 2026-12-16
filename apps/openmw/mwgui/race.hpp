@@ -42,6 +42,7 @@ namespace MWGui
 
         void setNextButtonShow(bool shown);
         void onOpen() override;
+        void refitText() override;
         void onFrame(float duration) override;
         void onClose() override;
 

@@ -46,7 +46,7 @@ namespace MWGui
             Task mTask = Task::Talk;
             ESM::RefId mObject{};
             ESM::RefId mFaction{};
-            ESM::RefId mCell;
+            ESM::RefId mCell{};
             // How many of the object must be dead or carried, for Kill and Fetch.
             std::int32_t mCount = 1;
             // The lowest rank in the faction that can be talked to, or -1 for any.
@@ -60,7 +60,7 @@ namespace MWGui
         struct Way
         {
             std::int32_t mToStage = 0;
-            std::vector<Objective> mObjectives;
+            std::vector<Objective> mObjectives{};
             // Whether the way is an answer to a question in a conversation. The marker is the same, on the person who
             // asks.
             bool mChoice = false;
@@ -82,10 +82,10 @@ namespace MWGui
             // gold the player carries, which only the game while it runs can check.
             std::vector<ESM::DialogueCondition> mChecks{};
             // Who says the line, whose local variables the checks can name.
-            ESM::RefId mSpeaker;
+            ESM::RefId mSpeaker{};
             // The faction the player must belong to for the line, and the lowest rank in it, or -1 for any. The game
             // checks these while playing.
-            ESM::RefId mPlayerFaction;
+            ESM::RefId mPlayerFaction{};
             std::int32_t mPlayerRank = -1;
         };
 
@@ -114,12 +114,12 @@ namespace MWGui
         /// as the words of its line, lowercase.
         struct ScriptJournalCall
         {
-            ESM::RefId mQuest;
+            ESM::RefId mQuest{};
             std::int32_t mStage = 0;
-            std::vector<std::vector<std::string>> mConditions;
+            std::vector<std::vector<std::string>> mConditions{};
             // The conditions of the blocks before the command that return when they hold, such as
             // `if ( GetJournalIndex MG_EscortScholar2 < 50 ) return endif`. The command only runs when they don't.
-            std::vector<std::vector<std::string>> mGuards;
+            std::vector<std::vector<std::string>> mGuards{};
         };
 
         /// The Journal and SetJournalIndex commands in a script. A command can be run on another object, the quest
@@ -151,13 +151,13 @@ namespace MWGui
             // What happens to the object the script is on, such as `OnDeath` or `OnPCAdd`.
             ScriptEvent mEvent = ScriptEvent::Other;
             // Objects the player has to be near, such as `Player->GetDistance "sattir the bold" < 200`.
-            std::vector<ESM::RefId> mNear;
+            std::vector<ESM::RefId> mNear{};
             // Cells the player has to be in, such as `GetPCCell "Gnaar Mok"`.
-            std::vector<ESM::RefId> mCells;
+            std::vector<ESM::RefId> mCells{};
             // Objects the script counts the dead of, such as `GetDeadCount "rat_cave_fgrh"`.
-            std::vector<ESM::RefId> mKills;
+            std::vector<ESM::RefId> mKills{};
             // Items the player has to carry, such as `Player->GetItemCount "misc_box" > 0`.
-            std::vector<ESM::RefId> mFetches;
+            std::vector<ESM::RefId> mFetches{};
         };
 
         /// Reads what a script's conditions wait for.
@@ -261,34 +261,34 @@ namespace MWGui
             {
                 std::int32_t mToStage = 0;
                 // The line's conditions, for a way that comes from dialogue.
-                std::vector<ESM::DialogueCondition> mConditions;
+                std::vector<ESM::DialogueCondition> mConditions{};
                 bool mDialogue = false;
                 // The topic of a line the player asks about, and the lowest stage of the quest at which they can
                 // learn it.
-                std::string mTopic;
+                std::string mTopic{};
                 std::int32_t mLearnedAt = 0;
-                ESM::RefId mSpeaker;
+                ESM::RefId mSpeaker{};
                 ESM::RefId mFaction{};
-                ESM::RefId mCell;
+                ESM::RefId mCell{};
                 std::int32_t mRank = -1;
-                ESM::RefId mPlayerFaction;
+                ESM::RefId mPlayerFaction{};
                 std::int32_t mPlayerRank = -1;
                 // The items the line's result takes from the player.
-                std::vector<std::pair<ESM::RefId, std::int32_t>> mTaken;
+                std::vector<std::pair<ESM::RefId, std::int32_t>> mTaken{};
                 // The objects a script is on, and what the script waits for.
-                std::vector<Carrier> mCarriers;
-                CallTargets mTargets;
+                std::vector<Carrier> mCarriers{};
+                CallTargets mTargets{};
             };
 
             std::vector<Objective> objectivesOf(const ESM::RefId& quest, const Source& source) const;
 
-            std::unordered_map<ESM::RefId, std::vector<Source>> mSources;
+            std::unordered_map<ESM::RefId, std::vector<Source>> mSources{};
             // The people who move each quest on by talking.
-            std::unordered_map<ESM::RefId, std::unordered_set<ESM::RefId>> mSpeakers;
+            std::unordered_map<ESM::RefId, std::unordered_set<ESM::RefId>> mSpeakers{};
             // The actors who follow or escort the player.
-            std::unordered_set<ESM::RefId> mCompanions;
-            std::unordered_map<ESM::RefId, std::vector<ESM::RefId>> mHolders;
-            std::unordered_map<ESM::RefId, std::vector<Member>> mMembers;
+            std::unordered_set<ESM::RefId> mCompanions{};
+            std::unordered_map<ESM::RefId, std::vector<ESM::RefId>> mHolders{};
+            std::unordered_map<ESM::RefId, std::vector<Member>> mMembers{};
         };
     }
 }

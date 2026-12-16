@@ -23,10 +23,10 @@ namespace MWGui
     {
         struct Quest
         {
-            std::string mName;
+            std::string mName{};
             // What tells the quest apart from every other quest in the journal: its name in lower case, or for a quest
             // with no name, its ID. Notes made up their names from their text, so two notes can share a name.
-            std::string mKey;
+            std::string mKey{};
             // How many bytes at the end of the name tell it apart from another quest's name that starts the same way.
             // A list that has to shorten the name keeps them. See distinctUntitledNames.
             std::size_t mNameKept = 0;
@@ -39,18 +39,18 @@ namespace MWGui
             // Whether the player moved the quest to the Archived group at the bottom of the journal
             bool mArchived = false;
             // The IDs of the game's quests that share the name
-            std::vector<ESM::RefId> mIds;
+            std::vector<ESM::RefId> mIds{};
             // The quest's journal entries, oldest first
-            std::vector<const MWDialogue::StampedJournalEntry*> mEntries;
+            std::vector<const MWDialogue::StampedJournalEntry*> mEntries{};
             // Where the quest's newest entry is in the journal. A higher number is more recent.
             std::size_t mLastActivity = 0;
             // Who gave the quest and which faction it is for. Either can be empty.
-            ESM::RefId mGiver;
+            ESM::RefId mGiver{};
             ESM::RefId mFaction{};
             // Where the quest started, such as "Balmora, Guild of Fighters", and the town or region that place is in,
             // such as "Balmora". Both are empty when the game can't tell.
-            std::string mPlace;
-            std::string mTown;
+            std::string mPlace{};
+            std::string mTown{};
         };
 
         /// The quests the player has started, with the most recent activity first.
@@ -88,7 +88,7 @@ namespace MWGui
         /// A line in the list: a group header, or an index into the tab's order of quests.
         struct Row
         {
-            std::string mHeader;
+            std::string mHeader{};
             std::int32_t mEntry = -1;
         };
 
@@ -128,7 +128,7 @@ namespace MWGui
         /// the name can be shortened from the end as usual.
         struct UntitledName
         {
-            std::string mName;
+            std::string mName{};
             std::size_t mKept = 0;
         };
 

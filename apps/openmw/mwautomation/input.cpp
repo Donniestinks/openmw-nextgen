@@ -20,7 +20,7 @@ namespace MWAutomation
     {
         void push(SDL_Event& event)
         {
-            if (SDL_PushEvent(&event) < 0)
+            if (!SDL_PushEvent(&event))
                 throw std::runtime_error(std::string("SDL_PushEvent failed: ") + SDL_GetError());
         }
     }
@@ -59,41 +59,37 @@ namespace MWAutomation
     {
         SDL_Event event{};
         event.key.type = pressed ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
-        event.key.timestamp = SDL_GetTicks();
+        event.key.timestamp = SDL_GetTicksNS();
         event.key.windowID = SDL_GetWindowID(mWindow);
-        event.key.state = pressed ? true : false;
+        event.key.down = pressed;
         event.key.repeat = 0;
         event.key.scancode = scancode;
-        event.key.key = SDL_GetKeyFromScancode(scancode);
+        event.key.key = SDL_GetKeyFromScancode(scancode, modifiers, false);
         event.key.mod = static_cast<Uint16>(modifiers);
         push(event);
     }
 
     void InputInjector::text(std::string_view utf8)
     {
-        // A text event holds up to 31 bytes. Split on character boundaries.
-        constexpr std::size_t maxBytes = sizeof(SDL_TextInputEvent::text) - 1;
-        std::size_t start = 0;
-        while (start < utf8.size())
-        {
-            std::size_t end = std::min(utf8.size(), start + maxBytes);
-            while (end < utf8.size() && end > start && (static_cast<std::uint8_t>(utf8[end]) & 0xC0) == 0x80)
-                --end;
-            SDL_Event event{};
-            event.text.type = SDL_EVENT_TEXT_INPUT;
-            event.text.timestamp = SDL_GetTicks();
-            event.text.windowID = SDL_GetWindowID(mWindow);
-            std::memcpy(event.text.text, utf8.data() + start, end - start);
-            push(event);
-            start = end;
-        }
+        // SDL3's text event points at its text rather than holding it, so the injector keeps the last few texts it
+        // sent alive until the game has read them, a frame or two later.
+        constexpr std::size_t keptTexts = 16;
+        mTexts.emplace_back(utf8);
+        if (mTexts.size() > keptTexts)
+            mTexts.pop_front();
+        SDL_Event event{};
+        event.text.type = SDL_EVENT_TEXT_INPUT;
+        event.text.timestamp = SDL_GetTicksNS();
+        event.text.windowID = SDL_GetWindowID(mWindow);
+        event.text.text = mTexts.back().c_str();
+        push(event);
     }
 
     void InputInjector::mouseMove(std::int32_t x, std::int32_t y)
     {
         SDL_Event event{};
         event.motion.type = SDL_EVENT_MOUSE_MOTION;
-        event.motion.timestamp = SDL_GetTicks();
+        event.motion.timestamp = SDL_GetTicksNS();
         event.motion.windowID = SDL_GetWindowID(mWindow);
         event.motion.which = 0;
         event.motion.state = mMouseButtons;
@@ -115,11 +111,11 @@ namespace MWAutomation
 
         SDL_Event event{};
         event.button.type = pressed ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
-        event.button.timestamp = SDL_GetTicks();
+        event.button.timestamp = SDL_GetTicksNS();
         event.button.windowID = SDL_GetWindowID(mWindow);
         event.button.which = 0;
         event.button.button = button;
-        event.button.state = pressed ? true : false;
+        event.button.down = pressed;
         event.button.clicks = 1;
         event.button.x = static_cast<float>(mMouseX);
         event.button.y = static_cast<float>(mMouseY);
@@ -130,16 +126,16 @@ namespace MWAutomation
     {
         SDL_Event event{};
         event.wheel.type = SDL_EVENT_MOUSE_WHEEL;
-        event.wheel.timestamp = SDL_GetTicks();
+        event.wheel.timestamp = SDL_GetTicksNS();
         event.wheel.windowID = SDL_GetWindowID(mWindow);
         event.wheel.which = 0;
-        event.wheel.x = static_cast<Sint32>(x);
-        event.wheel.y = static_cast<Sint32>(y);
-        event.wheel.preciseX = x;
-        event.wheel.preciseY = y;
+        event.wheel.x = x;
+        event.wheel.y = y;
+        event.wheel.integer_x = static_cast<Sint32>(x);
+        event.wheel.integer_y = static_cast<Sint32>(y);
         event.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
-        event.wheel.mouseX = mMouseX;
-        event.wheel.mouseY = mMouseY;
+        event.wheel.mouse_x = static_cast<float>(mMouseX);
+        event.wheel.mouse_y = static_cast<float>(mMouseY);
         push(event);
     }
 
@@ -153,8 +149,8 @@ namespace MWAutomation
         const std::size_t slot = static_cast<std::size_t>(std::clamp<std::int64_t>(id, 0, 9));
 
         SDL_Event event{};
-        event.tfinger.type = type;
-        event.tfinger.timestamp = SDL_GetTicks();
+        event.tfinger.type = static_cast<SDL_EventType>(type);
+        event.tfinger.timestamp = SDL_GetTicksNS();
         // Any touch device ID other than the mouse's own stands for the screen.
         event.tfinger.touchID = 1;
         event.tfinger.fingerID = static_cast<std::size_t>(id);

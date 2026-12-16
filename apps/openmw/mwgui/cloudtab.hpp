@@ -70,7 +70,7 @@ namespace MWGui
         /// Called with the downloaded file when a cloud save is ready to load, so the screen can close first.
         std::function<void(const std::filesystem::path&)> mLoad;
         /// Called when the tab must be drawn again outside update, such as after the phrase dialog.
-        std::function<void()> mRedraw;
+        std::function<void()> mRedraw{};
 
     private:
         enum class Status
@@ -96,14 +96,14 @@ namespace MWGui
         void onLoadConfirmed();
 
         bool mSaving = false;
-        std::string mNewSaveName;
+        std::string mNewSaveName{};
         Status mStatus = Status::Idle;
         MWState::CloudFailure mFailure = MWState::CloudFailure::None;
         bool mSaved = false;
-        std::optional<MWState::CloudSaveDetails> mDetails;
+        std::optional<MWState::CloudSaveDetails> mDetails{};
         AfterPhrase mAfterPhrase = AfterPhrase::Check;
-        std::unique_ptr<TextInputDialog> mPhraseDialog;
-        std::unique_ptr<MWState::CloudRequests> mRequests;
+        std::unique_ptr<TextInputDialog> mPhraseDialog{};
+        std::unique_ptr<MWState::CloudRequests> mRequests{};
     };
 }
 

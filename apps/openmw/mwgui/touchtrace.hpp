@@ -40,8 +40,8 @@ namespace MWGui
     private:
         struct Point
         {
-            MyGUI::FloatPoint mPosition;
-            std::uint32_t mTime;
+            MyGUI::FloatPoint mPosition{};
+            std::uint32_t mTime{};
         };
 
         struct Finger
@@ -51,11 +51,11 @@ namespace MWGui
             bool mDown = true;
             /// Whether the finger has moved far enough to be a drag rather than a tap or a hold.
             bool mMoved = false;
-            MyGUI::FloatPoint mStart;
+            MyGUI::FloatPoint mStart{};
             std::uint32_t mDownTime = 0;
             std::uint32_t mUpTime = 0;
             /// Where the finger has been, oldest first, for its trail.
-            std::vector<Point> mPath;
+            std::vector<Point> mPath{};
         };
 
         Finger* find(std::int64_t id);
@@ -64,11 +64,11 @@ namespace MWGui
             bool ring, const MyGUI::FloatPoint& centre, float radius, const MyGUI::Colour& colour, float alpha);
 
         MyGUI::Widget* mRoot = nullptr;
-        std::vector<MyGUI::ImageBox*> mImages;
+        std::vector<MyGUI::ImageBox*> mImages{};
         /// Whether each image shows the ring rather than the disc.
-        std::vector<bool> mImageRings;
+        std::vector<bool> mImageRings{};
         std::size_t mUsed = 0;
-        std::vector<Finger> mFingers;
+        std::vector<Finger> mFingers{};
         float mUnitsPerMm = 1.f;
     };
 }

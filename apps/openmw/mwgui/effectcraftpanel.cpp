@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <map>
 
+#include <MyGUI_Button.h>
 #include <MyGUI_EditBox.h>
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
@@ -277,8 +278,10 @@ namespace MWGui
             {
                 // The effects the player knows from their spells, grouped by school.
                 std::map<std::string, std::vector<Entry>> groups;
-                for (const auto& [index, id] : mEditor.mButtonMapping)
+                for (MyGUI::Button* button : mEditor.mAvailableButtons)
                 {
+                    // Each of the editor's effect buttons holds its effect's ID.
+                    const ESM::RefId id = *button->getUserData<ESM::RefId>();
                     const ESM::MagicEffect* effect = store().get<ESM::MagicEffect>().find(id);
                     Entry entry;
                     entry.mId = id;
@@ -312,7 +315,8 @@ namespace MWGui
                     entry.mItem = item;
                     entry.mName = escaped(item.getClass().getName(item));
                     entry.mDetail = "#{Interface:EnchantCapacity} "
-                        + std::to_string(static_cast<std::int32_t>(static_cast<float>(item.getClass().getEnchantmentPoints(item)) * mult));
+                        + std::to_string(static_cast<std::int32_t>(
+                            static_cast<float>(item.getClass().getEnchantmentPoints(item)) * mult));
                     entry.mAdded = item == mEnchant->mEnchanting.getOldItem();
                     mEntries.push_back(std::move(entry));
                 }
@@ -414,7 +418,8 @@ namespace MWGui
 
         const std::int32_t top = 82;
         const std::int32_t bottom = size.height - sContentBottomMargin;
-        const std::int32_t listW = static_cast<std::int32_t>((static_cast<float>(size.width - 2 * sMargin - 16)) * 0.42f);
+        const std::int32_t listW
+            = static_cast<std::int32_t>((static_cast<float>(size.width - 2 * sMargin - 16)) * 0.42f);
         if (isEditing())
             drawEditor(sMargin, top, listW, bottom - top);
         else
@@ -600,10 +605,12 @@ namespace MWGui
                 });
             if (slider != nullptr && slider->getScrollRange() > 1)
             {
-                const float fraction = static_cast<float>(slider->getScrollPosition()) / (static_cast<float>(slider->getScrollRange() - 1));
+                const float fraction = static_cast<float>(slider->getScrollPosition())
+                    / (static_cast<float>(slider->getScrollRange() - 1));
                 addRect(mRoot, x + 20, ry + 36, w - 40, 6, MyGUI::Colour::Black, 0.6f);
-                addRect(mRoot, x + 20, ry + 36, std::max(2, static_cast<std::int32_t>((static_cast<float>(w - 40)) * fraction)), 6,
-                    sAccentColour, 0.8f);
+                addRect(mRoot, x + 20, ry + 36,
+                    std::max(2, static_cast<std::int32_t>((static_cast<float>(w - 40)) * fraction)), 6, sAccentColour,
+                    0.8f);
                 // Clicking the bar sets the value to the point clicked, and a finger can drag along it.
                 addSliderPointerTarget(mRoot, x + 20, ry + 28, w - 40, 22, nullptr,
                     [this, index](float fraction) { setValueAt(index, fraction); });
@@ -620,7 +627,8 @@ namespace MWGui
         if (!all.empty())
         {
             std::string help = "#{sRangeDes}";
-            const Setting focused = all[static_cast<std::size_t>(std::clamp(mSettingFocus, 0, static_cast<std::int32_t>(all.size()) - 1))];
+            const Setting focused = all[static_cast<std::size_t>(
+                std::clamp(mSettingFocus, 0, static_cast<std::int32_t>(all.size()) - 1))];
             if (focused == Setting::MagnitudeMin || focused == Setting::MagnitudeMax)
                 help = "#{sMagnitudeDes}";
             else if (focused == Setting::Duration)
@@ -1148,7 +1156,8 @@ namespace MWGui
         const std::vector<Setting> all = settings();
         if (all.empty() || delta == 0)
             return;
-        const Setting setting = all[static_cast<std::size_t>(std::clamp(mSettingFocus, 0, static_cast<std::int32_t>(all.size()) - 1))];
+        const Setting setting
+            = all[static_cast<std::size_t>(std::clamp(mSettingFocus, 0, static_cast<std::int32_t>(all.size()) - 1))];
         const auto move = [&](MyGUI::ScrollBar* slider, std::int32_t lowest) {
             const std::int32_t highest = static_cast<std::int32_t>(slider->getScrollRange()) - 1;
             const std::int32_t position

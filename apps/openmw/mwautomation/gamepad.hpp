@@ -37,7 +37,7 @@ namespace MWAutomation
         void setAxis(SDL_GamepadAxis axis, float value);
 
     private:
-        std::int32_t mInstanceId = -1;
+        SDL_JoystickID mInstanceId = 0;
         SDL_Joystick* mJoystick = nullptr;
     };
 }

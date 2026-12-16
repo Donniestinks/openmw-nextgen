@@ -77,16 +77,16 @@ namespace MWGui
         // A line in an item list: a group header, or an item.
         struct Row
         {
-            std::string mHeader;
+            std::string mHeader{};
             std::int32_t mItem = -1;
         };
 
-        std::unique_ptr<InventoryItemModel> mModel;
-        std::vector<ItemStack> mItems;
+        std::unique_ptr<InventoryItemModel> mModel{};
+        std::vector<ItemStack> mItems{};
         bool mNeedsUpdate = true;
 
         Tab mTab = Tab::Equipment;
-        std::array<ControllerList, sTabCount> mLists;
+        std::array<ControllerList, sTabCount> mLists{};
 
         // Each list remembers its own sort order, as a position in the orders the sort button cycles through.
         std::array<std::int32_t, sTabCount> mTabSort{};
@@ -98,19 +98,18 @@ namespace MWGui
         std::int32_t mSlotFocus = 0;
         std::int32_t mSlotFilter = -1;
         std::int32_t mPendingRing = -1;
-        ControllerList mAreaList;
+        ControllerList mAreaList{};
 
         // The paper doll on the Equipment tab: the player wearing what they have equipped, drawn into a texture.
-        std::unique_ptr<MWRender::InventoryPreview> mPreview;
-        std::unique_ptr<MyGUI::ITexture> mPreviewTexture;
+        std::unique_ptr<MWRender::InventoryPreview> mPreview{};
         // What the player wore when the doll was last drawn.
-        std::vector<MWWorld::Ptr> mDollWorn;
+        std::vector<MWWorld::Ptr> mDollWorn{};
 
         // The item last highlighted, which is marked as seen once the selection moves off it.
-        ESM::RefId mHighlighted;
+        ESM::RefId mHighlighted{};
 
-        HeldDirection mHeldDirection;
-        QuickKeyAssigner mQuickKeys;
+        HeldDirection mHeldDirection{};
+        QuickKeyAssigner mQuickKeys{};
         std::int32_t mPendingDropItem = -1;
 
         // Placing an item in the world. X held on an item for long enough starts it, and a shorter press drops the
@@ -121,7 +120,7 @@ namespace MWGui
             Finger,
             Mouse,
         };
-        PlaceMode mPlacing;
+        PlaceMode mPlacing{};
         Placer mPlacer = Placer::Gamepad;
         bool mPlacingShownAllowed = false;
         bool mPlaceHeld = false;
@@ -129,12 +128,12 @@ namespace MWGui
 
         // The page that the right stick scrolls in the details panel, such as the book shown in the Notes tab, and
         // how far it is scrolled.
-        ESM::RefId mPageItem;
+        ESM::RefId mPageItem{};
         float mPageScroll = 0.f;
         std::int32_t mPageScrollMax = 0;
         MyGUI::Widget* mPagePaper = nullptr;
         MyGUI::Widget* mPageScrollThumb = nullptr;
-        MyGUI::IntCoord mPageTrack;
+        MyGUI::IntCoord mPageTrack{};
 
         void updateItems();
         void updatePreview();

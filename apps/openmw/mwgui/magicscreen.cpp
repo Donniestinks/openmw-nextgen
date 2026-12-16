@@ -388,8 +388,9 @@ namespace MWGui
             if (mCastables[i].mKind == kind)
                 items.push_back(static_cast<std::int32_t>(i));
 
-        std::stable_sort(items.begin(), items.end(),
-            [&](std::int32_t a, std::int32_t b) { return mCastables[static_cast<std::size_t>(a)].mName < mCastables[static_cast<std::size_t>(b)].mName; });
+        std::stable_sort(items.begin(), items.end(), [&](std::int32_t a, std::int32_t b) {
+            return mCastables[static_cast<std::size_t>(a)].mName < mCastables[static_cast<std::size_t>(b)].mName;
+        });
 
         if (mTab == Tab::Powers)
         {
@@ -442,10 +443,11 @@ namespace MWGui
             const std::vector<std::int32_t> recent = recentCastables(true);
             if (recent.empty())
                 return -1;
-            return recent[static_cast<std::size_t>(std::clamp(mRecentList.getFocus(), 0, static_cast<std::int32_t>(recent.size()) - 1))];
+            return recent[static_cast<std::size_t>(
+                std::clamp(mRecentList.getFocus(), 0, static_cast<std::int32_t>(recent.size()) - 1))];
         }
         const std::vector<Row> rows = buildRows();
-        const std::int32_t focus = mLists[static_cast<std::int32_t>(mTab)].getFocus();
+        const std::int32_t focus = mLists[static_cast<std::size_t>(mTab)].getFocus();
         std::int32_t index = 0;
         for (const Row& row : rows)
         {
@@ -489,7 +491,7 @@ namespace MWGui
         const std::int32_t listW = size.width - 2 * sMargin - panelW - 16;
         const std::vector<Row> rows = buildRows();
         addRect(mContent, sMargin, top, listW, bottom - top, sPanelColour, 0.9f);
-        drawList(sMargin, top, listW, bottom - top, rows, mLists[static_cast<std::int32_t>(mTab)], true);
+        drawList(sMargin, top, listW, bottom - top, rows, mLists[static_cast<std::size_t>(mTab)], true);
         const std::int32_t item = focusedCastable();
         const std::int32_t px = size.width - sMargin - panelW;
         if (item >= 0)
@@ -524,7 +526,8 @@ namespace MWGui
         {
             const std::int32_t item = focusedCastable();
             addText(mContent, x + 16, recentTop, columnW - 32, 30,
-                item >= 0 ? escaped(mCastables[static_cast<std::size_t>(item)].mName) : std::string(), sFontLarge, sBrightColour);
+                item >= 0 ? escaped(mCastables[static_cast<std::size_t>(item)].mName) : std::string(), sFontLarge,
+                sBrightColour);
             const std::int32_t hintsTop = ControllerUi::drawHints(mContent, x + 16, columnW - 32, bottom,
                 { { SDL_GAMEPAD_BUTTON_DPAD_UP, "#{Interface:QuickKeyChoose}" } });
             mQuickKeys.draw(mContent, x + 16, listTop, columnW - 32, hintsTop - 12 - listTop);
@@ -873,7 +876,7 @@ namespace MWGui
             std::int32_t itemCount = 0;
             for (const Row& row : buildRows())
                 itemCount += row.mItem >= 0 ? 1 : 0;
-            ControllerList& list = mLists[static_cast<std::int32_t>(mTab)];
+            ControllerList& list = mLists[static_cast<std::size_t>(mTab)];
             if (itemCount > 0)
                 list.setFocus(std::clamp(list.getFocus() + dy, 0, itemCount - 1));
         }
@@ -892,7 +895,7 @@ namespace MWGui
         if (mTab == Tab::Active)
             return;
         const std::vector<Row> rows = buildRows();
-        ControllerList& list = mLists[static_cast<std::int32_t>(mTab)];
+        ControllerList& list = mLists[static_cast<std::size_t>(mTab)];
         // Each group's first entry, and the row of its header.
         std::vector<std::pair<std::int32_t, std::int32_t>> groupStarts;
         for (std::int32_t i = 0, index = 0; i < static_cast<std::int32_t>(rows.size()); ++i)

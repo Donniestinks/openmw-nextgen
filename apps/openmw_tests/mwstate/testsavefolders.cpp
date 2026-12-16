@@ -214,7 +214,7 @@ namespace MWState
         {
             const std::filesystem::path path = testDir() / "own" / "Lendias" / "1.omwsave";
             writeFile(path, "old save, longer than the new one");
-            std::istringstream save("new save");
+            const std::string save = "new save";
             writeSaveFile(save, path, std::nullopt);
             EXPECT_EQ(readFile(path), "new save");
             EXPECT_FALSE(std::filesystem::exists(testDir() / "backups"));
@@ -225,7 +225,7 @@ namespace MWState
             const std::filesystem::path dir = testDir();
             const std::filesystem::path path = dir / "openmw" / "Lendias" / "1.omwsave";
             writeFile(path, "old save");
-            std::istringstream save("new save");
+            const std::string save = "new save";
             writeSaveFile(save, path, dir / "backups");
             EXPECT_EQ(readFile(path), "new save");
             const std::filesystem::directory_iterator backups(dir / "backups" / "Lendias");
@@ -240,7 +240,7 @@ namespace MWState
             writeFile(path, "old save");
             // A file where the backups folder should be, so the backup can't make its folder.
             writeFile(dir / "backups", "not a folder");
-            std::istringstream save("new save");
+            const std::string save = "new save";
             EXPECT_ANY_THROW(writeSaveFile(save, path, dir / "backups"));
             EXPECT_EQ(readFile(path), "old save");
         }
@@ -250,7 +250,7 @@ namespace MWState
             const std::filesystem::path dir = testDir();
             const std::filesystem::path path = dir / "openmw" / "Lendias" / "1.omwsave";
             std::filesystem::create_directories(path.parent_path());
-            std::istringstream save("new save");
+            const std::string save = "new save";
             writeSaveFile(save, path, dir / "backups");
             EXPECT_EQ(readFile(path), "new save");
             EXPECT_FALSE(std::filesystem::exists(dir / "backups"));

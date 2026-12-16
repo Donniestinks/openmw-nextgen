@@ -19,9 +19,9 @@ namespace MWDialogue::Lockouts
     {
         /// The factions the player joins. An empty ID is the speaker's own faction, for PCJoinFaction with no
         /// argument.
-        std::vector<ESM::RefId> mJoins;
+        std::vector<ESM::RefId> mJoins{};
         /// The quests and stages set with Journal or SetJournalIndex.
-        std::vector<std::pair<ESM::RefId, std::int32_t>> mStages;
+        std::vector<std::pair<ESM::RefId, std::int32_t>> mStages{};
     };
 
     Effects readEffects(std::string_view script);
@@ -29,24 +29,24 @@ namespace MWDialogue::Lockouts
     /// Factions of which the player can only join one, such as the three Great Houses.
     struct FactionGroup
     {
-        std::vector<ESM::RefId> mFactions;
+        std::vector<ESM::RefId> mFactions{};
         /// The key of the warning in the Interface localisation context.
-        std::string mWarning;
+        std::string mWarning{};
     };
 
     /// A quest stage that closes off other content, such as an order to kill another guild's leaders.
     struct QuestStage
     {
-        ESM::RefId mQuest;
+        ESM::RefId mQuest{};
         std::int32_t mStage = 0;
-        std::string mWarning;
+        std::string mWarning{};
     };
 
     /// The choices to warn about, read from lockouts.yaml.
     struct Data
     {
-        std::vector<FactionGroup> mFactionGroups;
-        std::vector<QuestStage> mQuestStages;
+        std::vector<FactionGroup> mFactionGroups{};
+        std::vector<QuestStage> mQuestStages{};
     };
 
     /// Reads the data from YAML. Entries that are incomplete are left out. Throws on YAML that can't be parsed.

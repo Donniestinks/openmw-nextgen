@@ -39,9 +39,9 @@ namespace MWGui
 
         struct OptionText
         {
-            Option mOption;
-            const char* mName;
-            const char* mDescription;
+            Option mOption{};
+            const char* mName{};
+            const char* mDescription{};
         };
 
         constexpr std::array<OptionText, 10> sOptions = { {

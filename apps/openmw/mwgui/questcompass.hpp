@@ -77,7 +77,7 @@ namespace MWGui
         /// quest.
         struct Target
         {
-            osg::Vec3f mPos;
+            osg::Vec3f mPos{};
             bool mNewQuest = false;
         };
 
@@ -88,13 +88,13 @@ namespace MWGui
         bool isVisible() const;
 
     private:
-        MyGUI::Widget* mRoot;
-        std::int32_t mWidth;
-        std::vector<MyGUI::TextBox*> mLabels;
-        std::vector<MyGUI::ImageBox*> mTicks;
-        std::vector<MyGUI::ImageBox*> mMarkers;
-        std::vector<MyGUI::ImageBox*> mArrows;
-        std::vector<Compass::Level> mLevels;
+        MyGUI::Widget* mRoot{};
+        std::int32_t mWidth{};
+        std::vector<MyGUI::TextBox*> mLabels{};
+        std::vector<MyGUI::ImageBox*> mTicks{};
+        std::vector<MyGUI::ImageBox*> mMarkers{};
+        std::vector<MyGUI::ImageBox*> mArrows{};
+        std::vector<Compass::Level> mLevels{};
     };
 }
 

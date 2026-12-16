@@ -41,17 +41,17 @@ namespace MWGui
         struct Marker
         {
             // The quest's name, and what to do there, such as "Talk to Caius Cosades".
-            ESM::RefId mQuestId;
-            std::string mQuest;
-            std::string mObjective;
+            ESM::RefId mQuestId{};
+            std::string mQuest{};
+            std::string mObjective{};
             QuestTargets::Task mTask = QuestTargets::Task::Talk;
             // What the marker is for: the object, or nothing for a place. And the cell the target is in.
-            ESM::RefId mTarget;
-            ESM::RefId mTargetCell;
+            ESM::RefId mTarget{};
+            ESM::RefId mTargetCell{};
             // Where the marker goes, and the cell that is in. For a target in another place, the marker goes on the
             // first door of the way there.
-            osg::Vec3f mPos;
-            ESM::RefId mCell;
+            osg::Vec3f mPos{};
+            ESM::RefId mCell{};
             bool mDoor = false;
             // Whether the marker is for a side step the player can take or leave. It is drawn hollow and smaller, and
             // the compass leaves it out.
@@ -121,16 +121,16 @@ namespace MWGui
 
         struct GiverReport
         {
-            ESM::RefId mPerson;
-            QuestStarts::Start mStart;
-            GiverCheck mCheck;
+            ESM::RefId mPerson{};
+            QuestStarts::Start mStart{};
+            GiverCheck mCheck{};
         };
 
         /// Someone who would start one of the quests if the player talked to them now, and the quest.
         struct QuestGiver
         {
-            ESM::RefId mQuest;
-            MWWorld::Ptr mPerson;
+            ESM::RefId mQuest{};
+            MWWorld::Ptr mPerson{};
         };
 
         /// Someone anywhere who would start one of the quests if the player talked to them now, as a new quest's marker
@@ -149,12 +149,12 @@ namespace MWGui
         // A target of an objective, where it is now.
         struct Target
         {
-            QuestTargets::Task mTask;
+            QuestTargets::Task mTask{};
             // The object, or nothing for a place.
             ESM::RefId mId{};
-            std::string mName;
-            osg::Vec3f mPos;
-            ESM::RefId mCell;
+            std::string mName{};
+            osg::Vec3f mPos{};
+            ESM::RefId mCell{};
             bool mOptional = false;
         };
 
@@ -192,48 +192,48 @@ namespace MWGui
         // Where a cell is: inside the door the player comes in through, or the middle of an exterior cell of that name.
         std::optional<Target> placeOfCell(const ESM::RefId& cell, QuestTargets::Task task) const;
 
-        std::optional<QuestTargets::Index> mIndex;
-        mutable std::optional<MWWorld::DoorRoutes> mRoutes;
-        QuestCorrections::Corrections mCorrections;
-        std::optional<QuestStarts::Index> mStarts;
+        std::optional<QuestTargets::Index> mIndex{};
+        mutable std::optional<MWWorld::DoorRoutes> mRoutes{};
+        QuestCorrections::Corrections mCorrections{};
+        std::optional<QuestStarts::Index> mStarts{};
         // The greetings, in the order the game looks through them.
-        std::vector<const ESM::Dialogue*> mGreetings;
+        std::vector<const ESM::Dialogue*> mGreetings{};
         // The door outside that leads towards each place the player can reach from outdoors.
-        std::unordered_map<ESM::RefId, const MWWorld::DoorLink*> mFirstDoors;
+        std::unordered_map<ESM::RefId, const MWWorld::DoorLink*> mFirstDoors{};
         // Someone who says a line that starts a quest or joins a faction: where the content places them, and roughly
         // where that is outdoors, the middle of their exterior cell or the door outside, to rule out the people far
         // away quickly.
         struct Candidate
         {
-            ESM::RefId mPerson;
-            ESM::RefId mCell;
-            std::optional<osg::Vec3f> mOutdoors;
+            ESM::RefId mPerson{};
+            ESM::RefId mCell{};
+            std::optional<osg::Vec3f> mOutdoors{};
             bool mExterior = false;
-            std::vector<const QuestStarts::Start*> mStarts;
+            std::vector<const QuestStarts::Start*> mStarts{};
         };
-        std::vector<Candidate> mCandidates;
+        std::vector<Candidate> mCandidates{};
         // A candidate in the world: in the cell the content places them in, or wherever a script moved them.
         MWWorld::Ptr findPerson(MWWorld::WorldModel& worldModel, const Candidate& candidate) const;
         // The people found by findGivers, and how long since they were looked for.
-        std::vector<Target> mGivers;
+        std::vector<Target> mGivers{};
         float mGiverTimer = 0.f;
-        std::set<ESM::RefId> mTracked;
+        std::set<ESM::RefId> mTracked{};
         // Each quest's stage when the journal was last looked at, to see which quests moved on.
-        std::map<ESM::RefId, std::int32_t> mStages;
+        std::map<ESM::RefId, std::int32_t> mStages{};
         // The quests the journal showed when it was last looked at, to see which ones have just appeared in it.
-        std::set<ESM::RefId> mInJournal;
+        std::set<ESM::RefId> mInJournal{};
         bool mJournalSeen = false;
         // Whether the tracked quests came from a loaded save, rather than from tracking the newest quest.
         bool mTrackedRestored = false;
         float mTimer = 0.f;
-        ESM::RefId mLastPlayerCell;
-        std::vector<Marker> mLocalMarkers;
-        std::vector<Marker> mWorldMarkers;
+        ESM::RefId mLastPlayerCell{};
+        std::vector<Marker> mLocalMarkers{};
+        std::vector<Marker> mWorldMarkers{};
         bool mShowAll = false;
         // Whether every quest's markers need working out again on the next update.
         bool mAllStale = true;
-        std::vector<Marker> mAllLocalMarkers;
-        std::vector<Marker> mAllWorldMarkers;
+        std::vector<Marker> mAllLocalMarkers{};
+        std::vector<Marker> mAllWorldMarkers{};
         std::uint32_t mGeneration = 0;
     };
 }

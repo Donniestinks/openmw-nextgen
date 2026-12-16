@@ -23,8 +23,8 @@ namespace MWGui
     /// Text with the topics in it marked, as start and end offsets in the text.
     struct LinkedText
     {
-        std::string mText;
-        std::vector<std::tuple<std::size_t, std::size_t, const MWDialogue::Topic*>> mSpans;
+        std::string mText{};
+        std::vector<std::tuple<std::size_t, std::size_t, const MWDialogue::Topic*>> mSpans{};
     };
 
     /// Finds the topics the player has asked about in text, as the journal book does, leaving out the topic whose

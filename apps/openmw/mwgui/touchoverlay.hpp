@@ -17,11 +17,11 @@ namespace MWGui
     /// Where the touch controls' zones are, in screen pixels, for the tutorial to draw.
     struct TouchTutorialZones
     {
-        MyGUI::IntCoord mQuickSave;
-        MyGUI::IntCoord mQuickLoad;
-        MyGUI::IntCoord mSneak;
-        MyGUI::IntCoord mLeftEdge;
-        MyGUI::IntCoord mRightEdge;
+        MyGUI::IntCoord mQuickSave{};
+        MyGUI::IntCoord mQuickLoad{};
+        MyGUI::IntCoord mSneak{};
+        MyGUI::IntCoord mLeftEdge{};
+        MyGUI::IntCoord mRightEdge{};
     };
 
     /// Draws what the touch controls show over the game: the tutorial, the mode picker, the quick keys radial and the

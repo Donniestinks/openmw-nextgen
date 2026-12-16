@@ -209,7 +209,9 @@ namespace MWGui
             const std::vector<std::int32_t> order = QuestLog::order(quests, QuestLog::Tab::Notes);
             ASSERT_EQ(order.size(), 2);
             for (std::int32_t i = 0; i < 2; ++i)
-                static_cast<std::size_t>(EXPECT_EQ(QuestLog::focusIndex(quests, order, quests[order[i]].mKey), i));
+                EXPECT_EQ(QuestLog::focusIndex(
+                              quests, order, quests[static_cast<std::size_t>(order[static_cast<std::size_t>(i)])].mKey),
+                    i);
         }
 
         TEST_F(MWGuiQuestLogTest, notesThatStartAlikeShouldGetNamesOfTheirOwn)

@@ -20,17 +20,17 @@ namespace MWState
     /// the game's 8-bit encoding, as the details of a local save are.
     struct CloudSaveDetails
     {
-        std::string mPlayerName;
-        std::optional<std::int32_t> mPlayerLevel;
-        std::string mCell;
-        std::string mDescription;
-        std::vector<std::string> mContentFiles;
+        std::string mPlayerName{};
+        std::optional<std::int32_t> mPlayerLevel{};
+        std::string mCell{};
+        std::string mDescription{};
+        std::vector<std::string> mContentFiles{};
         // The service cuts a long list of content files short, and says so.
         bool mMoreContentFiles = false;
         std::int32_t mFormatVersion = 0;
         std::uint64_t mSize = 0;
         // When it was uploaded, such as "2026-11-15T12:00:00.000Z".
-        std::string mUploaded;
+        std::string mUploaded{};
     };
 
     /// What came back from the service.
@@ -41,7 +41,7 @@ namespace MWState
         // The HTTP status, or 0 when no reply came, such as without a connection.
         std::int32_t mStatus = 0;
         // The reply's body. A downloaded save goes to its file instead.
-        std::string mBody;
+        std::string mBody{};
     };
 
     /// Why a request failed, for the message the menus show.
@@ -104,7 +104,7 @@ namespace MWState
     struct CloudResult
     {
         CloudFailure mFailure = CloudFailure::None;
-        std::optional<CloudSaveDetails> mDetails;
+        std::optional<CloudSaveDetails> mDetails{};
     };
 
     /// The three requests the service answers. Each waits for the reply, so the menus run them on a thread of their
@@ -124,8 +124,8 @@ namespace MWState
         CloudResult download(std::string_view phrase, const std::filesystem::path& to, const CloudProgress& progress);
 
     private:
-        std::unique_ptr<CloudTransport> mTransport;
-        std::string mAddress;
+        std::unique_ptr<CloudTransport> mTransport{};
+        std::string mAddress{};
     };
 }
 

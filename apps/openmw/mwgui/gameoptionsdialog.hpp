@@ -36,7 +36,7 @@ namespace MWGui
         void change(std::int32_t delta, bool wrap);
 
         MyGUI::Widget* mPanel = nullptr;
-        ControllerList mList;
+        ControllerList mList{};
     };
 }
 

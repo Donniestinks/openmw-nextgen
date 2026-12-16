@@ -54,7 +54,7 @@ namespace MWState
             HINTERNET get() const { return mHandle; }
 
         private:
-            HINTERNET mHandle;
+            HINTERNET mHandle{};
         };
 
         // Logs why a request got no reply. The URL and the phrase aren't logged.
@@ -212,7 +212,7 @@ namespace MWState
             }
 
         private:
-            Handle mSession;
+            Handle mSession{};
         };
     }
 

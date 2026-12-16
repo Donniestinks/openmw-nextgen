@@ -6,17 +6,14 @@
 #include <optional>
 
 #include <osg/ref_ptr>
-#include <osgViewer/ViewerEventHandlers>
 
-namespace osgViewer
+namespace MWRender
 {
-    class Viewer;
+    class Renderer;
 }
 
 namespace MWAutomation
 {
-    class MemoryCaptureOperation;
-
     struct CropRect
     {
         std::int32_t mX = 0;
@@ -27,32 +24,27 @@ namespace MWAutomation
 
     struct ScreenshotRequest
     {
-        std::filesystem::path mPath;
+        std::filesystem::path mPath{};
         // In window pixels, measured from the top left corner.
-        std::optional<CropRect> mCrop;
+        std::optional<CropRect> mCrop{};
         // Applied after cropping. 1 keeps the full size.
         float mScale = 1;
     };
 
     struct ScreenshotResult
     {
-        std::filesystem::path mPath;
-        std::int32_t mWidth;
-        std::int32_t mHeight;
+        std::filesystem::path mPath{};
+        std::int32_t mWidth{};
+        std::int32_t mHeight{};
     };
 
-    // Captures the final image of a frame, including the UI, and writes it to a chosen file.
-    //
-    // It borrows the engine's screen capture handler, which is also used by the screenshot key. While a capture is
-    // pending, the handler's output goes to memory instead of to the screenshots folder. After the frame is captured,
-    // the handler's output goes back to the screenshots folder.
+    // Captures the frame the renderer last drew and writes it to a chosen file. The ray tracer's capture is the frame
+    // without the interface (`MWRender::Renderer::capture`), so a screenshot shows the world and not the menus over
+    // it; the UI tree dump is what shows the menus.
     class Screenshotter
     {
     public:
-        // defaultOperation is the handler's normal output, which is restored after each capture. It has to be passed
-        // in, because ScreenCaptureHandler::getCaptureOperation() crashes before the handler's first capture.
-        Screenshotter(osgViewer::Viewer& viewer, osgViewer::ScreenCaptureHandler& handler,
-            osgViewer::ScreenCaptureHandler::CaptureOperation& defaultOperation);
+        explicit Screenshotter(MWRender::Renderer& renderer);
         ~Screenshotter();
 
         bool isBusy() const { return mRequest.has_value(); }
@@ -67,13 +59,8 @@ namespace MWAutomation
         void cancel();
 
     private:
-        osgViewer::Viewer& mViewer;
-        osgViewer::ScreenCaptureHandler& mHandler;
-        osg::ref_ptr<MemoryCaptureOperation> mOperation;
-        osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation> mDefaultOperation;
-        std::optional<ScreenshotRequest> mRequest;
-
-        void restoreDefaultOperation();
+        MWRender::Renderer& mRenderer;
+        std::optional<ScreenshotRequest> mRequest{};
     };
 }
 

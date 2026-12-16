@@ -19,8 +19,8 @@ namespace MWState
     /// folder, and its first save makes the saves folder.
     struct OpenMWInstall
     {
-        std::filesystem::path mConfig;
-        std::filesystem::path mSaves;
+        std::filesystem::path mConfig{};
+        std::filesystem::path mSaves{};
     };
 
     /// The places an OpenMW install can be on this computer. On Linux, that is the Flatpak, which app stores such as

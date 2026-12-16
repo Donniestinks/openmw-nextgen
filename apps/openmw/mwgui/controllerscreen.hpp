@@ -338,7 +338,7 @@ namespace MWGui
     private:
         std::int32_t mFocus = 0;
         std::int32_t mScroll = 0;
-        HeldDirection mHeld;
+        HeldDirection mHeld{};
     };
 }
 

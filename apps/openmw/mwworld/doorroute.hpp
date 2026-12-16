@@ -17,10 +17,10 @@ namespace MWWorld
     /// A door placed in the content that takes the player to another place.
     struct DoorLink
     {
-        ESM::RefId mCell;
-        osg::Vec3f mPos;
-        ESM::RefId mDestCell;
-        osg::Vec3f mDestPos;
+        ESM::RefId mCell{};
+        osg::Vec3f mPos{};
+        ESM::RefId mDestCell{};
+        osg::Vec3f mDestPos{};
     };
 
     /// The place a cell belongs to for routes. Every exterior cell of Morrowind's exterior is one place, since the
@@ -58,9 +58,9 @@ namespace MWWorld
         const DoorLink* findInto(const ESM::RefId& from, const ESM::RefId& cell) const;
 
     private:
-        std::span<const DoorLink> mDoors;
-        std::unordered_multimap<ESM::RefId, const DoorLink*> mDoorsFrom;
-        mutable std::map<std::pair<ESM::RefId, ESM::RefId>, std::optional<std::vector<const DoorLink*>>> mRoutes;
+        std::span<const DoorLink> mDoors{};
+        std::unordered_multimap<ESM::RefId, const DoorLink*> mDoorsFrom{};
+        mutable std::map<std::pair<ESM::RefId, ESM::RefId>, std::optional<std::vector<const DoorLink*>>> mRoutes{};
     };
 }
 

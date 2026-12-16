@@ -269,10 +269,11 @@ namespace MWGui
             return;
         }
         const std::int32_t focus = focusIndex(quests);
-        mSelected = mQuests[quests[static_cast<std::size_t>(focus)]].mKey;
+        mSelected = mQuests[static_cast<std::size_t>(quests[static_cast<std::size_t>(focus)])].mKey;
         mList.setFocus(focus);
         drawList(sMargin, top, listW, bottom - top, quests, rows);
-        drawDetails(px, top, panelW, bottom - top, mQuests[quests[static_cast<std::size_t>(focus)]], groupStarts(rows).size() > 1);
+        drawDetails(px, top, panelW, bottom - top,
+            mQuests[static_cast<std::size_t>(quests[static_cast<std::size_t>(focus)])], groupStarts(rows).size() > 1);
     }
 
     void JournalScreen::drawList(std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h,
@@ -297,7 +298,8 @@ namespace MWGui
                 addRect(mContent, x + 12, rowY + 23, w - 24, 1, sAccentColour, 0.25f);
                 return;
             }
-            drawEntry(x + 4, rowY, w - 8, sEntryHeight - 2, mQuests[order[static_cast<std::size_t>(row.mEntry)]], focused);
+            drawEntry(x + 4, rowY, w - 8, sEntryHeight - 2,
+                mQuests[static_cast<std::size_t>(order[static_cast<std::size_t>(row.mEntry)])], focused);
         };
         const std::int32_t top = y + sColumnsHeight;
         const std::int32_t listBottom = y + h - 4;
@@ -472,8 +474,8 @@ namespace MWGui
         // The wheel scrolls the entries too, rather than moving through the quests. Its area goes behind the page, so
         // the topics on the page can be clicked.
         addWheelTarget(mContent, innerX, ty, innerW, std::max(0, areaBottom - ty), [this](std::int32_t steps) {
-            mEntriesScroll = std::clamp(
-                mEntriesScroll - static_cast<float>(steps) * sWheelScrollStep, 0.f, static_cast<float>(std::max(0, mEntriesScrollMax)));
+            mEntriesScroll = std::clamp(mEntriesScroll - static_cast<float>(steps) * sWheelScrollStep, 0.f,
+                static_cast<float>(std::max(0, mEntriesScrollMax)));
             placeEntries();
         })->setDepth(1);
 
@@ -507,7 +509,8 @@ namespace MWGui
                 sAccentColour, 0.12f);
             const float visible = static_cast<float>(mEntriesViewHeight) / static_cast<float>(py);
             mEntriesScrollThumb = addRect(mContent, mEntriesTrack.left, mEntriesTrack.top, mEntriesTrack.width,
-                std::max(16, static_cast<std::int32_t>(static_cast<float>(mEntriesTrack.height) * visible)), sAccentColour, 0.6f);
+                std::max(16, static_cast<std::int32_t>(static_cast<float>(mEntriesTrack.height) * visible)),
+                sAccentColour, 0.6f);
         }
         placeEntries();
     }
@@ -721,7 +724,9 @@ namespace MWGui
         const std::vector<std::int32_t> quests = order();
         if (quests.empty())
             return;
-        mSelected = mQuests[quests[static_cast<std::size_t>(std::clamp(mList.getFocus(), 0, static_cast<std::int32_t>(quests.size()) - 1))]].mKey;
+        mSelected = mQuests[static_cast<std::size_t>(quests[static_cast<std::size_t>(
+                                std::clamp(mList.getFocus(), 0, static_cast<std::int32_t>(quests.size()) - 1))])]
+                        .mKey;
         redraw();
     }
 
@@ -785,7 +790,7 @@ namespace MWGui
             return;
         const auto next = std::upper_bound(starts.begin(), starts.end(), focusIndex(quests));
         const std::int32_t focus = next != starts.end() ? *next : starts.front();
-        mSelected = mQuests[quests[static_cast<std::size_t>(focus)]].mKey;
+        mSelected = mQuests[static_cast<std::size_t>(quests[static_cast<std::size_t>(focus)])].mKey;
         // The group's header goes to the top of the list, so the whole group shows.
         for (std::int32_t i = 1; i < static_cast<std::int32_t>(rows.size()); ++i)
             if (rows[static_cast<std::size_t>(i)].mEntry == focus)

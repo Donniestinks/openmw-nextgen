@@ -260,7 +260,7 @@ namespace MWState
             }
 
         private:
-            std::string mUserAgent;
+            std::string mUserAgent{};
         };
     }
 

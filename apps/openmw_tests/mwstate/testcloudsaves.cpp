@@ -145,11 +145,11 @@ namespace MWState
         public:
             struct Request
             {
-                std::string mMethod;
-                std::string mUrl;
-                std::string mAuthorization;
-                std::optional<std::filesystem::path> mBodyFile;
-                std::optional<std::filesystem::path> mDownloadTo;
+                std::string mMethod{};
+                std::string mUrl{};
+                std::string mAuthorization{};
+                std::optional<std::filesystem::path> mBodyFile{};
+                std::optional<std::filesystem::path> mDownloadTo{};
             };
 
             explicit StandInTransport(CloudReply reply, std::vector<Request>& requests)
@@ -171,7 +171,7 @@ namespace MWState
             }
 
         private:
-            CloudReply mReply;
+            CloudReply mReply{};
             std::vector<Request>& mRequests;
         };
 

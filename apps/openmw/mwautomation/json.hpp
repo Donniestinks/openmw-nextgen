@@ -108,7 +108,7 @@ namespace MWAutomation
         bool getBool(std::string_view key, bool fallback = false) const;
 
     private:
-        std::variant<std::nullptr_t, bool, double, std::string, Array, Object> mValue;
+        std::variant<std::nullptr_t, bool, double, std::string, Array, Object> mValue{};
 
         void dump(std::string& out) const;
     };

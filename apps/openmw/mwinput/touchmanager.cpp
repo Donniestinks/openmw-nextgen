@@ -93,8 +93,10 @@ namespace MWInput
 
         bool contains(const MyGUI::IntCoord& box, const MyGUI::FloatPoint& point, float margin)
         {
-            return point.left >= static_cast<float>(box.left) - margin && point.left <= static_cast<float>(box.right()) + margin
-                && point.top >= static_cast<float>(box.top) - margin && point.top <= static_cast<float>(box.bottom()) + margin;
+            return point.left >= static_cast<float>(box.left) - margin
+                && point.left <= static_cast<float>(box.right()) + margin
+                && point.top >= static_cast<float>(box.top) - margin
+                && point.top <= static_cast<float>(box.bottom()) + margin;
         }
 
         // The page that scrolls under a point in GUI units, such as the script settings, or none. A scroll bar is
@@ -150,10 +152,9 @@ namespace MWInput
 
     float TouchManager::pixelsPerMm() const
     {
-        float dpi = 0;
-        const std::int32_t display = static_cast<std::int32_t>(SDL_GetDisplayForWindow(mWindow));
-        if (display < 0 || SDL_GetDisplayDPI(display, &dpi, nullptr, nullptr) != 0)
-            dpi = 0;
+        // SDL3 gives a display's scale rather than its DPI: 1 is the platform's 96 points an inch.
+        const SDL_DisplayID display = SDL_GetDisplayForWindow(mWindow);
+        const float dpi = display == 0 ? 0.f : 96.f * SDL_GetDisplayContentScale(display);
         std::int32_t windowWidth = 0;
         SDL_GetWindowSize(mWindow, &windowWidth, nullptr);
         return TouchGestures::pixelsPerMm(dpi, screenSize().width, windowWidth);
@@ -222,7 +223,8 @@ namespace MWInput
     void TouchManager::fingerPressed(const SDL_TouchFingerEvent& arg)
     {
         if (Settings::input().mShowTouches)
-            mTrace->press(static_cast<std::int64_t>(arg.fingerID), toTrace(arg), static_cast<std::uint32_t>(arg.timestamp));
+            mTrace->press(
+                static_cast<std::int64_t>(arg.fingerID), toTrace(arg), static_cast<std::uint32_t>(arg.timestamp));
         MWBase::Environment::get().getInputManager()->resetIdleTime();
         Finger finger;
         finger.mId = arg.fingerID;
@@ -347,7 +349,8 @@ namespace MWInput
     void TouchManager::fingerMoved(const SDL_TouchFingerEvent& arg)
     {
         if (Settings::input().mShowTouches)
-            mTrace->move(static_cast<std::int64_t>(arg.fingerID), toTrace(arg), static_cast<std::uint32_t>(arg.timestamp));
+            mTrace->move(
+                static_cast<std::int64_t>(arg.fingerID), toTrace(arg), static_cast<std::uint32_t>(arg.timestamp));
         Finger* finger = find(arg.fingerID);
         if (finger == nullptr)
             return;
@@ -430,7 +433,8 @@ namespace MWInput
     void TouchManager::fingerReleased(const SDL_TouchFingerEvent& arg)
     {
         if (Settings::input().mShowTouches)
-            mTrace->release(static_cast<std::int64_t>(arg.fingerID), toTrace(arg), static_cast<std::uint32_t>(arg.timestamp));
+            mTrace->release(
+                static_cast<std::int64_t>(arg.fingerID), toTrace(arg), static_cast<std::uint32_t>(arg.timestamp));
         Finger* found = find(arg.fingerID);
         if (found == nullptr)
             return;
@@ -458,7 +462,9 @@ namespace MWInput
             case Role::Move:
                 stopMovement();
                 // A flick up turns on auto-run, so the player doesn't have to hold the thumb up to run forward.
-                if (inGame() && isFlickUp(finger.mStart, toPixels(arg), finger.mDownTime, static_cast<std::uint32_t>(arg.timestamp), pixelsPerMm()))
+                if (inGame()
+                    && isFlickUp(finger.mStart, toPixels(arg), finger.mDownTime,
+                        static_cast<std::uint32_t>(arg.timestamp), pixelsPerMm()))
                     startAutoRun();
                 break;
             case Role::Select:
@@ -658,8 +664,10 @@ namespace MWInput
         const float margin = 2 * mm;
         const float minX = margin + 2 * across + width / 2;
         const float minY = margin + upDown + height / 2;
-        mPickerCentre.left = std::clamp(finger.mPosition.left, minX, std::max(minX, static_cast<float>(size.width) - margin - width / 2));
-        mPickerCentre.top = std::clamp(finger.mPosition.top, minY, std::max(minY, static_cast<float>(size.height) - minY));
+        mPickerCentre.left = std::clamp(
+            finger.mPosition.left, minX, std::max(minX, static_cast<float>(size.width) - margin - width / 2));
+        mPickerCentre.top
+            = std::clamp(finger.mPosition.top, minY, std::max(minY, static_cast<float>(size.height) - minY));
         mPickerBoxes.clear();
         for (const auto& offset : sPickerOffsets)
         {
@@ -724,13 +732,15 @@ namespace MWInput
         const float mm = pixelsPerMm();
         const float icon = sRadialIconMm * mm;
         const float label = 4 * mm;
-        const float room = std::min(static_cast<float>(size.width) / 2.f, static_cast<float>(size.height) / 2.f) - icon / 2 - label;
+        const float room
+            = std::min(static_cast<float>(size.width) / 2.f, static_cast<float>(size.height) / 2.f) - icon / 2 - label;
         const float scale = std::min(1.f, room / (sRadialOuterMm * mm));
         const float inner = sRadialInnerMm * mm * scale;
         const float outer = sRadialOuterMm * mm * scale;
         const float reach = outer + icon / 2;
         const float x = std::clamp(mPickerCentre.left, reach, std::max(reach, static_cast<float>(size.width) - reach));
-        const float y = std::clamp(mPickerCentre.top, reach, std::max(reach, static_cast<float>(size.height) - reach - label));
+        const float y
+            = std::clamp(mPickerCentre.top, reach, std::max(reach, static_cast<float>(size.height) - reach - label));
 
         constexpr float directions[4][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
         mRadialSlots.clear();
@@ -982,8 +992,9 @@ namespace MWInput
                     continue;
                 finger.mHoldTried = true;
                 const MyGUI::IntPoint at = toGui(finger.mPosition);
-                finger.mHeldRow = MWGui::ControllerUi::pointerHoldStart(
-                    at.left, at.top, finger.mPosition.left / static_cast<float>(size.width), finger.mPosition.top / static_cast<float>(size.height));
+                finger.mHeldRow = MWGui::ControllerUi::pointerHoldStart(at.left, at.top,
+                    finger.mPosition.left / static_cast<float>(size.width),
+                    finger.mPosition.top / static_cast<float>(size.height));
                 finger.mHeld = finger.mHeldRow;
             }
         }

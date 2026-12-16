@@ -63,11 +63,11 @@ namespace MWGui
             // The spell's ID, or the item's record ID
             ESM::RefId mId{};
             MWWorld::Ptr mItem{};
-            std::string mName;
+            std::string mName{};
             const ESM::EffectList* mEffects = nullptr;
             // The first effect's icon, for spells and powers
-            std::string mIcon;
-            ESM::RefId mSchool;
+            std::string mIcon{};
+            ESM::RefId mSchool{};
             // Magicka for a spell, or charge for an item
             std::int32_t mCost = 0;
             std::int32_t mChance = 0;
@@ -82,9 +82,9 @@ namespace MWGui
         // An effect on the player, and where it came from.
         struct ActiveEffect
         {
-            std::string mIcon;
-            std::string mText;
-            std::string mSource;
+            std::string mIcon{};
+            std::string mText{};
+            std::string mSource{};
             // Seconds left, or -1 for effects that last until something removes them
             float mTimeLeft = -1.f;
         };
@@ -92,28 +92,28 @@ namespace MWGui
         // A line in a list: a group header, or an index into mCastables.
         struct Row
         {
-            std::string mHeader;
+            std::string mHeader{};
             std::int32_t mItem = -1;
         };
 
-        std::vector<Castable> mCastables;
-        std::vector<ActiveEffect> mEffects;
+        std::vector<Castable> mCastables{};
+        std::vector<ActiveEffect> mEffects{};
         // A summary of what the screen last showed, to tell when it needs to redraw.
-        std::string mShownState;
+        std::string mShownState{};
         float mRefreshTimer = 0.f;
 
         Tab mTab = Tab::Active;
         // Each tab's list. The Active tab has its own two lists instead.
-        std::array<ControllerList, sTabCount> mLists;
+        std::array<ControllerList, sTabCount> mLists{};
 
         // The Active tab's two columns: the effects on the left, and the recently used spells on the right.
         bool mEffectsFocused = false;
-        ControllerList mEffectList;
-        ControllerList mRecentList;
+        ControllerList mEffectList{};
+        ControllerList mRecentList{};
 
-        HeldDirection mHeldDirection;
-        QuickKeyAssigner mQuickKeys;
-        ESM::RefId mSpellToDelete;
+        HeldDirection mHeldDirection{};
+        QuickKeyAssigner mQuickKeys{};
+        ESM::RefId mSpellToDelete{};
 
         void update();
         std::string currentState() const;

@@ -49,7 +49,7 @@ namespace MWGui
         /// reached a value. Exactly one is named.
         struct Condition
         {
-            ESM::RefId mQuest;
+            ESM::RefId mQuest{};
             // The stage the quest must reach, or 0 when only finishing counts. For a global variable, the value it
             // must reach, and for a carried item, how many the player must carry, where 0 counts as 1.
             std::int32_t mAtLeast = 0;
@@ -70,15 +70,15 @@ namespace MWGui
         {
             QuestTargets::Task mTask = QuestTargets::Task::Talk;
             ESM::RefId mObject{};
-            ESM::RefId mCell;
+            ESM::RefId mCell{};
             // How many of the object must be dead or carried, for Kill and Fetch.
             std::int32_t mCount = 1;
             // Whether the target is a side step, marked as optional.
             bool mOptional = false;
             // The target is marked only once all of these hold.
-            std::vector<Condition> mAfter;
+            std::vector<Condition> mAfter{};
             // The target isn't marked once this holds.
-            std::optional<Condition> mDone;
+            std::optional<Condition> mDone{};
 
             bool operator==(const Target& other) const = default;
         };
@@ -87,26 +87,26 @@ namespace MWGui
         struct Entry
         {
             // The stages the entry is for.
-            std::vector<Range> mStages;
+            std::vector<Range> mStages{};
             // Mark only the ways that lead to these stages. Empty leaves the choice to the default rule.
-            std::vector<Range> mNext;
+            std::vector<Range> mNext{};
             // Mark the ways that lead to these stages as optional, as side steps the player can take or leave.
-            std::vector<Range> mOptional;
+            std::vector<Range> mOptional{};
             // Never mark the ways that lead to these stages.
-            std::vector<Range> mHide;
+            std::vector<Range> mHide{};
             // Mark these too, until each is done.
-            std::vector<Target> mTargets;
+            std::vector<Target> mTargets{};
             // Quests that help with this one, such as one for each person the journal sends the player to. While one
             // has started and not finished, what it marks is marked too, as if it were tracked.
-            std::vector<ESM::RefId> mFollow;
+            std::vector<ESM::RefId> mFollow{};
         };
 
         /// Every quest's entries.
         struct Corrections
         {
-            std::unordered_map<ESM::RefId, std::vector<Entry>> mQuests;
+            std::unordered_map<ESM::RefId, std::vector<Entry>> mQuests{};
             // The fingerprint of each corrected quest's shape in the content the entries were written for.
-            std::unordered_map<ESM::RefId, std::string> mFingerprints;
+            std::unordered_map<ESM::RefId, std::string> mFingerprints{};
 
             /// The entry for a stage of a quest, or nullptr.
             const Entry* find(const ESM::RefId& quest, std::int32_t stage) const;
@@ -116,12 +116,12 @@ namespace MWGui
         /// object or a cell exists.
         struct Content
         {
-            std::unordered_map<ESM::RefId, std::set<std::int32_t>> mStages;
+            std::unordered_map<ESM::RefId, std::set<std::int32_t>> mStages{};
             // The stages lines and scripts move each quest to, which can have no journal entry.
-            std::unordered_map<ESM::RefId, std::set<std::int32_t>> mSetStages;
+            std::unordered_map<ESM::RefId, std::set<std::int32_t>> mSetStages{};
             std::function<bool(const ESM::RefId&)> mHasObject;
             std::function<bool(const ESM::RefId&)> mHasCell;
-            std::function<bool(std::string_view)> mHasGlobal;
+            std::function<bool(std::string_view)> mHasGlobal{};
             // A quest's fingerprint in the loaded content.
             std::function<std::string(const ESM::RefId&)> mFingerprint;
         };

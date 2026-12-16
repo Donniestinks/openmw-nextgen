@@ -279,6 +279,15 @@ namespace MWGui
 
         std::string_view getWindowIdForLua() const override { return "Map"; }
 
+        // Modern Morrow's touch controls ask these of its own map window, which stands on the OpenGL renderer's
+        // map and comes with the ray tracer's port of it. Until then this map takes none of them: a tap or a hold
+        // falls through to the pointer's click, and a pinch or a floor step does nothing.
+        void zoomAtPoint(float /*factor*/, MyGUI::IntPoint /*point*/) {}
+        bool touchTapped(MyGUI::IntPoint /*point*/) { return false; }
+        bool hasMap3DFloors() const { return false; }
+        void stepMap3DFloor(std::int32_t /*delta*/) {}
+        bool touchHeld(MyGUI::IntPoint /*point*/) { return false; }
+
     protected:
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
         void setActiveControllerWindow(bool active) override;

@@ -35,10 +35,10 @@ namespace MWGui
 
     private:
         MyGUI::Widget* mRoot = nullptr;
-        std::string mMessage;
-        std::vector<std::string> mAnswers;
+        std::string mMessage{};
+        std::vector<std::string> mAnswers{};
         std::size_t mFocus = 0;
-        std::optional<std::size_t> mCancel;
+        std::optional<std::size_t> mCancel{};
 
         void draw();
     };

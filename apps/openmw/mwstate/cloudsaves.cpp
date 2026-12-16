@@ -116,7 +116,8 @@ namespace MWState
         if (!year || !month || !day || !hour || !minute || !second || uploaded[4] != '-' || uploaded[7] != '-'
             || uploaded[10] != 'T' || uploaded[13] != ':' || uploaded[16] != ':')
             return std::nullopt;
-        const std::chrono::year_month_day date{ std::chrono::year(*year), std::chrono::month(static_cast<std::uint32_t>(*month)),
+        const std::chrono::year_month_day date{ std::chrono::year(*year),
+            std::chrono::month(static_cast<std::uint32_t>(*month)),
             std::chrono::day(static_cast<std::uint32_t>(*day)) };
         if (!date.ok() || *hour > 23 || *minute > 59 || *second > 60)
             return std::nullopt;

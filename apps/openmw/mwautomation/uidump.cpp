@@ -34,8 +34,8 @@ namespace MWAutomation
         struct Context
         {
             const UiDumpOptions& mOptions;
-            MyGUI::Widget* mKeyFocus;
-            MyGUI::Widget* mMouseFocus;
+            MyGUI::Widget* mKeyFocus{};
+            MyGUI::Widget* mMouseFocus{};
             // Set while describing widgets on a layer that scales its contents, whose coordinates are not window
             // pixels.
             const MyGUIPlatform::ScalingLayer* mScalingLayer = nullptr;

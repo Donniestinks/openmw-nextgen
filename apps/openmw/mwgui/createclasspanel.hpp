@@ -53,7 +53,7 @@ namespace MWGui
                 MajorSkill,
                 MinorSkill,
             };
-            Kind mKind;
+            Kind mKind{};
             // Which favorite attribute, or which major or minor skill
             std::int32_t mIndex = 0;
         };
@@ -61,26 +61,26 @@ namespace MWGui
         // A choice on the right: a group header, or something to pick.
         struct Choice
         {
-            std::string mHeader;
+            std::string mHeader{};
             ESM::RefId mId{};
             std::int32_t mSpecialization = -1;
-            std::string mIcon;
-            std::string mName;
-            std::string mDetail;
-            std::string mDescription;
+            std::string mIcon{};
+            std::string mName{};
+            std::string mDetail{};
+            std::string mDescription{};
             bool mCurrent = false;
-            std::string mMarker;
+            std::string mMarker{};
         };
 
         CreateClassDialog& mWindow;
         MyGUI::Widget* mRoot = nullptr;
-        std::vector<Line> mLines;
-        std::vector<Choice> mChoices;
+        std::vector<Line> mLines{};
+        std::vector<Choice> mChoices{};
         std::int32_t mLineFocus = 0;
         bool mChoicesFocused = false;
-        ControllerList mChoiceList;
-        HeldDirection mHeldDirection;
-        std::unique_ptr<TextInputDialog> mTextDialog;
+        ControllerList mChoiceList{};
+        HeldDirection mHeldDirection{};
+        std::unique_ptr<TextInputDialog> mTextDialog{};
         // Whether the open text dialog is for the description rather than the name
         bool mEditingDescription = false;
 

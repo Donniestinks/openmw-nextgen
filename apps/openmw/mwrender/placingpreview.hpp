@@ -46,10 +46,10 @@ namespace MWRender
         void setVisible(bool visible);
 
     private:
-        osg::ref_ptr<osg::Group> mParent;
-        osg::ref_ptr<osg::PositionAttitudeTransform> mTransform;
-        osg::ref_ptr<osg::Node> mPlain;
-        osg::ref_ptr<osg::Node> mRed;
+        osg::ref_ptr<osg::Group> mParent{};
+        osg::ref_ptr<osg::PositionAttitudeTransform> mTransform{};
+        osg::ref_ptr<osg::Node> mPlain{};
+        osg::ref_ptr<osg::Node> mRed{};
         bool mAllowed = true;
         bool mVisible = true;
 

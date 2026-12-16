@@ -24,7 +24,7 @@ namespace MWGui::QuestCompletion
         // A quest as the journal shows it: the IDs that share a name.
         struct Group
         {
-            std::vector<std::string> mIds;
+            std::vector<std::string> mIds{};
             bool mStarted = false;
             bool mFinished = false;
         };

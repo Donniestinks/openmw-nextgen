@@ -27,7 +27,8 @@ namespace MWGui
 
         bool isDown(std::int32_t direction)
         {
-            return MWBase::Environment::get().getInputManager()->isControllerButtonPressed(sDirections[static_cast<std::size_t>(direction)]);
+            return MWBase::Environment::get().getInputManager()->isControllerButtonPressed(
+                sDirections[static_cast<std::size_t>(direction)]);
         }
     }
 

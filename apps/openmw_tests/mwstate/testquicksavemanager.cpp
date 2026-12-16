@@ -62,7 +62,7 @@ namespace MWState
             }
 
         private:
-            std::list<Slot> mSlots;
+            std::list<Slot> mSlots{};
             std::int32_t mMade = 0;
         };
 

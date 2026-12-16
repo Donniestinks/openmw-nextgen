@@ -54,7 +54,8 @@ namespace MWGui::ListScroll
     std::int32_t maxScroll(const std::vector<Row>& rows, std::int32_t height)
     {
         std::int32_t result = static_cast<std::int32_t>(rows.size()) - 1;
-        for (std::int32_t below = rows.back().mHeight; result > 0 && below + rows[static_cast<std::size_t>(result - 1)].mHeight <= height;)
+        for (std::int32_t below = rows.back().mHeight;
+            result > 0 && below + rows[static_cast<std::size_t>(result - 1)].mHeight <= height;)
             below += rows[static_cast<std::size_t>(--result)].mHeight;
         return result;
     }
@@ -64,7 +65,8 @@ namespace MWGui::ListScroll
         std::int32_t focusRow = -1;
         std::int32_t lastItemRow = -1;
         std::int32_t rowTop = 0;
-        for (std::int32_t i = scroll; i < static_cast<std::int32_t>(rows.size()) && rowTop + rows[static_cast<std::size_t>(i)].mHeight <= height;
+        for (std::int32_t i = scroll;
+            i < static_cast<std::int32_t>(rows.size()) && rowTop + rows[static_cast<std::size_t>(i)].mHeight <= height;
             ++i)
         {
             rowTop += rows[static_cast<std::size_t>(i)].mHeight;

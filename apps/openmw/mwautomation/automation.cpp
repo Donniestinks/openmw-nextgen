@@ -173,12 +173,10 @@ namespace MWAutomation
         }
     }
 
-    Automation::Automation(std::uint16_t port, SDL_Window* window, osgViewer::Viewer& viewer,
-        osgViewer::ScreenCaptureHandler& screenCaptureHandler,
-        osgViewer::ScreenCaptureHandler::CaptureOperation& screenCaptureOperation)
+    Automation::Automation(std::uint16_t port, SDL_Window* window, MWRender::Renderer& renderer)
         : mServer(port)
         , mWindow(window)
-        , mScreenshotter(std::make_unique<Screenshotter>(viewer, screenCaptureHandler, screenCaptureOperation))
+        , mScreenshotter(std::make_unique<Screenshotter>(renderer))
         , mInput(std::make_unique<InputInjector>(window))
         , mGamepad(std::make_unique<VirtualGamepad>())
     {

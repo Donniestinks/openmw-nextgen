@@ -184,11 +184,11 @@ namespace MWGui
         const std::int32_t previewH = std::min(bottom - top - 120, 400);
         const std::int32_t previewW = previewH;
         addRect(mPanel, px, top, previewW, previewH, MyGUI::Colour::Black);
-        if (mPreviewTexture != nullptr)
+        if (mPreview != nullptr)
         {
             MyGUI::ImageBox* head = mPanel->createWidget<MyGUI::ImageBox>(
                 "ImageBox", MyGUI::IntCoord(px, top, previewW, previewH), MyGUI::Align::Default);
-            head->setRenderItemTexture(mPreviewTexture.get());
+            head->setRenderItemTexture(&mPreview->getTexture());
             // The widget is Y-down, the RTT image is Y-up, so this UV is inverted
             head->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
             head->setNeedMouseFocus(false);

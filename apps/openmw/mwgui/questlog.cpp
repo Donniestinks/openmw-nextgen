@@ -45,9 +45,9 @@ namespace MWGui::QuestLog
         struct ConversationSource
         {
             std::int32_t mStage = INT_MAX;
-            ESM::RefId mActor;
+            ESM::RefId mActor{};
             ESM::RefId mFaction{};
-            ESM::RefId mCell;
+            ESM::RefId mCell{};
         };
 
         // For each quest, the conversation line that sets its earliest stage. Content can't change while the game
@@ -499,8 +499,9 @@ namespace MWGui::QuestLog
             }
             return { 0, {} };
         };
-        std::stable_sort(result.begin(), result.end(),
-            [&](std::int32_t a, std::int32_t b) { return groupKey(quests[static_cast<std::size_t>(a)]) < groupKey(quests[static_cast<std::size_t>(b)]); });
+        std::stable_sort(result.begin(), result.end(), [&](std::int32_t a, std::int32_t b) {
+            return groupKey(quests[static_cast<std::size_t>(a)]) < groupKey(quests[static_cast<std::size_t>(b)]);
+        });
         return result;
     }
 

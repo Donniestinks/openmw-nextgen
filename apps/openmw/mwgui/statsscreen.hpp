@@ -70,22 +70,22 @@ namespace MWGui
         // A line in a list: a group header, or an index into the list's entries.
         struct Row
         {
-            std::string mHeader;
+            std::string mHeader{};
             std::int32_t mEntry = -1;
         };
 
         Tab mTab = Tab::Character;
         // The selected tile on the Character tab.
         std::int32_t mTileFocus = 0;
-        ControllerList mSkillList;
-        ControllerList mFactionList;
+        ControllerList mSkillList{};
+        ControllerList mFactionList{};
 
         // The Character tab's tiles, where the last redraw put them, for moving between them with the d-pad.
-        std::vector<std::pair<Info, MyGUI::IntCoord>> mTiles;
+        std::vector<std::pair<Info, MyGUI::IntCoord>> mTiles{};
 
         // The questline in the quest completion's breakdown that the pointer or the d-pad is on, which shows someone
         // who would give one of its quests now.
-        std::optional<std::size_t> mPointedQuestLine;
+        std::optional<std::size_t> mPointedQuestLine{};
         // Whether the d-pad moves through the breakdown's questlines rather than the tiles. The player moves right from
         // the Quests tile into them, or presses A on it, and moves left to go back.
         bool mQuestLinesFocused = false;
@@ -95,17 +95,17 @@ namespace MWGui
         // opens, since looking takes a moment.
         struct NextQuest
         {
-            std::string mQuest;
-            std::string mPerson;
-            std::string mPlace;
+            std::string mQuest{};
+            std::string mPerson{};
+            std::string mPlace{};
         };
-        std::map<std::string, std::optional<NextQuest>> mNextQuests;
+        std::map<std::string, std::optional<NextQuest>> mNextQuests{};
         const std::optional<NextQuest>& nextQuest(const std::string& line, const std::vector<std::string>& notStarted);
 
         // A summary of what the screen last showed, to tell when it needs to redraw.
-        std::string mShownState;
+        std::string mShownState{};
         float mRefreshTimer = 0.f;
-        HeldDirection mHeldDirection;
+        HeldDirection mHeldDirection{};
 
         std::string currentState() const;
         void redraw() override;

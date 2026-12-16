@@ -557,7 +557,8 @@ namespace MWGui
             return -1;
         for (std::int32_t i = 0; i < 9; ++i)
         {
-            if (mKey[static_cast<std::size_t>(i)].type != ESM::QuickKeys::Type::Item && mKey[static_cast<std::size_t>(i)].type != ESM::QuickKeys::Type::MagicItem)
+            if (mKey[static_cast<std::size_t>(i)].type != ESM::QuickKeys::Type::Item
+                && mKey[static_cast<std::size_t>(i)].type != ESM::QuickKeys::Type::MagicItem)
                 continue;
             validate(i);
             const MWWorld::Ptr* assigned = mKey[static_cast<std::size_t>(i)].button->getUserData<MWWorld::Ptr>(false);
@@ -570,7 +571,8 @@ namespace MWGui
     std::int32_t QuickKeysMenu::findSpellSlot(const ESM::RefId& spell)
     {
         for (std::int32_t i = 0; i < 9; ++i)
-            if (mKey[static_cast<std::size_t>(i)].type == ESM::QuickKeys::Type::Magic && mKey[static_cast<std::size_t>(i)].id == spell)
+            if (mKey[static_cast<std::size_t>(i)].type == ESM::QuickKeys::Type::Magic
+                && mKey[static_cast<std::size_t>(i)].id == spell)
                 return i + 1;
         return -1;
     }

@@ -188,8 +188,14 @@ namespace MWAutomation
     {
         while (!connection.mOutput.empty())
         {
+            // Winsock takes the length as an int, and POSIX as a size_t.
+#ifdef _WIN32
+            using Length = std::int32_t;
+#else
+            using Length = std::size_t;
+#endif
             const auto sent = ::send(toNative(connection.mSocket), connection.mOutput.data(),
-                static_cast<std::int32_t>(std::min<std::size_t>(connection.mOutput.size(), 1 << 20)), 0);
+                static_cast<Length>(std::min<std::size_t>(connection.mOutput.size(), 1 << 20)), 0);
             if (sent < 0)
                 return wouldBlock();
             connection.mOutput.erase(0, static_cast<std::size_t>(sent));

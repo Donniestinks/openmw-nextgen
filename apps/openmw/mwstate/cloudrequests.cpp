@@ -11,15 +11,15 @@ namespace MWState
     // Shared with the thread, which keeps it alive while it finishes a request after CloudRequests is gone.
     struct CloudRequests::State
     {
-        std::unique_ptr<CloudSaves> mCloud;
-        std::mutex mMutex;
-        std::condition_variable mWake;
+        std::unique_ptr<CloudSaves> mCloud{};
+        std::mutex mMutex{};
+        std::condition_variable mWake{};
         bool mStop = false;
         bool mBusy = false;
-        std::optional<Kind> mPending;
-        std::string mPhrase;
-        std::filesystem::path mFile;
-        std::optional<Finished> mFinished;
+        std::optional<Kind> mPending{};
+        std::string mPhrase{};
+        std::filesystem::path mFile{};
+        std::optional<Finished> mFinished{};
         std::atomic<std::uint64_t> mDone{ 0 };
         std::atomic<std::uint64_t> mTotal{ 0 };
 

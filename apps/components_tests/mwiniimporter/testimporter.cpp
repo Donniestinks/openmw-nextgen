@@ -18,8 +18,8 @@ namespace
         std::filesystem::path mDir = TestingOpenMW::currentTestDirPath();
         std::filesystem::path mIni = mDir / "Morrowind" / "Morrowind.ini";
         std::filesystem::path mDataFiles = mDir / "Morrowind" / "Data Files";
-        MwIniImporter mImporter;
-        MwIniImporter::multistrmap mCfg;
+        MwIniImporter mImporter{};
+        MwIniImporter::multistrmap mCfg{};
 
         MwIniImporterTest() { std::filesystem::create_directories(mDataFiles); }
 

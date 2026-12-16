@@ -3,13 +3,12 @@
 
 #include <cstdint>
 #include <memory>
-
-#include <osg/Group>
-#include <osg/ref_ptr>
 #include <optional>
 
+#include <osg/Group>
 #include <osg/Vec2f>
 #include <osg/Vec3f>
+#include <osg/ref_ptr>
 
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm/position.hpp>
@@ -57,13 +56,13 @@ namespace MWGui
         void updatePose();
 
         MWWorld::Ptr mItem{};
-        osg::ref_ptr<osg::Group> mPreviewRoot;
-        std::unique_ptr<MWRender::PlacingPreview> mPreview;
+        osg::ref_ptr<osg::Group> mPreviewRoot{};
+        std::unique_ptr<MWRender::PlacingPreview> mPreview{};
         float mYaw = 0.f;
         float mScale = 1.f;
         bool mHit = false;
         bool mAllowed = false;
-        osg::Vec3f mSpot;
+        osg::Vec3f mSpot{};
     };
 }
 

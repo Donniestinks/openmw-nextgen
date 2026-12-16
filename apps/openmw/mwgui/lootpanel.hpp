@@ -40,14 +40,14 @@ namespace MWGui
         // A line in the list: a group header, or an index into the items.
         struct Row
         {
-            std::string mHeader;
+            std::string mHeader{};
             std::int32_t mItem = -1;
         };
 
         ContainerWindow& mWindow;
         MyGUI::Widget* mRoot = nullptr;
         std::vector<ItemStack> mItems;
-        ControllerList mList;
+        ControllerList mList{};
 
         // Whether the panel shows the player's own items, to put into the container, under one of the inventory
         // screen's tabs. The container's tab and the selection in its items are kept for when the player comes back.
@@ -55,7 +55,7 @@ namespace MWGui
         std::int32_t mYourTab = 0;
         std::int32_t mContainerTab = 0;
         std::int32_t mContainerFocus = 0;
-        std::string mShownState;
+        std::string mShownState{};
         float mRefreshTimer = 0.f;
 
         void readItems();

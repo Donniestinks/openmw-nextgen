@@ -2,6 +2,8 @@
 #define OPENMW_MWAUTOMATION_INPUT_H
 
 #include <cstdint>
+#include <deque>
+#include <string>
 #include <string_view>
 
 #include <SDL3/SDL_keyboard.h>
@@ -33,7 +35,8 @@ namespace MWAutomation
         void finger(std::uint32_t type, std::int64_t id, float x, float y);
 
     private:
-        SDL_Window* mWindow;
+        std::deque<std::string> mTexts;
+        SDL_Window* mWindow{};
         std::int32_t mMouseX = 0;
         std::int32_t mMouseY = 0;
         std::uint32_t mMouseButtons = 0;

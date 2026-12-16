@@ -81,19 +81,19 @@ namespace MWGui
                 Effect,
                 AddEffect,
             };
-            Kind mKind;
+            Kind mKind{};
             std::int32_t mEffect = -1;
         };
 
         // A line in the list on the left: a group header, or something to pick.
         struct Entry
         {
-            std::string mHeader;
+            std::string mHeader{};
             ESM::RefId mId{};
             MWWorld::Ptr mItem{};
-            std::string mIcon;
-            std::string mName;
-            std::string mDetail;
+            std::string mIcon{};
+            std::string mName{};
+            std::string mDetail{};
             bool mAdded = false;
         };
 
@@ -115,18 +115,18 @@ namespace MWGui
         MyGUI::Widget* mRoot = nullptr;
 
         Picker mPicker = Picker::Effects;
-        std::vector<Entry> mEntries;
+        std::vector<Entry> mEntries{};
         bool mListFocused = false;
-        ControllerList mList;
+        ControllerList mList{};
         std::int32_t mLineFocus = 0;
         std::int32_t mSettingFocus = 0;
         // The effect waiting for its skill or attribute to be picked
         const ESM::MagicEffect* mPendingEffect = nullptr;
 
-        HeldDirection mHeldDirection;
+        HeldDirection mHeldDirection{};
         // How long left or right has been held while editing, to change values faster the longer it is held
         float mAdjustTime = 0.f;
-        std::unique_ptr<TextInputDialog> mRenameDialog;
+        std::unique_ptr<TextInputDialog> mRenameDialog{};
 
         bool isSelfEnchanting() const;
         MWWorld::Ptr merchant() const;

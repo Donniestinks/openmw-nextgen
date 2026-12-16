@@ -18,7 +18,7 @@ namespace MWInput
     struct TutorialRecord
     {
         std::int64_t mLastPlayed = 0;
-        std::set<std::string> mCharacters;
+        std::set<std::string> mCharacters{};
     };
 
     /// Reads the record. A missing file reads as a game never played with touch.

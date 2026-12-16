@@ -55,22 +55,22 @@ namespace MWGui
             bool mAnyTime = false;
             // How many lines teach the topic, and what they need, by quest.
             std::int32_t mLines = 0;
-            std::unordered_map<ESM::RefId, Needs> mNeeds;
+            std::unordered_map<ESM::RefId, Needs> mNeeds{};
         };
 
         void learn(const std::string& topic, const std::vector<ESM::DialogueCondition>* conditions);
         static void learn(Topic& topic, const std::vector<ESM::DialogueCondition>* conditions);
 
         // The topics that matter, by their names in lowercase.
-        std::unordered_map<std::string, Topic> mTopics;
+        std::unordered_map<std::string, Topic> mTopics{};
         // The topics that matter by the first three letters of their name, as a number, to find them in a line
         // quickly.
-        std::unordered_map<std::uint32_t, std::vector<std::pair<std::string, Topic*>>> mByStart;
+        std::unordered_map<std::uint32_t, std::vector<std::pair<std::string, Topic*>>> mByStart{};
         // Whether any topic starts with three letters, by the letters as a number, so that most words of a line are
         // passed over without looking them up.
         std::vector<bool> mStarts = std::vector<bool>(1 << 24);
         // The topics with names shorter than three letters, which are looked for at every word.
-        std::vector<std::pair<std::string, Topic*>> mShortTopics;
+        std::vector<std::pair<std::string, Topic*>> mShortTopics{};
     };
 }
 

@@ -13,32 +13,13 @@
 #include <osgDB/Registry>
 #include <osgViewer/Viewer>
 
+#include <apps/openmw/mwrender/renderer.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/strings/lower.hpp>
 
 namespace MWAutomation
 {
     // Keeps the most recently captured frame. The capture runs on the draw thread, so access is locked.
-    class MemoryCaptureOperation : public osgViewer::ScreenCaptureHandler::CaptureOperation
-    {
-    public:
-        void operator()(const osg::Image& image, std::uint32_t /*contextId*/) override
-        {
-            osg::ref_ptr<osg::Image> copy = new osg::Image(image, osg::CopyOp::DEEP_COPY_ALL);
-            const std::lock_guard lock(mMutex);
-            mImage = std::move(copy);
-        }
-
-        osg::ref_ptr<osg::Image> take()
-        {
-            const std::lock_guard lock(mMutex);
-            return std::exchange(mImage, nullptr);
-        }
-
-    private:
-        std::mutex mMutex;
-        osg::ref_ptr<osg::Image> mImage;
-    };
 
     namespace
     {
@@ -61,7 +42,9 @@ namespace MWAutomation
             {
                 // Row 0 of the result is the bottom row of the cropped area.
                 const std::int32_t sourceRow = image.t() - (y + height) + row;
-                std::memcpy(result->data(0, static_cast<std::uint32_t>(row)), image.data(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(sourceRow)), static_cast<std::uint32_t>(width) * pixelSize);
+                std::memcpy(result->data(0, static_cast<std::uint32_t>(row)),
+                    image.data(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(sourceRow)),
+                    static_cast<std::uint32_t>(width) * pixelSize);
             }
             return result;
         }
@@ -89,28 +72,17 @@ namespace MWAutomation
         }
     }
 
-    Screenshotter::Screenshotter(osgViewer::Viewer& viewer, osgViewer::ScreenCaptureHandler& handler,
-        osgViewer::ScreenCaptureHandler::CaptureOperation& defaultOperation)
-        : mViewer(viewer)
-        , mHandler(handler)
-        , mOperation(new MemoryCaptureOperation)
-        , mDefaultOperation(&defaultOperation)
+    Screenshotter::Screenshotter(MWRender::Renderer& renderer)
+        : mRenderer(renderer)
     {
     }
 
-    Screenshotter::~Screenshotter()
-    {
-        cancel();
-    }
+    Screenshotter::~Screenshotter() = default;
 
     void Screenshotter::start(ScreenshotRequest request)
     {
         if (isBusy())
             throw std::runtime_error("another screenshot is still pending");
-        mOperation->take();
-        mHandler.setCaptureOperation(mOperation);
-        mHandler.setFramesToCapture(1);
-        mHandler.captureNextFrame(mViewer);
         mRequest = std::move(request);
     }
 
@@ -118,19 +90,20 @@ namespace MWAutomation
     {
         if (!mRequest)
             return std::nullopt;
-        osg::ref_ptr<osg::Image> image = mOperation->take();
-        if (image == nullptr)
-            return std::nullopt;
-
-        restoreDefaultOperation();
         const ScreenshotRequest request = *std::exchange(mRequest, std::nullopt);
+
+        const osg::Vec2i frame = mRenderer.getPresentation().mFrame;
+        osg::ref_ptr<osg::Image> image = new osg::Image;
+        mRenderer.capture(*image, frame.x(), frame.y());
 
         if (request.mCrop)
             image = crop(*image, *request.mCrop);
         if (request.mScale > 0 && request.mScale < 1)
         {
-            const std::int32_t width = std::max(1, static_cast<std::int32_t>(static_cast<float>(image->s()) * request.mScale));
-            const std::int32_t height = std::max(1, static_cast<std::int32_t>(static_cast<float>(image->t()) * request.mScale));
+            const std::int32_t width
+                = std::max(1, static_cast<std::int32_t>(static_cast<float>(image->s()) * request.mScale));
+            const std::int32_t height
+                = std::max(1, static_cast<std::int32_t>(static_cast<float>(image->t()) * request.mScale));
             image->scaleImage(width, height, 1);
         }
         write(*image, request.mPath);
@@ -139,16 +112,6 @@ namespace MWAutomation
 
     void Screenshotter::cancel()
     {
-        if (mRequest)
-        {
-            mHandler.stopCapture();
-            restoreDefaultOperation();
-            mRequest.reset();
-        }
-    }
-
-    void Screenshotter::restoreDefaultOperation()
-    {
-        mHandler.setCaptureOperation(mDefaultOperation);
+        mRequest.reset();
     }
 }

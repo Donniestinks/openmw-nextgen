@@ -202,7 +202,8 @@ namespace MWGui
         for (std::size_t i = 0; i < order.size(); ++i)
         {
             const ItemGroup group = itemGroup(mEntries[static_cast<std::size_t>(order[i])].mStack.mBase);
-            if (groups > 1 && (i == 0 || group != itemGroup(mEntries[static_cast<std::size_t>(order[i - 1])].mStack.mBase)))
+            if (groups > 1
+                && (i == 0 || group != itemGroup(mEntries[static_cast<std::size_t>(order[i - 1])].mStack.mBase)))
                 rows.push_back(Row{ itemGroupKey(group), -1 });
             rows.push_back(Row{ {}, order[i] });
         }

@@ -12,8 +12,8 @@ namespace MWAutomation
 
     struct Request
     {
-        ClientId mClient;
-        std::string mLine;
+        ClientId mClient{};
+        std::string mLine{};
     };
 
     // A TCP server on 127.0.0.1 that exchanges newline-terminated messages. It never blocks: poll() is called once per
@@ -37,14 +37,14 @@ namespace MWAutomation
     private:
         struct Connection
         {
-            std::intptr_t mSocket;
-            std::string mInput;
-            std::string mOutput;
+            std::intptr_t mSocket{};
+            std::string mInput{};
+            std::string mOutput{};
         };
 
-        std::intptr_t mListenSocket;
+        std::intptr_t mListenSocket{};
         ClientId mNextClient = 1;
-        std::map<ClientId, Connection> mConnections;
+        std::map<ClientId, Connection> mConnections{};
 
         void accept();
         // Returns false when the connection should be closed.

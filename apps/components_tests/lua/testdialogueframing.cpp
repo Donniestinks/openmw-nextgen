@@ -35,10 +35,10 @@ namespace
     {
         TestingOpenMW::VFSTestFile mScriptFile{ readScript() };
         std::unique_ptr<VFS::Manager> mVFS = TestingOpenMW::createTestVFS({ { sScriptPath, &mScriptFile } });
-        LuaUtil::ScriptsConfiguration mConfig;
+        LuaUtil::ScriptsConfiguration mConfig{};
         LuaUtil::LuaState mLua{ mVFS.get(), &mConfig };
-        sol::table mFraming;
-        sol::table mSpeaker;
+        sol::table mFraming{};
+        sol::table mSpeaker{};
 
         // What the stand-in packages report, and what the script last set.
         float mCameraMode = sFirstPerson;

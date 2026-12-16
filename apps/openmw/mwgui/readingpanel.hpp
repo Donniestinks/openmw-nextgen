@@ -32,7 +32,7 @@ namespace MWGui
         MyGUI::Widget* mRoot = nullptr;
         MyGUI::Widget* mPaper = nullptr;
         MyGUI::ImageBox* mScrollThumb = nullptr;
-        MyGUI::IntCoord mTrack;
+        MyGUI::IntCoord mTrack{};
         float mScroll = 0.f;
         std::int32_t mScrollMax = 0;
 

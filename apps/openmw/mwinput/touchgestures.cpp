@@ -11,7 +11,8 @@ namespace MWInput::TouchGestures
     {
         if (dpi <= 0)
             dpi = 160;
-        const float pixelsPerPoint = windowWidth > 0 ? static_cast<float>(drawableWidth) / static_cast<float>(windowWidth) : 1.f;
+        const float pixelsPerPoint
+            = windowWidth > 0 ? static_cast<float>(drawableWidth) / static_cast<float>(windowWidth) : 1.f;
         return dpi / 25.4f * pixelsPerPoint;
     }
 
@@ -32,7 +33,8 @@ namespace MWInput::TouchGestures
 
     std::int32_t edgeAt(const MyGUI::FloatPoint& point, const MyGUI::IntSize& screen, float pixelsPerMm)
     {
-        if (point.top < static_cast<float>(screen.height) / 4.f || point.top > static_cast<float>(screen.height * 3) / 4.f)
+        if (point.top < static_cast<float>(screen.height) / 4.f
+            || point.top > static_cast<float>(screen.height * 3) / 4.f)
             return 0;
         const float edge = sEdgeMm * pixelsPerMm;
         if (point.left < edge)

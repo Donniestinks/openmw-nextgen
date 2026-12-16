@@ -373,7 +373,8 @@ namespace MWInput
             return;
         }
         // The same hold as a finger's starts placing an item, half a second without moving more than a little.
-        if (!TouchGestures::isHold(mHeldPress->mDownTime, static_cast<std::uint32_t>(SDL_GetTicks()), mHeldPress->mFarthest, pointsPerMm()))
+        if (!TouchGestures::isHold(mHeldPress->mDownTime, static_cast<std::uint32_t>(SDL_GetTicks()),
+                mHeldPress->mFarthest, pointsPerMm()))
             return;
         const float uiScale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
         const osg::Vec2f onScreen = cursorOnScreen();
@@ -394,96 +395,93 @@ namespace MWInput
         else if (mMenuMouseIdle.has_value())
             *mMenuMouseIdle += dt;
 
-        void MouseManager::update(float dt)
+        if (!mMouseLookEnabled)
+            return;
+
+        float xAxis = mBindingsManager->getActionValue(A_LookLeftRight) * 2.0f - 1.0f;
+        float yAxis = mBindingsManager->getActionValue(A_LookUpDown) * 2.0f - 1.0f;
+        if (xAxis == 0 && yAxis == 0)
+            return;
+
+        const float cameraSensitivity = Settings::input().mCameraSensitivity;
+        const float rot[3] = {
+            -yAxis * dt * 1000.0f * cameraSensitivity * static_cast<float>((Settings::input().mInvertYAxis ? -1 : 1))
+                * Settings::input().mCameraYMultiplier / 256.f,
+            0.0f,
+            -xAxis * dt * 1000.0f * cameraSensitivity * static_cast<float>((Settings::input().mInvertXAxis ? -1 : 1))
+                / 256.f,
+        };
+
+        // Only actually turn player when we're not in vanity mode
+        bool playerLooking = MWBase::Environment::get().getInputManager()->getControlSwitch("playerlooking");
+        if (!MWBase::Environment::get().getWorld()->vanityRotateCamera(rot) && playerLooking)
         {
-            if (!mMouseLookEnabled)
-                return;
+            MWWorld::Player& player = MWBase::Environment::get().getWorld()->getPlayer();
+            player.yaw(-rot[2]);
+            player.pitch(-rot[0]);
+        }
+        else if (!playerLooking)
+            MWBase::Environment::get().getWorld()->disableDeferredPreviewRotation();
 
-            float xAxis = mBindingsManager->getActionValue(A_LookLeftRight) * 2.0f - 1.0f;
-            float yAxis = mBindingsManager->getActionValue(A_LookUpDown) * 2.0f - 1.0f;
-            if (xAxis == 0 && yAxis == 0)
-                return;
+        MWBase::Environment::get().getInputManager()->resetIdleTime();
+    }
 
-            const float cameraSensitivity = Settings::input().mCameraSensitivity;
-            const float rot[3] = {
-                -yAxis * dt * 1000.0f * cameraSensitivity
-                    * static_cast<float>((Settings::input().mInvertYAxis ? -1 : 1))
-                    * Settings::input().mCameraYMultiplier / 256.f,
-                0.0f,
-                -xAxis * dt * 1000.0f * cameraSensitivity
-                    * static_cast<float>((Settings::input().mInvertXAxis ? -1 : 1)) / 256.f,
-            };
+    bool MouseManager::injectMouseButtonPress(Uint8 button)
+    {
+        const MyGUI::IntPoint cursor = cursorPoint();
+        return MyGUI::InputManager::getInstance().injectMousePress(
+            cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button));
+    }
 
-            // Only actually turn player when we're not in vanity mode
-            bool playerLooking = MWBase::Environment::get().getInputManager()->getControlSwitch("playerlooking");
-            if (!MWBase::Environment::get().getWorld()->vanityRotateCamera(rot) && playerLooking)
-            {
-                MWWorld::Player& player = MWBase::Environment::get().getWorld()->getPlayer();
-                player.yaw(-rot[2]);
-                player.pitch(-rot[0]);
-            }
-            else if (!playerLooking)
-                MWBase::Environment::get().getWorld()->disableDeferredPreviewRotation();
+    bool MouseManager::injectMouseButtonRelease(Uint8 button)
+    {
+        const MyGUI::IntPoint cursor = cursorPoint();
+        return MyGUI::InputManager::getInstance().injectMouseRelease(
+            cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button));
+    }
 
-            MWBase::Environment::get().getInputManager()->resetIdleTime();
+    void MouseManager::injectMouseMove(float xMove, float yMove, float mouseWheelMove)
+    {
+        placeCursor(cursorInInterface() + osg::Vec2f(xMove, yMove));
+        mMouseWheel += static_cast<std::int32_t>(mouseWheelMove);
+
+        const MyGUI::IntPoint cursor = cursorPoint();
+        MyGUI::InputManager::getInstance().injectMouseMove(cursor.left, cursor.top, mMouseWheel);
+    }
+
+    void MouseManager::setCursorPosition(const osg::Vec2f& position)
+    {
+        placeCursor(position);
+        const MyGUI::IntPoint cursor = cursorPoint();
+        MyGUI::InputManager::getInstance().injectMouseMove(cursor.left, cursor.top, mMouseWheel);
+
+        if (!mInputWrapper->getMouseRelative())
+        {
+            mLastWarp = mGuiCursor;
+            warpMouse();
         }
 
-        bool MouseManager::injectMouseButtonPress(Uint8 button)
+        MWBase::Environment::get().getWindowManager()->setCursorActive(true);
+    }
+
+    void MouseManager::warpMouse()
+    {
+        const osg::Vec2f window = mRenderer.getPresentation().toDrawable(mGuiCursor);
+        mInputWrapper->warpMouse(window.x(), window.y());
+    }
+
+    void MouseManager::warpMouseToWidget(MyGUI::Widget* widget)
+    {
+        const osg::Vec2f target(
+            static_cast<float>(widget->getAbsoluteCoord().left) + static_cast<float>(widget->getWidth()) / 2.f,
+            static_cast<float>(widget->getAbsoluteCoord().top) + static_cast<float>(widget->getHeight()) / 4.f);
+        const osg::Vec2f cursor = cursorInInterface();
+        if (std::abs(cursor.x() - target.x()) > 1 || std::abs(cursor.y() - target.y()) > 1)
         {
-            const MyGUI::IntPoint cursor = cursorPoint();
-            return MyGUI::InputManager::getInstance().injectMousePress(
-                cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button));
-        }
-
-        bool MouseManager::injectMouseButtonRelease(Uint8 button)
-        {
-            const MyGUI::IntPoint cursor = cursorPoint();
-            return MyGUI::InputManager::getInstance().injectMouseRelease(
-                cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button));
-        }
-
-        void MouseManager::injectMouseMove(float xMove, float yMove, float mouseWheelMove)
-        {
-            placeCursor(cursorInInterface() + osg::Vec2f(xMove, yMove));
-            mMouseWheel += static_cast<std::int32_t>(mouseWheelMove);
-
-            const MyGUI::IntPoint cursor = cursorPoint();
-            MyGUI::InputManager::getInstance().injectMouseMove(cursor.left, cursor.top, mMouseWheel);
-        }
-
-        void MouseManager::setCursorPosition(const osg::Vec2f& position)
-        {
-            placeCursor(position);
-            const MyGUI::IntPoint cursor = cursorPoint();
-            MyGUI::InputManager::getInstance().injectMouseMove(cursor.left, cursor.top, mMouseWheel);
-
-            if (!mInputWrapper->getMouseRelative())
-            {
-                mLastWarp = mGuiCursor;
-                warpMouse();
-            }
-
-            MWBase::Environment::get().getWindowManager()->setCursorActive(true);
-        }
-
-        void MouseManager::warpMouse()
-        {
-            const osg::Vec2f window = mRenderer.getPresentation().toDrawable(mGuiCursor);
-            mInputWrapper->warpMouse(window.x(), window.y());
-        }
-
-        void MouseManager::warpMouseToWidget(MyGUI::Widget * widget)
-        {
-            const osg::Vec2f target(
-                static_cast<float>(widget->getAbsoluteCoord().left) + static_cast<float>(widget->getWidth()) / 2.f,
-                static_cast<float>(widget->getAbsoluteCoord().top) + static_cast<float>(widget->getHeight()) / 4.f);
-            const osg::Vec2f cursor = cursorInInterface();
-            if (std::abs(cursor.x() - target.x()) > 1 || std::abs(cursor.y() - target.y()) > 1)
-            {
-                mGuiCursor = target * MWBase::Environment::get().getWindowManager()->getScalingFactor();
-                // Remember where we warped to so we can ignore movement from this warp
-                mLastWarp = mGuiCursor;
-                warpMouse();
-            }
+            mGuiCursor = target * MWBase::Environment::get().getWindowManager()->getScalingFactor();
+            // Remember where we warped to so we can ignore movement from this warp
+            mLastWarp = mGuiCursor;
+            warpMouse();
         }
     }
+}

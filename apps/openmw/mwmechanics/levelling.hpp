@@ -21,7 +21,8 @@ namespace MWMechanics
     inline float retroactiveHealth(
         float startingStrength, float startingEndurance, float endurance, std::int32_t level, float healthPerEndurance)
     {
-        return std::floor(0.5f * (startingStrength + startingEndurance)) + healthPerEndurance * endurance * (level - 1);
+        return std::floor(0.5f * (startingStrength + startingEndurance))
+            + healthPerEndurance * endurance * static_cast<float>(level - 1);
     }
 
     /// The base health the player should have now, with the "retroactive health" setting on or off.

@@ -20,6 +20,7 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/globals.hpp>
 #include <apps/openmw/mwworld/player.hpp>
+#include <components/settings/values.hpp>
 
 #include "actions.hpp"
 #include "bindingsmanager.hpp"
@@ -68,8 +69,8 @@ namespace MWInput
                 return windowManager->getQuickKeysMenu()->getSlot(slotFor(direction, true)).mType
                     != ESM::QuickKeys::Type::Unassigned;
             };
-            if (const std::int32_t slot
-                = updatePress(mDpadPresses[static_cast<std::size_t>(direction)], direction, down, playing, holdAssigned, dt))
+            if (const std::int32_t slot = updatePress(
+                    mDpadPresses[static_cast<std::size_t>(direction)], direction, down, playing, holdAssigned, dt))
                 quickKey(slot);
         }
     }

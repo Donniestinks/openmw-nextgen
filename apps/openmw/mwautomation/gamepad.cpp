@@ -38,9 +38,8 @@ namespace MWAutomation
     {
         if (isConnected())
             return;
-#if SDL_VERSION_ATLEAST(2, 24, 0)
-        SDL_VirtualJoystickDesc desc{};
-        desc.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
+        SDL_VirtualJoystickDesc desc;
+        SDL_INIT_INTERFACE(&desc);
         desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
         desc.naxes = sNumAxes;
         desc.nbuttons = sNumButtons;
@@ -48,23 +47,21 @@ namespace MWAutomation
         desc.axis_mask = (1u << sNumAxes) - 1;
         desc.name = "OpenMW automation gamepad";
 
-        const std::int32_t deviceIndex = static_cast<std::int32_t>(SDL_AttachVirtualJoystick(&desc));
-        if (deviceIndex < 0)
+        // SDL3 names a virtual joystick by its instance ID, which opening and detaching it both take.
+        const SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
+        if (id == 0)
             throw std::runtime_error(std::string("SDL_AttachVirtualJoystick failed: ") + SDL_GetError());
-        mJoystick = SDL_OpenJoystick(static_cast<std::uint32_t>(deviceIndex));
+        mJoystick = SDL_OpenJoystick(id);
         if (mJoystick == nullptr)
         {
-            SDL_DetachVirtualJoystick(static_cast<std::uint32_t>(deviceIndex));
+            SDL_DetachVirtualJoystick(id);
             throw std::runtime_error(std::string("SDL_OpenJoystick failed: ") + SDL_GetError());
         }
-        mInstanceId = static_cast<std::int32_t>(SDL_GetJoystickID(mJoystick));
+        mInstanceId = id;
         // Triggers rest at their minimum, which is -32768 for a raw joystick axis.
         SDL_SetJoystickVirtualAxis(mJoystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
         SDL_SetJoystickVirtualAxis(mJoystick, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
         Log(Debug::Info) << "Connected the automation virtual gamepad";
-#else
-        throw std::runtime_error("virtual gamepads need SDL 2.24 or later");
-#endif
     }
 
     void VirtualGamepad::disconnect()
@@ -73,15 +70,8 @@ namespace MWAutomation
             return;
         SDL_CloseJoystick(mJoystick);
         mJoystick = nullptr;
-        for (std::int32_t i = 0; i < SDL_NumJoysticks(); ++i)
-        {
-            if (SDL_JoystickGetDeviceInstanceID(i) == mInstanceId)
-            {
-                SDL_DetachVirtualJoystick(static_cast<std::uint32_t>(i));
-                break;
-            }
-        }
-        mInstanceId = -1;
+        SDL_DetachVirtualJoystick(mInstanceId);
+        mInstanceId = 0;
     }
 
     SDL_GamepadButton VirtualGamepad::parseButton(std::string_view name)

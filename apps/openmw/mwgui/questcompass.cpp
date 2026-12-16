@@ -90,9 +90,9 @@ namespace MWGui
 
         struct Label
         {
-            const char* mText;
-            float mDirection;
-            bool mMain;
+            const char* mText{};
+            float mDirection{};
+            bool mMain{};
         };
         constexpr Label sLabels[]
             = { { "N", 0.f, true }, { "NE", 45.f, false }, { "E", 90.f, true }, { "SE", 135.f, false },
@@ -137,7 +137,9 @@ namespace MWGui
 
     void QuestCompass::update(float heading, const osg::Vec3f& playerPos, const std::vector<Target>& targets)
     {
-        const auto xOf = [&](float position) { return static_cast<std::int32_t>((position + 1.f) * 0.5f * static_cast<float>(mWidth)); };
+        const auto xOf = [&](float position) {
+            return static_cast<std::int32_t>((position + 1.f) * 0.5f * static_cast<float>(mWidth));
+        };
 
         for (std::size_t i = 0; i < mTicks.size(); ++i)
         {

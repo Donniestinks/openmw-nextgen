@@ -15,12 +15,12 @@ namespace MWGui
         class MWGuiJournalLinksTest : public ::testing::Test
         {
         protected:
-            MWDialogue::KeywordSearch mSearch;
-            Translation::Storage mTranslations;
-            std::unordered_map<std::string, const MWDialogue::Topic*> mTopics;
-            MWDialogue::Topic mBalmora;
-            MWDialogue::Topic mMagesGuild;
-            MWDialogue::Topic mGuild;
+            MWDialogue::KeywordSearch mSearch{};
+            Translation::Storage mTranslations{};
+            std::unordered_map<std::string, const MWDialogue::Topic*> mTopics{};
+            MWDialogue::Topic mBalmora{};
+            MWDialogue::Topic mMagesGuild{};
+            MWDialogue::Topic mGuild{};
 
             MWGuiJournalLinksTest()
             {
