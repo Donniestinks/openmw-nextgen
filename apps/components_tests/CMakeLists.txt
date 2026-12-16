@@ -160,6 +160,7 @@ endif()
 target_link_libraries(
     components-tests
     PRIVATE
+        openmw-iniimporter-lib
         openmw-test-platform
         openmw-test-options
 )

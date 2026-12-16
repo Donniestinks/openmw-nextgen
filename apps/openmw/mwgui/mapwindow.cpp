@@ -1266,9 +1266,8 @@ namespace MWGui
 
     void MapWindow::onPinToggled()
     {
+        // Modern Morrow's HUD has no minimap to show in place of a map that is not pinned.
         Settings::windows().mMapPin.set(mPinned);
-
-        MWBase::Environment::get().getWindowManager()->setMinimapVisibility(!mPinned);
     }
 
     void MapWindow::onTitleDoubleClicked()
