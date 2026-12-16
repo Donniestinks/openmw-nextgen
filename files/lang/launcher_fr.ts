@@ -556,12 +556,8 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <translation>Passer</translation>
     </message>
     <message>
-        <source>Modern Morrow, based on OpenMW %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Modern Morrow development (%1)</source>
-        <translation>Modern Morrow development (%1)</translation>
+        <translation type="vanished">Modern Morrow development (%1)</translation>
     </message>
     <message>
         <source>Compiled on %1 %2</source>

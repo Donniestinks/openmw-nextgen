@@ -559,12 +559,8 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
         <translation>Hoppa över</translation>
     </message>
     <message>
-        <source>Modern Morrow, based on OpenMW %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Modern Morrow development (%1)</source>
-        <translation>Modern Morrow utvecklarversion (%1)</translation>
+        <translation type="vanished">Modern Morrow utvecklarversion (%1)</translation>
     </message>
     <message>
         <source>Compiled on %1 %2</source>

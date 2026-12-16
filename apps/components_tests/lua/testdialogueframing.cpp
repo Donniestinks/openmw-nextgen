@@ -6,8 +6,8 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/lua/luastate.hpp>
 #include <components/lua/utilpackage.hpp>
@@ -45,7 +45,7 @@ namespace
         float mFrameDuration = 0.1f;
         float mExtraYaw = 0;
         float mExtraPitch = 0;
-        osg::Vec3f mFace{ 100, 100, 0 };
+        glm::vec3 mFace{ 100, 100, 0 };
         bool mSpeakerValid = true;
 
         LuaDialogueFramingTest()
@@ -57,7 +57,7 @@ namespace
             sol::table camera(lua, sol::create);
             camera["MODE"] = lua.create_table_with("FirstPerson", sFirstPerson, "ThirdPerson", sThirdPerson);
             camera["getMode"] = [this] { return mCameraMode; };
-            camera["getPosition"] = [] { return osg::Vec3f(0, 0, 0); };
+            camera["getPosition"] = [] { return glm::vec3(0, 0, 0); };
             camera["getYaw"] = [] { return 0.f; };
             camera["getPitch"] = [] { return 0.f; };
             camera["getFieldOfView"] = [] { return sFov; };
@@ -74,7 +74,7 @@ namespace
             mLua.addCommonPackage("openmw.input", input);
 
             sol::table ui(lua, sol::create);
-            ui["screenSize"] = [] { return osg::Vec2f(1600, 900); };
+            ui["screenSize"] = [] { return glm::vec2(1600, 900); };
             mLua.addCommonPackage("openmw.ui", ui);
 
             // The speaker's face is three quarters of the way up from the middle of its bounding box.
@@ -83,7 +83,7 @@ namespace
             mSpeaker["isValid"] = [this](const sol::table&) { return mSpeakerValid; };
             mSpeaker["getBoundingBox"] = [this](const sol::table&) {
                 return sol::state_view(mLua.unsafeState())
-                    .create_table_with("center", mFace - osg::Vec3f(0, 0, 30), "halfSize", osg::Vec3f(20, 20, 40));
+                    .create_table_with("center", mFace - glm::vec3(0, 0, 30), "halfSize", glm::vec3(20, 20, 40));
             };
 
             mFraming = mLua.runInNewSandbox(VFS::Path::Normalized(sScriptPath)).get<sol::table>();
