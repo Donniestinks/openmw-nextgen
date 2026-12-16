@@ -13,6 +13,7 @@ target_sources(
         mwlua/surfacelight.cpp
         mwlua/testmwscriptbindings.cpp
         mwlua/testobjectcache.cpp
+        mwmechanics/testglancingblows.cpp
         mwmechanics/testlevelling.cpp
         mwphysics/object.cpp
         mwphysics/ptrholder.cpp

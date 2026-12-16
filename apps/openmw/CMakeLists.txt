@@ -553,6 +553,7 @@ target_sources(
                 mwmechanics/disease.hpp
                 mwmechanics/drawstate.hpp
                 mwmechanics/enchanting.hpp
+                mwmechanics/glancingblows.hpp
                 mwmechanics/greetingstate.hpp
                 mwmechanics/inventory.hpp
                 mwmechanics/levelledlist.hpp
