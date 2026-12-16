@@ -741,6 +741,7 @@ target_sources(
     PRIVATE
         mwautomation/automation.cpp
         mwautomation/gamepad.cpp
+        mwautomation/input.cpp
         mwautomation/json.cpp
         mwautomation/questsheets.cpp
         mwautomation/screenshot.cpp
@@ -843,6 +844,7 @@ target_sources(
             FILES
                 mwautomation/automation.hpp
                 mwautomation/gamepad.hpp
+                mwautomation/input.hpp
                 mwautomation/json.hpp
                 mwautomation/questsheets.hpp
                 mwautomation/screenshot.hpp
