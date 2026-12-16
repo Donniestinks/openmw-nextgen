@@ -21,6 +21,9 @@ namespace MWGui
     class ControllerDialog
     {
     public:
+        ControllerDialog() = default;
+        ControllerDialog(const ControllerDialog&) = delete;
+        ControllerDialog& operator=(const ControllerDialog&) = delete;
         ~ControllerDialog();
 
         /// Shows the message and the answers, with the answer at focus highlighted. B picks the cancel answer, when
