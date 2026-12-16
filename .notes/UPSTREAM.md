@@ -798,3 +798,12 @@ tweaks, off by default). Cherry-picked from DurhamG/modern-morrow, each commit n
 - NPCs making way for the player, and the player walking through chosen actors: `mwmechanics/makeway.cpp`,
   `actors.cpp`, `mwphysics/actor.hpp`, `actorconvexcallback.cpp` and `World::setActorPassesPlayer`.
 - Cost: a conflict with upstream edits to those lines, and with Modern Morrow's own later edits to them.
+
+**OpenMW NextGen: Modern Morrow's controller-first interface** (the user's yes, 2026-12-15, to merging Modern
+Morrow's menus and its SDL3 port onto this tree). Merged from DurhamG/modern-morrow; its changes reach upstream's
+`mwgui/`, `mwinput/`, `mwstate/`, `mwdialogue/`, `mwworld/`, `components/esm3/` (its save additions),
+`components/sdlutil/` (touch events) and `components/myguiplatform/` (the scaling layer's fixed height). The
+interface files it changes carry an `mm_` prefix, so `mm_layers.xml` is the layers file the font loader reads.
+Cost: a conflict with upstream edits to those windows and input managers, and with Modern Morrow's own later edits.
+Left out until the ray tracer can draw them: its 3D local map, world-map tiles and render scale; the map window stays
+this tree's.

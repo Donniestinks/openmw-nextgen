@@ -239,7 +239,7 @@ namespace Gui
         , mFit(fit)
     {
         {
-            const std::unique_ptr<MyGUI::IDataStream> layers(mData.getData("openmw_layers.xml"));
+            const std::unique_ptr<MyGUI::IDataStream> layers(mData.getData("mm_layers.xml"));
             mBookSize = getBookSize(layers.get());
         }
 

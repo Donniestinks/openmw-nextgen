@@ -124,7 +124,7 @@ namespace Rtx::Testing
 
         // The default font's name, the layers and the text skins: what a text needs, and none of
         // the game's own resource types, which this binary does not have.
-        for (const char* const file : { "openmw_settings.xml", "openmw_layers.xml", "openmw_text.skin.xml" })
+        for (const char* const file : { "openmw_settings.xml", "mm_layers.xml", "openmw_text.skin.xml" })
             MyGUI::ResourceManager::getInstance().load(file);
     }
 
