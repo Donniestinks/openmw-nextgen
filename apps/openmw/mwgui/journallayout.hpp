@@ -1,7 +1,6 @@
-#include <cstdint>
+#pragma once
 
-#ifndef OPENMW_MWGUI_JOURNALLAYOUT_H
-#define OPENMW_MWGUI_JOURNALLAYOUT_H
+#include <cstdint>
 
 namespace MWGui::JournalLayout
 {
@@ -20,5 +19,3 @@ namespace MWGui::JournalLayout
     /// leaves the quest's name more room than the columns would.
     Columns columns(std::int32_t rowWidth);
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_GAMEOPTIONSDIALOG_H
-#define OPENMW_MWGUI_GAMEOPTIONSDIALOG_H
+#pragma once
 
 #include <cstdint>
 
@@ -39,5 +38,3 @@ namespace MWGui
         ControllerList mList{};
     };
 }
-
-#endif

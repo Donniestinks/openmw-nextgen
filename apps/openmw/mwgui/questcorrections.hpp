@@ -1,5 +1,4 @@
-#ifndef MWGUI_QUESTCORRECTIONS_H
-#define MWGUI_QUESTCORRECTIONS_H
+#pragma once
 
 #include <cstdint>
 #include <functional>
@@ -198,5 +197,3 @@ namespace MWGui
         std::vector<ESM::RefId> followedQuests(const Entry& entry, const Progress& progress);
     }
 }
-
-#endif

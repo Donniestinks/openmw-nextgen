@@ -1,5 +1,4 @@
-#ifndef MWINPUT_TOUCHMANAGER_H
-#define MWINPUT_TOUCHMANAGER_H
+#pragma once
 
 #include <cstdint>
 #include <filesystem>
@@ -262,5 +261,3 @@ namespace MWInput
         MyGUI::IntCoord mRadialCentre{};
     };
 }
-
-#endif

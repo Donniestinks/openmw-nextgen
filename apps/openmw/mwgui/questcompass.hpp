@@ -1,5 +1,4 @@
-#ifndef MWGUI_QUESTCOMPASS_H
-#define MWGUI_QUESTCOMPASS_H
+#pragma once
 
 #include <cstdint>
 #include <vector>
@@ -97,5 +96,3 @@ namespace MWGui
         std::vector<Compass::Level> mLevels{};
     };
 }
-
-#endif

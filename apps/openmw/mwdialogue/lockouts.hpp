@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWDIALOGUE_LOCKOUTS_H
-#define OPENMW_MWDIALOGUE_LOCKOUTS_H
+#pragma once
 
 #include <cstdint>
 #include <functional>
@@ -59,5 +58,3 @@ namespace MWDialogue::Lockouts
         const std::function<bool(const ESM::RefId&)>& isMember,
         const std::function<std::int32_t(const ESM::RefId&)>& journalIndex);
 }
-
-#endif

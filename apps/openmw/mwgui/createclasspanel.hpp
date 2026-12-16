@@ -1,5 +1,4 @@
-#ifndef MWGUI_CREATECLASSPANEL_H
-#define MWGUI_CREATECLASSPANEL_H
+#pragma once
 
 #include <cstdint>
 #include <memory>
@@ -100,5 +99,3 @@ namespace MWGui
         void onTextDone(WindowBase* sender);
     };
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef MWGUI_PAUSEMENU_H
-#define MWGUI_PAUSEMENU_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -41,5 +40,3 @@ namespace MWGui
         void redraw();
     };
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWAUTOMATION_AUTOMATION_H
-#define OPENMW_MWAUTOMATION_AUTOMATION_H
+#pragma once
 
 #include <cstdint>
 #include <functional>
@@ -95,5 +94,3 @@ namespace MWAutomation
         Json describeState() const;
     };
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef MWINPUT_TOUCHGESTURES_H
-#define MWINPUT_TOUCHGESTURES_H
+#pragma once
 
 #include <cstdint>
 
@@ -150,5 +149,3 @@ namespace MWInput::TouchGestures
     /// item, Use, is under the thumb then.
     std::int32_t pickerItem(const MyGUI::FloatPoint& origin, const MyGUI::FloatPoint& position, float pixelsPerMm);
 }
-
-#endif

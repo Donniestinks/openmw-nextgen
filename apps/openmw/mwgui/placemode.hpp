@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_PLACEMODE_H
-#define OPENMW_MWGUI_PLACEMODE_H
+#pragma once
 
 #include <cstdint>
 #include <memory>
@@ -65,5 +64,3 @@ namespace MWGui
         osg::Vec3f mSpot{};
     };
 }
-
-#endif

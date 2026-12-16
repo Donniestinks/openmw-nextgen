@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_QUESTTRACKING_H
-#define OPENMW_MWGUI_QUESTTRACKING_H
+#pragma once
 
 #include <set>
 #include <string>
@@ -74,5 +73,3 @@ namespace MWGui::QuestTracking
         return autoTrack;
     }
 }
-
-#endif

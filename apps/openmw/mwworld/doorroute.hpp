@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWWORLD_DOORROUTE_H
-#define OPENMW_MWWORLD_DOORROUTE_H
+#pragma once
 
 #include <map>
 #include <optional>
@@ -63,5 +62,3 @@ namespace MWWorld
         mutable std::map<std::pair<ESM::RefId, ESM::RefId>, std::optional<std::vector<const DoorLink*>>> mRoutes{};
     };
 }
-
-#endif

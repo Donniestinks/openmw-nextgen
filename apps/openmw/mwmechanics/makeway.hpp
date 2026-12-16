@@ -1,5 +1,4 @@
-#ifndef GAME_MWMECHANICS_MAKEWAY_H
-#define GAME_MWMECHANICS_MAKEWAY_H
+#pragma once
 
 #include <array>
 
@@ -70,5 +69,3 @@ namespace MWMechanics::MakeWay
     /// enough away from it.
     bool shouldReturn(osg::Vec2f home, osg::Vec2f playerPos);
 }
-
-#endif

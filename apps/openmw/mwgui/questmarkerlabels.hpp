@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_QUESTMARKERLABELS_H
-#define OPENMW_MWGUI_QUESTMARKERLABELS_H
+#pragma once
 
 #include <string>
 #include <vector>
@@ -24,5 +23,3 @@ namespace MWGui::QuestMarkerLabels
     /// what to do there.
     std::vector<std::string> labels(const std::vector<Named>& markers);
 }
-
-#endif

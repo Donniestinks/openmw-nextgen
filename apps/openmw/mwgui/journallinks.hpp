@@ -1,5 +1,4 @@
-#ifndef MWGUI_JOURNALLINKS_H
-#define MWGUI_JOURNALLINKS_H
+#pragma once
 
 #include <cstddef>
 #include <string>
@@ -34,5 +33,3 @@ namespace MWGui
         const Translation::Storage& translations,
         const std::unordered_map<std::string, const MWDialogue::Topic*>& topics, const MWDialogue::Topic* page);
 }
-
-#endif

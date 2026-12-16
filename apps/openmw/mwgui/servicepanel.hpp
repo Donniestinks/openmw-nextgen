@@ -1,5 +1,4 @@
-#ifndef MWGUI_SERVICEPANEL_H
-#define MWGUI_SERVICEPANEL_H
+#pragma once
 
 #include <cstdint>
 #include <functional>
@@ -78,5 +77,3 @@ namespace MWGui
         void drawDetails(std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h);
     };
 }
-
-#endif

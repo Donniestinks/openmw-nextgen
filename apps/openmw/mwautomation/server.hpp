@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWAUTOMATION_SERVER_H
-#define OPENMW_MWAUTOMATION_SERVER_H
+#pragma once
 
 #include <cstdint>
 #include <map>
@@ -52,5 +51,3 @@ namespace MWAutomation
         bool flush(Connection& connection);
     };
 }
-
-#endif

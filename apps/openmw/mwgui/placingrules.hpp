@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_PLACINGRULES_H
-#define OPENMW_MWGUI_PLACINGRULES_H
+#pragma once
 
 #include <cstdint>
 
@@ -46,5 +45,3 @@ namespace MWGui::Placing
     osg::Vec2f stickTurn(
         float stickX, float stickY, float duration, float sensitivity, float yMultiplier, bool invertX, bool invertY);
 }
-
-#endif

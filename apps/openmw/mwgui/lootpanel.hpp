@@ -1,5 +1,4 @@
-#ifndef MWGUI_LOOTPANEL_H
-#define MWGUI_LOOTPANEL_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -81,5 +80,3 @@ namespace MWGui
         bool canPutIn() const;
     };
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef MWGUI_DIALOGUELINKS_H
-#define MWGUI_DIALOGUELINKS_H
+#pragma once
 
 #include <algorithm>
 #include <cstddef>
@@ -30,5 +29,3 @@ namespace MWGui
         return boxes;
     }
 }
-
-#endif

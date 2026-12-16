@@ -1,5 +1,4 @@
-#ifndef MWGUI_MAINMENUBUTTONS_H
-#define MWGUI_MAINMENUBUTTONS_H
+#pragma once
 
 #include <cstdint>
 #include <string_view>
@@ -16,5 +15,3 @@ namespace MWGui
     /// menus mode Load shows even with no saves, for its Cloud tab, but a new player should start a new game.
     std::string_view mainMenuFirstButton(bool anySaves);
 }
-
-#endif

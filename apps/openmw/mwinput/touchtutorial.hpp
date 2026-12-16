@@ -1,5 +1,4 @@
-#ifndef MWINPUT_TOUCHTUTORIAL_H
-#define MWINPUT_TOUCHTUTORIAL_H
+#pragma once
 
 #include <chrono>
 #include <cstdint>
@@ -31,5 +30,3 @@ namespace MWInput
     /// two weeks away.
     bool tutorialDue(const TutorialRecord& record, std::string_view character, std::int64_t now);
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_CLOUDTAB_H
-#define OPENMW_MWGUI_CLOUDTAB_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -106,5 +105,3 @@ namespace MWGui
         std::unique_ptr<MWState::CloudRequests> mRequests{};
     };
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_TEXTFIT_H
-#define OPENMW_MWGUI_TEXTFIT_H
+#pragma once
 
 #include <algorithm>
 #include <cstddef>
@@ -30,5 +29,3 @@ namespace MWGui::TextFit
         return std::max(0, right - left - (besideWidth > 0 ? besideWidth + gap : 0));
     }
 }
-
-#endif

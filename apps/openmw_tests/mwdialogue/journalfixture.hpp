@@ -1,5 +1,4 @@
-#ifndef OPENMW_TEST_SUITE_MWDIALOGUE_JOURNALFIXTURE_H
-#define OPENMW_TEST_SUITE_MWDIALOGUE_JOURNALFIXTURE_H
+#pragma once
 
 #include <cstdint>
 #include <map>
@@ -208,5 +207,3 @@ namespace MWDialogue::Testing
         }
     };
 }
-
-#endif

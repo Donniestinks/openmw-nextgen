@@ -1,5 +1,4 @@
-#ifndef MWGUI_QUESTSTARTS_H
-#define MWGUI_QUESTSTARTS_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -115,5 +114,3 @@ namespace MWGui
         };
     }
 }
-
-#endif

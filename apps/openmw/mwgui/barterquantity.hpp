@@ -1,7 +1,6 @@
-#include <cstdint>
+#pragma once
 
-#ifndef OPENMW_MWGUI_BARTERQUANTITY_H
-#define OPENMW_MWGUI_BARTERQUANTITY_H
+#include <cstdint>
 
 namespace MWGui::BarterQuantity
 {
@@ -17,5 +16,3 @@ namespace MWGui::BarterQuantity
     /// a stack of hundreds of arrows goes in with one slide. The count stays between none and the whole stack.
     std::int32_t afterSlide(std::int32_t startInDeal, std::int32_t stack, float mm);
 }
-
-#endif

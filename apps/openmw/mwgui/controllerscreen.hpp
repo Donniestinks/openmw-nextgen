@@ -1,5 +1,4 @@
-#ifndef MWGUI_CONTROLLERSCREEN_H
-#define MWGUI_CONTROLLERSCREEN_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -341,5 +340,3 @@ namespace MWGui
         HeldDirection mHeld{};
     };
 }
-
-#endif

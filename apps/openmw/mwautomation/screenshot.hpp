@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWAUTOMATION_SCREENSHOT_H
-#define OPENMW_MWAUTOMATION_SCREENSHOT_H
+#pragma once
 
 #include <cstdint>
 #include <filesystem>
@@ -63,5 +62,3 @@ namespace MWAutomation
         std::optional<ScreenshotRequest> mRequest{};
     };
 }
-
-#endif

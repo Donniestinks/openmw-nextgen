@@ -1,5 +1,4 @@
-#ifndef MWGUI_ITEMDETAILS_H
-#define MWGUI_ITEMDETAILS_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -110,5 +109,3 @@ namespace MWGui
             std::int32_t bottom, const MWWorld::Ptr& ptr, const std::vector<Compared>& compared);
     }
 }
-
-#endif

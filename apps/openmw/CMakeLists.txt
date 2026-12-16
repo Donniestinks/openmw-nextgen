@@ -1215,10 +1215,10 @@ target_link_libraries(
 )
 
 # **Cloud saves' requests, each system its own way** (Modern Morrow): WinHTTP on Windows, and on Linux the system's
-# libcurl, which `cloudtransportcurl.cpp` loads with `dlopen` when a request is first made, so no build links it.
+# libcurl, which `cloudtransportposix.cpp` loads with `dlopen` when a request is first made, so no build links it.
 # The automation server's sockets are Winsock's on Windows.
 if(WIN32)
-    target_sources(openmw-lib PRIVATE mwstate/cloudtransportwinhttp.cpp)
+    target_sources(openmw-lib PRIVATE mwstate/cloudtransportwin32.cpp)
     target_link_libraries(
         openmw-lib
         PUBLIC
@@ -1226,7 +1226,7 @@ if(WIN32)
             winhttp
     )
 else()
-    target_sources(openmw-lib PRIVATE mwstate/cloudtransportcurl.cpp)
+    target_sources(openmw-lib PRIVATE mwstate/cloudtransportposix.cpp)
     target_link_libraries(openmw-lib PUBLIC ${CMAKE_DL_LIBS})
 endif()
 add_executable(openmw main.cpp)

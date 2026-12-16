@@ -1,5 +1,4 @@
-#ifndef GAME_STATE_CLOUDSAVES_H
-#define GAME_STATE_CLOUDSAVES_H
+#pragma once
 
 #include <cstdint>
 #include <ctime>
@@ -128,5 +127,3 @@ namespace MWState
         std::string mAddress{};
     };
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef GAME_STATE_QUESTLISTS_H
-#define GAME_STATE_QUESTLISTS_H
+#pragma once
 
 #include <filesystem>
 #include <string_view>
@@ -26,5 +25,3 @@ namespace MWState
     /// Reads the list beside the character's folder. A missing file reads as an empty list.
     std::vector<ESM::RefId> readQuestList(const std::filesystem::path& characterDir, std::string_view list);
 }
-
-#endif

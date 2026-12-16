@@ -1,5 +1,4 @@
-#ifndef MWGUI_BARTERPANEL_H
-#define MWGUI_BARTERPANEL_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -87,5 +86,3 @@ namespace MWGui
         void switchTab();
     };
 }
-
-#endif

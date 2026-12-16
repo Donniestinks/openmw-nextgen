@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_LOOTTABS_H
-#define OPENMW_MWGUI_LOOTTABS_H
+#pragma once
 
 #include <cstdint>
 #include <vector>
@@ -41,5 +40,3 @@ namespace MWGui
         return tab == sLootTabAll || hasItems[static_cast<std::size_t>(tab)] ? tab : sLootTabAll;
     }
 }
-
-#endif

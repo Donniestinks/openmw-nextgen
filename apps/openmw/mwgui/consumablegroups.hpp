@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_CONSUMABLEGROUPS_H
-#define OPENMW_MWGUI_CONSUMABLEGROUPS_H
+#pragma once
 
 #include <string>
 
@@ -26,5 +25,3 @@ namespace MWGui
         return a.mEffect < b.mEffect;
     }
 }
-
-#endif

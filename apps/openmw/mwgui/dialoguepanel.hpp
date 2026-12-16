@@ -1,5 +1,4 @@
-#ifndef MWGUI_DIALOGUEPANEL_H
-#define MWGUI_DIALOGUEPANEL_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -114,5 +113,3 @@ namespace MWGui
         void activate();
     };
 }
-
-#endif

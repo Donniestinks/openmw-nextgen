@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_MAP3DFLOORS_H
-#define OPENMW_MWGUI_MAP3DFLOORS_H
+#pragma once
 
 #include <algorithm>
 #include <cmath>
@@ -34,5 +33,3 @@ namespace MWGui
         return steps;
     }
 }
-
-#endif

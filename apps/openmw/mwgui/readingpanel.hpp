@@ -1,5 +1,4 @@
-#ifndef MWGUI_READINGPANEL_H
-#define MWGUI_READINGPANEL_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -39,5 +38,3 @@ namespace MWGui
         void place();
     };
 }
-
-#endif

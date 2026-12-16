@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_LOOTHINTS_H
-#define OPENMW_MWGUI_LOOTHINTS_H
+#pragma once
 
 #include <string>
 #include <utility>
@@ -49,5 +48,3 @@ namespace MWGui
         return hints;
     }
 }
-
-#endif

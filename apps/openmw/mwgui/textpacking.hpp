@@ -1,5 +1,4 @@
-#ifndef MWGUI_TEXTPACKING_H
-#define MWGUI_TEXTPACKING_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -20,5 +19,3 @@ namespace MWGui
     std::vector<std::vector<std::size_t>> packRows(
         const std::vector<std::int32_t>& widths, std::int32_t gap, std::int32_t width);
 }
-
-#endif

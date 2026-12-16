@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWAUTOMATION_INPUT_H
-#define OPENMW_MWAUTOMATION_INPUT_H
+#pragma once
 
 #include <cstdint>
 #include <deque>
@@ -45,5 +44,3 @@ namespace MWAutomation
         float mFingerY[10] = {};
     };
 }
-
-#endif

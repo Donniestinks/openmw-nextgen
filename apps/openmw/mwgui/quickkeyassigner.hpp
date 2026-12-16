@@ -1,5 +1,4 @@
-#ifndef MWGUI_QUICKKEYASSIGNER_H
-#define MWGUI_QUICKKEYASSIGNER_H
+#pragma once
 
 #include <cstdint>
 #include <vector>
@@ -87,5 +86,3 @@ namespace MWGui
     void drawQuickKeyMarker(
         MyGUI::Widget* parent, std::int32_t x, std::int32_t y, std::int32_t cell, std::int32_t slot);
 }
-
-#endif

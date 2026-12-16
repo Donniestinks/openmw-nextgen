@@ -1,5 +1,4 @@
-#ifndef MWGUI_QUICKKEYSLOTS_H
-#define MWGUI_QUICKKEYSLOTS_H
+#pragma once
 
 #include <array>
 #include <cstddef>
@@ -79,5 +78,3 @@ namespace MWGui::QuickKeySlots
         return 0;
     }
 }
-
-#endif

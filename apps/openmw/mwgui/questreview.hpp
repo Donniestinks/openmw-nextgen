@@ -1,5 +1,4 @@
-#ifndef MWGUI_QUESTREVIEW_H
-#define MWGUI_QUESTREVIEW_H
+#pragma once
 
 #include <cstdint>
 #include <set>
@@ -76,5 +75,3 @@ namespace MWGui
             const QuestCorrections::Corrections& corrections, QuestTargets::Rule rule);
     }
 }
-
-#endif

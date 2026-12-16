@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_RUNFATIGUECHOICES_H
-#define OPENMW_MWGUI_RUNFATIGUECHOICES_H
+#pragma once
 
 #include <algorithm>
 #include <array>
@@ -36,5 +35,3 @@ namespace MWGui
         return sRunFatigueChoices[static_cast<std::size_t>(index)];
     }
 }
-
-#endif

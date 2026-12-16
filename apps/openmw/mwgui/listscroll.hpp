@@ -1,5 +1,4 @@
-#ifndef MWGUI_LISTSCROLL_H
-#define MWGUI_LISTSCROLL_H
+#pragma once
 
 #include <cstdint>
 #include <vector>
@@ -35,5 +34,3 @@ namespace MWGui::ListScroll
     /// row, the last item. Returns -1 when no item fits.
     std::int32_t itemRowAt(const std::vector<Row>& rows, std::int32_t scroll, std::int32_t height, std::int32_t pointY);
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef MWINPUT_MENUPOINTER_H
-#define MWINPUT_MENUPOINTER_H
+#pragma once
 
 #include <optional>
 
@@ -16,5 +15,3 @@ namespace MWInput
         return secondsSinceMouseUsed.has_value() && *secondsSinceMouseUsed < sMenuPointerShowSeconds;
     }
 }
-
-#endif

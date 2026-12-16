@@ -1,5 +1,4 @@
-#ifndef MWGUI_MAGICSCREEN_H
-#define MWGUI_MAGICSCREEN_H
+#pragma once
 
 #include <array>
 #include <cstdint>
@@ -144,5 +143,3 @@ namespace MWGui
         void onDeleteAccepted();
     };
 }
-
-#endif

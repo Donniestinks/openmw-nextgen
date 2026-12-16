@@ -1,5 +1,4 @@
-#ifndef GAME_MWMECHANICS_RUNSPEED_H
-#define GAME_MWMECHANICS_RUNSPEED_H
+#pragma once
 
 #include <algorithm>
 
@@ -19,5 +18,3 @@ namespace MWMechanics
         return std::max(unloadedRunSpeed, 1.5f * minWalkSpeed * baseRunMultiplier) * loadFactor;
     }
 }
-
-#endif

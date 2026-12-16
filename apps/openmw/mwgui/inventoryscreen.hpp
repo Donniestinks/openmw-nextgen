@@ -1,5 +1,4 @@
-#ifndef MWGUI_INVENTORYSCREEN_H
-#define MWGUI_INVENTORYSCREEN_H
+#pragma once
 
 #include <array>
 #include <cstddef>
@@ -192,5 +191,3 @@ namespace MWGui
         void drawPlacing();
     };
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef MWGUI_CHOICESCREEN_H
-#define MWGUI_CHOICESCREEN_H
+#pragma once
 
 #include <cstdint>
 #include <functional>
@@ -47,5 +46,3 @@ namespace MWGui
         MyGUI::IntCoord draw(MyGUI::Widget* root, ControllerList& list) const;
     };
 }
-
-#endif

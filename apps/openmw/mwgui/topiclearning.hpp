@@ -1,5 +1,4 @@
-#ifndef MWGUI_TOPICLEARNING_H
-#define MWGUI_TOPICLEARNING_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -73,5 +72,3 @@ namespace MWGui
         std::vector<std::pair<std::string, Topic*>> mShortTopics{};
     };
 }
-
-#endif

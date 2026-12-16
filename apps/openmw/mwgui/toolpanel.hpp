@@ -1,5 +1,4 @@
-#ifndef MWGUI_TOOLPANEL_H
-#define MWGUI_TOOLPANEL_H
+#pragma once
 
 #include <cstdint>
 #include <vector>
@@ -60,5 +59,3 @@ namespace MWGui
         void nextTool();
     };
 }
-
-#endif

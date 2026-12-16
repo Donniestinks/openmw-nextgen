@@ -1,5 +1,4 @@
-#ifndef MWGUI_TOUCHTRACE_H
-#define MWGUI_TOUCHTRACE_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -72,5 +71,3 @@ namespace MWGui
         float mUnitsPerMm = 1.f;
     };
 }
-
-#endif

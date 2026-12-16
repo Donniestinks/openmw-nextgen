@@ -1,5 +1,4 @@
-#ifndef MWGUI_STATSSCREEN_H
-#define MWGUI_STATSSCREEN_H
+#pragma once
 
 #include <array>
 #include <cstddef>
@@ -138,5 +137,3 @@ namespace MWGui
         void nextGroup();
     };
 }
-
-#endif

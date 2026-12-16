@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_QUESTCOMPLETION_H
-#define OPENMW_MWGUI_QUESTCOMPLETION_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -71,5 +70,3 @@ namespace MWGui::QuestCompletion
     /// The whole percentage of the quests that are finished, rounded down, so it is only 100 when all are.
     std::int32_t percent(std::int32_t finished, std::int32_t total);
 }
-
-#endif

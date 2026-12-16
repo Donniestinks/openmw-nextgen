@@ -1,7 +1,6 @@
-#include <cstdint>
+#pragma once
 
-#ifndef MWGUI_BREATHMETER_H
-#define MWGUI_BREATHMETER_H
+#include <cstdint>
 
 namespace MyGUI
 {
@@ -46,5 +45,3 @@ namespace MWGui
         float mDrowningTime = 0.f;
     };
 }
-
-#endif

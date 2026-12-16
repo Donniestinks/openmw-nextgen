@@ -1,7 +1,6 @@
-#include <cstdint>
+#pragma once
 
-#ifndef GAME_STATE_AUTOSAVE_H
-#define GAME_STATE_AUTOSAVE_H
+#include <cstdint>
 
 namespace MWState
 {
@@ -25,5 +24,3 @@ namespace MWState
         return charGenDone && savingAllowed && !playerDead && !inCombat;
     }
 }
-
-#endif

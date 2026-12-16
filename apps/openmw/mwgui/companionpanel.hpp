@@ -1,5 +1,4 @@
-#ifndef MWGUI_COMPANIONPANEL_H
-#define MWGUI_COMPANIONPANEL_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -58,5 +57,3 @@ namespace MWGui
         void move();
     };
 }
-
-#endif

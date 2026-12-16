@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWAUTOMATION_QUESTSHEETS_H
-#define OPENMW_MWAUTOMATION_QUESTSHEETS_H
+#pragma once
 
 #include <filesystem>
 #include <string>
@@ -14,5 +13,3 @@ namespace MWAutomation
     /// folder git ignores. Returns how many sheets were written.
     std::size_t writeQuestSheets(const std::filesystem::path& dir, const std::vector<std::string>& prefixes);
 }
-
-#endif

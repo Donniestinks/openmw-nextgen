@@ -1,5 +1,4 @@
-#ifndef GAME_STATE_CLOUDREQUESTS_H
-#define GAME_STATE_CLOUDREQUESTS_H
+#pragma once
 
 #include <cstdint>
 #include <filesystem>
@@ -68,5 +67,3 @@ namespace MWState
         std::shared_ptr<State> mState{};
     };
 }
-
-#endif

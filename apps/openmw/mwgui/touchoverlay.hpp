@@ -1,5 +1,4 @@
-#ifndef MWGUI_TOUCHOVERLAY_H
-#define MWGUI_TOUCHOVERLAY_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -63,5 +62,3 @@ namespace MWGui
         MyGUI::Widget* mRoot = nullptr;
     };
 }
-
-#endif

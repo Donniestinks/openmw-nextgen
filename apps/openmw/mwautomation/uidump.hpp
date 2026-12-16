@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWAUTOMATION_UIDUMP_H
-#define OPENMW_MWAUTOMATION_UIDUMP_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -25,5 +24,3 @@ namespace MWAutomation
     // and mouse focus.
     Json dumpUi(const UiDumpOptions& options);
 }
-
-#endif

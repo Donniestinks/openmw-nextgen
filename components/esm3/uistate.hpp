@@ -1,5 +1,4 @@
-#ifndef OPENMW_ESM_UISTATE_H
-#define OPENMW_ESM_UISTATE_H
+#pragma once
 
 #include <cstdint>
 #include <optional>
@@ -57,5 +56,3 @@ namespace ESM
         void save(ESMWriter& esm) const;
     };
 }
-
-#endif

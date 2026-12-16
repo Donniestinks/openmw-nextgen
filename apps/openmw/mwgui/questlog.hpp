@@ -1,5 +1,4 @@
-#ifndef MWGUI_QUESTLOG_H
-#define MWGUI_QUESTLOG_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -146,5 +145,3 @@ namespace MWGui
         void resetContentCache();
     }
 }
-
-#endif

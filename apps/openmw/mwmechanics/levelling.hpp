@@ -1,5 +1,4 @@
-#ifndef GAME_MWMECHANICS_LEVELLING_H
-#define GAME_MWMECHANICS_LEVELLING_H
+#pragma once
 
 #include <algorithm>
 #include <cmath>
@@ -87,5 +86,3 @@ namespace MWMechanics
         return counted;
     }
 }
-
-#endif

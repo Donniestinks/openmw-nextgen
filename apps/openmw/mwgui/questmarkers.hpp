@@ -1,5 +1,4 @@
-#ifndef MWGUI_QUESTMARKERS_H
-#define MWGUI_QUESTMARKERS_H
+#pragma once
 
 #include <cstdint>
 #include <map>
@@ -237,5 +236,3 @@ namespace MWGui
         std::uint32_t mGeneration = 0;
     };
 }
-
-#endif

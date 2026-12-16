@@ -1,5 +1,4 @@
-#ifndef MWGUI_JOURNALSCREEN_H
-#define MWGUI_JOURNALSCREEN_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -138,5 +137,3 @@ namespace MWGui
         void nextGroup();
     };
 }
-
-#endif

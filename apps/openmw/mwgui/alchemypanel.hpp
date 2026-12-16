@@ -1,5 +1,4 @@
-#ifndef MWGUI_ALCHEMYPANEL_H
-#define MWGUI_ALCHEMYPANEL_H
+#pragma once
 
 #include <cstdint>
 #include <memory>
@@ -72,5 +71,3 @@ namespace MWGui
         void onRenameDone(WindowBase* sender);
     };
 }
-
-#endif

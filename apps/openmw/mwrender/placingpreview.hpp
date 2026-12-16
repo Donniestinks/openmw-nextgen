@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWRENDER_PLACINGPREVIEW_H
-#define OPENMW_MWRENDER_PLACINGPREVIEW_H
+#pragma once
 
 #include <osg/BoundingBox>
 #include <osg/ref_ptr>
@@ -56,5 +55,3 @@ namespace MWRender
         void updateMasks();
     };
 }
-
-#endif

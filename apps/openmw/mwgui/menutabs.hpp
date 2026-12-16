@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWGUI_MENUTABS_H
-#define OPENMW_MWGUI_MENUTABS_H
+#pragma once
 
 #include <cstdint>
 
@@ -33,5 +32,3 @@ namespace MWGui
         return tabs;
     }
 }
-
-#endif

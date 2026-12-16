@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWAUTOMATION_JSON_H
-#define OPENMW_MWAUTOMATION_JSON_H
+#pragma once
 
 #include <cstdint>
 #include <initializer_list>
@@ -113,5 +112,3 @@ namespace MWAutomation
         void dump(std::string& out) const;
     };
 }
-
-#endif

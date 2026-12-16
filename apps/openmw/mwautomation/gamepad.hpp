@@ -1,5 +1,4 @@
-#ifndef OPENMW_MWAUTOMATION_GAMEPAD_H
-#define OPENMW_MWAUTOMATION_GAMEPAD_H
+#pragma once
 
 #include <cstdint>
 #include <string_view>
@@ -41,5 +40,3 @@ namespace MWAutomation
         SDL_Joystick* mJoystick = nullptr;
     };
 }
-
-#endif

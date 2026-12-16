@@ -1,5 +1,4 @@
-#ifndef MWGUI_CONTROLLERDIALOG_H
-#define MWGUI_CONTROLLERDIALOG_H
+#pragma once
 
 #include <cstddef>
 #include <optional>
@@ -43,5 +42,3 @@ namespace MWGui
         void draw();
     };
 }
-
-#endif

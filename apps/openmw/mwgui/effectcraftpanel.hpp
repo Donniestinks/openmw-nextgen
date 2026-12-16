@@ -1,5 +1,4 @@
-#ifndef MWGUI_EFFECTCRAFTPANEL_H
-#define MWGUI_EFFECTCRAFTPANEL_H
+#pragma once
 
 #include <cstdint>
 #include <memory>
@@ -157,5 +156,3 @@ namespace MWGui
         void onRenameDone(WindowBase* sender);
     };
 }
-
-#endif

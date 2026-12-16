@@ -1,5 +1,4 @@
-#ifndef MWGUI_QUESTTARGETS_H
-#define MWGUI_QUESTTARGETS_H
+#pragma once
 
 #include <cstdint>
 #include <map>
@@ -292,5 +291,3 @@ namespace MWGui
         };
     }
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef GAME_STATE_SAVEFOLDERS_H
-#define GAME_STATE_SAVEFOLDERS_H
+#pragma once
 
 #include <filesystem>
 #include <iosfwd>
@@ -56,5 +55,3 @@ namespace MWState
     void writeSaveFile(
         std::string_view save, const std::filesystem::path& path, const std::optional<std::filesystem::path>& backups);
 }
-
-#endif
