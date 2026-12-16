@@ -41,7 +41,7 @@ namespace MWMechanics
         std::map<ESM::RefId, std::int32_t> mFactionReputation;
         std::int32_t mLevelProgress; // 0-10
         std::map<ESM::RefId, std::int32_t>
-            mSkillIncreases; // number of skill increases for each attribute (resets after leveling up)
+            mSkillIncreases; // number of skill increases for each attribute toward the next level up
         std::vector<std::int32_t> mSpecIncreases; // number of skill increases for each specialization (accumulates
                                                   // throughout the entire game)
         std::set<ESM::RefId> mUsedIds;
@@ -99,7 +99,10 @@ namespace MWMechanics
         std::int32_t getSkillIncreasesForSpecialization(ESM::Class::Specialization spec) const;
         void setSkillIncreasesForSpecialization(ESM::Class::Specialization spec, std::int32_t increases);
 
-        void levelUp();
+        /// Raises the level. With the "keep level up progress" setting, the skill increases that the raised
+        /// attributes' multipliers didn't need count toward the next level, and so do the increases of the
+        /// attributes that weren't raised. Without it, every attribute starts again from no increases.
+        void levelUp(const std::vector<ESM::RefId>& raised);
 
         void updateHealth();
         ///< Calculate health based on endurance and strength.
