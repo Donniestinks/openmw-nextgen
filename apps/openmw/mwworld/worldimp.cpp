@@ -2651,6 +2651,12 @@ namespace MWWorld
             physicActor->enableCollisionBody(enable);
     }
 
+    void World::setActorPassesPlayer(const MWWorld::Ptr& actor, bool passes)
+    {
+        if (MWPhysics::Actor* physicActor = mPhysics->getActor(actor))
+            physicActor->setPassesPlayer(passes);
+    }
+
     namespace
     {
         std::optional<ESM::Position> searchMarkerPosition(const CellStore& cellStore, std::string_view editorId)
