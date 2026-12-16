@@ -1,6 +1,6 @@
-#include "apps/openmw/mwmechanics/runspeed.hpp"
-
 #include <gtest/gtest.h>
+
+#include <apps/openmw/mwmechanics/runspeed.hpp>
 
 namespace MWMechanics
 {

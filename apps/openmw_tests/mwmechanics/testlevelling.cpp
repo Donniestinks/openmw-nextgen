@@ -1,8 +1,9 @@
-#include "apps/openmw/mwmechanics/levelling.hpp"
-
-#include <components/esm/attr.hpp>
+#include <cstdint>
 
 #include <gtest/gtest.h>
+
+#include <apps/openmw/mwmechanics/levelling.hpp>
+#include <components/esm/attr.hpp>
 
 namespace MWMechanics
 {
@@ -26,7 +27,7 @@ namespace MWMechanics
             EXPECT_FLOAT_EQ(retroactiveHealth(40, 40, 50, 3, 0.1f), 50);
         }
 
-        ESM::Race raceWithStrength(int male, int female)
+        ESM::Race raceWithStrength(std::int32_t male, std::int32_t female)
         {
             ESM::Race race;
             race.mData.setAttribute(ESM::Attribute::Strength, true, male);
@@ -59,7 +60,7 @@ namespace MWMechanics
             EXPECT_FLOAT_EQ(startingAttribute(nullptr, true, nullptr, ESM::Attribute::Strength, 35), 35);
         }
 
-        int morrowindMultiplier(int increases)
+        std::int32_t morrowindMultiplier(std::int32_t increases)
         {
             if (increases <= 4)
                 return 2;

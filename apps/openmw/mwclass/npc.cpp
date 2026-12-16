@@ -25,9 +25,11 @@
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwmechanics/difficultyscaling.hpp>
 #include <apps/openmw/mwmechanics/disease.hpp>
+#include <apps/openmw/mwmechanics/glancingblows.hpp>
 #include <apps/openmw/mwmechanics/inventory.hpp>
 #include <apps/openmw/mwmechanics/movement.hpp>
 #include <apps/openmw/mwmechanics/npcstats.hpp>
+#include <apps/openmw/mwmechanics/runspeed.hpp>
 #include <apps/openmw/mwmechanics/setbaseaisetting.hpp>
 #include <apps/openmw/mwmechanics/spellcasting.hpp>
 #include <apps/openmw/mwmechanics/weapontype.hpp>
@@ -56,8 +58,6 @@
 #include <components/settings/values.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "../mwmechanics/glancingblows.hpp"
-#include "../mwmechanics/runspeed.hpp"
 #include "nameorid.hpp"
 #include "preloadmodels.hpp"
 

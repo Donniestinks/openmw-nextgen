@@ -1,6 +1,6 @@
-#include "apps/openmw/mwmechanics/glancingblows.hpp"
-
 #include <gtest/gtest.h>
+
+#include <apps/openmw/mwmechanics/glancingblows.hpp>
 
 namespace MWMechanics
 {

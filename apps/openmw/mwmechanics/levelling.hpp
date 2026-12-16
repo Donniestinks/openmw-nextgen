@@ -1,8 +1,8 @@
-#ifndef GAME_MWMECHANICS_LEVELLING_H
-#define GAME_MWMECHANICS_LEVELLING_H
+#pragma once
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <functional>
 
 #include <components/esm/refid.hpp>
@@ -17,10 +17,9 @@ namespace MWMechanics
     /// current Endurance, where Morrowind adds it times the Endurance at that level up. fLevelUpHealthEndMult sets
     /// healthPerEndurance, to 0.1 in Morrowind.
     inline float retroactiveHealth(
-        float startingStrength, float startingEndurance, float endurance, int level, float healthPerEndurance)
+        float startingStrength, float startingEndurance, float endurance, std::int32_t level, float healthPerEndurance)
     {
-        return std::floor(0.5f * (startingStrength + startingEndurance))
-            + healthPerEndurance * endurance * (level - 1);
+        return std::floor(0.5f * (startingStrength + startingEndurance)) + healthPerEndurance * endurance * (level - 1);
     }
 
     /// A player's base attribute as character creation set it: their race's value for their sex, plus 10 if their
@@ -43,17 +42,16 @@ namespace MWMechanics
     /// the next level. multiplier(n) is the level up multiplier for n increases, from 1 to 10. Morrowind gives x2 for
     /// 1 to 4, x3 for 5 to 7, x4 for 8 or 9 and x5 for 10, so 6 increases spend 5 for x3 and keep 1, and 14 spend 10
     /// for x5 and keep 4.
-    inline int increasesSpent(int increases, const std::function<int(int)>& multiplier)
+    inline std::int32_t increasesSpent(
+        std::int32_t increases, const std::function<std::int32_t(std::int32_t)>& multiplier)
     {
-        const int counted = std::clamp(increases, 0, 10);
+        const std::int32_t counted = std::clamp(increases, 0, 10);
         if (counted == 0)
             return 0;
-        const int wanted = multiplier(counted);
-        for (int spent = 1; spent < counted; ++spent)
+        const std::int32_t wanted = multiplier(counted);
+        for (std::int32_t spent = 1; spent < counted; ++spent)
             if (multiplier(spent) == wanted)
                 return spent;
         return counted;
     }
 }
-
-#endif

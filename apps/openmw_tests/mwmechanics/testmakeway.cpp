@@ -1,8 +1,8 @@
-#include "apps/openmw/mwmechanics/makeway.hpp"
+#include <cmath>
 
 #include <gtest/gtest.h>
 
-#include <cmath>
+#include <apps/openmw/mwmechanics/makeway.hpp>
 
 namespace MWMechanics::MakeWay
 {
