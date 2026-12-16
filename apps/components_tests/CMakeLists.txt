@@ -131,7 +131,6 @@ target_sources(
         settings/shadermanager.cpp
         settings/testvalues.cpp
         shader/automaps.cpp
-        shader/mergeshaders.cpp
         shader/parsedefines.cpp
         shader/parsefors.cpp
         shader/parselinks.cpp
