@@ -19,7 +19,8 @@ namespace MWMechanics
     inline float retroactiveHealth(
         float startingStrength, float startingEndurance, float endurance, std::int32_t level, float healthPerEndurance)
     {
-        return std::floor(0.5f * (startingStrength + startingEndurance)) + healthPerEndurance * endurance * static_cast<float>(level - 1);
+        return std::floor(0.5f * (startingStrength + startingEndurance))
+            + healthPerEndurance * endurance * static_cast<float>(level - 1);
     }
 
     /// A player's base attribute as character creation set it: their race's value for their sex, plus 10 if their
