@@ -556,6 +556,7 @@ target_sources(
                 mwmechanics/greetingstate.hpp
                 mwmechanics/inventory.hpp
                 mwmechanics/levelledlist.hpp
+                mwmechanics/levelling.hpp
                 mwmechanics/magiceffects.hpp
                 mwmechanics/mechanicsmanagerimp.hpp
                 mwmechanics/movement.hpp
