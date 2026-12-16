@@ -46,7 +46,7 @@ namespace MWGui
             std::size_t mLastActivity = 0;
             // Who gave the quest and which faction it is for. Either can be empty.
             ESM::RefId mGiver;
-            ESM::RefId mFaction;
+            ESM::RefId mFaction{};
             // Where the quest started, such as "Balmora, Guild of Fighters", and the town or region that place is in,
             // such as "Balmora". Both are empty when the game can't tell.
             std::string mPlace;

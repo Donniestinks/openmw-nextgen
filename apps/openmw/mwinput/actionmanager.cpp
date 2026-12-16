@@ -60,7 +60,7 @@ namespace MWInput
         const bool playing = !windowManager->isGuiMode();
         for (std::int32_t direction = 0; direction < static_cast<std::int32_t>(mDpadPresses.size()); ++direction)
         {
-            const SDL_GamepadButton button = sDirections[direction];
+            const SDL_GamepadButton button = sDirections[static_cast<std::size_t>(direction)];
             // A direction the player bound to an action of their own does that action instead.
             const bool down
                 = inputManager->isControllerButtonPressed(button) && !mBindingsManager->isControllerButtonBound(button);
@@ -69,7 +69,7 @@ namespace MWInput
                     != ESM::QuickKeys::Type::Unassigned;
             };
             if (const std::int32_t slot
-                = updatePress(mDpadPresses[direction], direction, down, playing, holdAssigned, dt))
+                = updatePress(mDpadPresses[static_cast<std::size_t>(direction)], direction, down, playing, holdAssigned, dt))
                 quickKey(slot);
         }
     }

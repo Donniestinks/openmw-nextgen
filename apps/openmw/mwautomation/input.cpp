@@ -7,10 +7,10 @@
 #include <stdexcept>
 #include <string>
 
-#include <SDL_events.h>
-#include <SDL_mouse.h>
-#include <SDL_timer.h>
-#include <SDL_video.h>
+#include <SDL3/SDL_events.h>
+#include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_timer.h>
+#include <SDL3/SDL_video.h>
 
 #include <components/misc/strings/lower.hpp>
 
@@ -97,10 +97,10 @@ namespace MWAutomation
         event.motion.windowID = SDL_GetWindowID(mWindow);
         event.motion.which = 0;
         event.motion.state = mMouseButtons;
-        event.motion.x = x;
-        event.motion.y = y;
-        event.motion.xrel = x - mMouseX;
-        event.motion.yrel = y - mMouseY;
+        event.motion.x = static_cast<float>(x);
+        event.motion.y = static_cast<float>(y);
+        event.motion.xrel = static_cast<float>(x - mMouseX);
+        event.motion.yrel = static_cast<float>(y - mMouseY);
         mMouseX = x;
         mMouseY = y;
         push(event);
@@ -121,8 +121,8 @@ namespace MWAutomation
         event.button.button = button;
         event.button.state = pressed ? true : false;
         event.button.clicks = 1;
-        event.button.x = mMouseX;
-        event.button.y = mMouseY;
+        event.button.x = static_cast<float>(mMouseX);
+        event.button.y = static_cast<float>(mMouseY);
         push(event);
     }
 
@@ -148,8 +148,8 @@ namespace MWAutomation
         std::int32_t width = 0;
         std::int32_t height = 0;
         SDL_GetWindowSize(mWindow, &width, &height);
-        const float fx = x / std::max(1, width);
-        const float fy = y / std::max(1, height);
+        const float fx = x / static_cast<float>(std::max(1, width));
+        const float fy = y / static_cast<float>(std::max(1, height));
         const std::size_t slot = static_cast<std::size_t>(std::clamp<std::int64_t>(id, 0, 9));
 
         SDL_Event event{};
@@ -157,7 +157,7 @@ namespace MWAutomation
         event.tfinger.timestamp = SDL_GetTicks();
         // Any touch device ID other than the mouse's own stands for the screen.
         event.tfinger.touchID = 1;
-        event.tfinger.fingerID = id;
+        event.tfinger.fingerID = static_cast<std::size_t>(id);
         event.tfinger.x = fx;
         event.tfinger.y = fy;
         event.tfinger.dx = type == SDL_EVENT_FINGER_DOWN ? 0 : fx - mFingerX[slot];

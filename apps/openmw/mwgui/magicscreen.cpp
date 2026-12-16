@@ -48,7 +48,7 @@ namespace MWGui
         {
             static const std::array<std::string_view, 6> names
                 = { "Recent", "Active", "Spells", "Powers", "Items", "Scrolls" };
-            return "#{Interface:MagicTab" + std::string(names[tab]) + "}";
+            return "#{Interface:MagicTab" + std::string(names[static_cast<std::size_t>(tab)]) + "}";
         }
 
         MWWorld::Ptr player()
@@ -389,7 +389,7 @@ namespace MWGui
                 items.push_back(static_cast<std::int32_t>(i));
 
         std::stable_sort(items.begin(), items.end(),
-            [&](std::int32_t a, std::int32_t b) { return mCastables[a].mName < mCastables[b].mName; });
+            [&](std::int32_t a, std::int32_t b) { return mCastables[static_cast<std::size_t>(a)].mName < mCastables[static_cast<std::size_t>(b)].mName; });
 
         if (mTab == Tab::Powers)
         {
@@ -403,7 +403,7 @@ namespace MWGui
         std::map<std::string, std::vector<std::int32_t>> groups;
         for (std::int32_t item : items)
         {
-            const Castable& castable = mCastables[item];
+            const Castable& castable = mCastables[static_cast<std::size_t>(item)];
             if (mTab == Tab::Spells)
             {
                 const ESM::Skill* school = store().get<ESM::Skill>().search(castable.mSchool);
@@ -442,7 +442,7 @@ namespace MWGui
             const std::vector<std::int32_t> recent = recentCastables(true);
             if (recent.empty())
                 return -1;
-            return recent[std::clamp(mRecentList.getFocus(), 0, static_cast<std::int32_t>(recent.size()) - 1)];
+            return recent[static_cast<std::size_t>(std::clamp(mRecentList.getFocus(), 0, static_cast<std::int32_t>(recent.size()) - 1))];
         }
         const std::vector<Row> rows = buildRows();
         const std::int32_t focus = mLists[static_cast<std::int32_t>(mTab)].getFocus();
@@ -485,7 +485,7 @@ namespace MWGui
 
         const std::int32_t top = sContentTop;
         const std::int32_t bottom = size.height - sContentBottomMargin;
-        const std::int32_t panelW = std::max(320, static_cast<std::int32_t>(size.width * 0.34f));
+        const std::int32_t panelW = std::max(320, static_cast<std::int32_t>(static_cast<float>(size.width) * 0.34f));
         const std::int32_t listW = size.width - 2 * sMargin - panelW - 16;
         const std::vector<Row> rows = buildRows();
         addRect(mContent, sMargin, top, listW, bottom - top, sPanelColour, 0.9f);
@@ -524,7 +524,7 @@ namespace MWGui
         {
             const std::int32_t item = focusedCastable();
             addText(mContent, x + 16, recentTop, columnW - 32, 30,
-                item >= 0 ? escaped(mCastables[item].mName) : std::string(), sFontLarge, sBrightColour);
+                item >= 0 ? escaped(mCastables[static_cast<std::size_t>(item)].mName) : std::string(), sFontLarge, sBrightColour);
             const std::int32_t hintsTop = ControllerUi::drawHints(mContent, x + 16, columnW - 32, bottom,
                 { { SDL_GAMEPAD_BUTTON_DPAD_UP, "#{Interface:QuickKeyChoose}" } });
             mQuickKeys.draw(mContent, x + 16, listTop, columnW - 32, hintsTop - 12 - listTop);
@@ -600,7 +600,7 @@ namespace MWGui
             addText(mContent, x + 20, y + 16, w - 40, 30, "#{Interface:MagicNothingReady}", sFontNormal, sDimColour);
             return;
         }
-        const Castable& castable = mCastables[item];
+        const Castable& castable = mCastables[static_cast<std::size_t>(item)];
         if (castable.mItem.isEmpty())
             addImage(mContent, x + 16, y + 16, 64, castable.mIcon);
         else
@@ -700,7 +700,7 @@ namespace MWGui
     void MagicScreen::drawEntry(
         std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h, std::int32_t item, bool focused)
     {
-        const Castable& castable = mCastables[item];
+        const Castable& castable = mCastables[static_cast<std::size_t>(item)];
         if (focused)
         {
             addRect(mContent, x, y, w, h, sAccentColour, 0.16f);
@@ -756,7 +756,7 @@ namespace MWGui
 
     void MagicScreen::drawDetails(std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h, std::int32_t item)
     {
-        const Castable& castable = mCastables[item];
+        const Castable& castable = mCastables[static_cast<std::size_t>(item)];
         addRect(mContent, x, y, w, h, sPanelColour, 0.9f);
         addRect(mContent, x, y, w, 1, sAccentColour, 0.3f);
         if (castable.mItem.isEmpty())
@@ -835,7 +835,7 @@ namespace MWGui
     {
         if (item < 0)
             return y + h;
-        const Castable& castable = mCastables[item];
+        const Castable& castable = mCastables[static_cast<std::size_t>(item)];
         std::vector<Hint> hints;
         if (!castable.mReady)
             hints.emplace_back(SDL_GAMEPAD_BUTTON_SOUTH, "#{Interface:MagicActionReady}");
@@ -897,7 +897,7 @@ namespace MWGui
         std::vector<std::pair<std::int32_t, std::int32_t>> groupStarts;
         for (std::int32_t i = 0, index = 0; i < static_cast<std::int32_t>(rows.size()); ++i)
         {
-            if (rows[i].mItem < 0)
+            if (rows[static_cast<std::size_t>(i)].mItem < 0)
             {
                 groupStarts.emplace_back(index, i);
                 continue;
@@ -919,7 +919,7 @@ namespace MWGui
 
     void MagicScreen::ready(std::int32_t item)
     {
-        const Castable castable = mCastables[item];
+        const Castable castable = mCastables[static_cast<std::size_t>(item)];
         if (castable.mReady)
             return;
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
@@ -963,7 +963,7 @@ namespace MWGui
         const std::int32_t item = focusedCastable();
         if (item < 0)
             return;
-        const Castable& castable = mCastables[item];
+        const Castable& castable = mCastables[static_cast<std::size_t>(item)];
         // Spells and powers go on a quick key by their ID. Magic items and scrolls go on as the item, so the quick
         // key readies the item's enchantment.
         if (castable.mItem.isEmpty())
@@ -976,7 +976,7 @@ namespace MWGui
 
     void MagicScreen::askDelete(std::int32_t item)
     {
-        const Castable& castable = mCastables[item];
+        const Castable& castable = mCastables[static_cast<std::size_t>(item)];
         if (castable.mKind != Castable::Kind::Spell)
             return;
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();

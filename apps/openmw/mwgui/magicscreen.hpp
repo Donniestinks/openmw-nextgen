@@ -61,8 +61,8 @@ namespace MWGui
             };
             Kind mKind = Kind::Spell;
             // The spell's ID, or the item's record ID
-            ESM::RefId mId;
-            MWWorld::Ptr mItem;
+            ESM::RefId mId{};
+            MWWorld::Ptr mItem{};
             std::string mName;
             const ESM::EffectList* mEffects = nullptr;
             // The first effect's icon, for spells and powers

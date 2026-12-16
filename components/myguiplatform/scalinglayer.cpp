@@ -162,7 +162,9 @@ namespace MyGUIPlatform
         const MyGUI::IntCoord& coord, const MyGUI::IntSize& layer, const MyGUI::IntSize& screen, float scale)
     {
         const auto toScreen = [scale](std::int32_t value, std::int32_t layerSize, std::int32_t screenSize) {
-            return static_cast<std::int32_t>(std::lround((value - layerSize / 2.f) * scale + screenSize / 2.f));
+            return static_cast<std::int32_t>(std::lround(
+                (static_cast<float>(value) - static_cast<float>(layerSize) / 2.f) * scale
+                + static_cast<float>(screenSize) / 2.f));
         };
         const std::int32_t left = toScreen(coord.left, layer.width, screen.width);
         const std::int32_t top = toScreen(coord.top, layer.height, screen.height);

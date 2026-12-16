@@ -52,7 +52,7 @@ namespace MWGui
         std::string tabKey(std::int32_t tab)
         {
             static const std::array<std::string_view, 3> names = { "Character", "Skills", "Factions" };
-            return "#{Interface:StatsTab" + std::string(names[tab]) + "}";
+            return "#{Interface:StatsTab" + std::string(names[static_cast<std::size_t>(tab)]) + "}";
         }
 
         MWWorld::Ptr player()
@@ -324,7 +324,7 @@ namespace MWGui
                 break;
             case SDL_GAMEPAD_BUTTON_SOUTH:
                 if (mTab == Tab::Character && !mQuestLinesFocused && !mTiles.empty()
-                    && mTiles[mTileFocus].first.mKind == Info::Kind::Quests)
+                    && mTiles[static_cast<std::size_t>(mTileFocus)].first.mKind == Info::Kind::Quests)
                 {
                     focusQuestLines(true);
                     redraw();
@@ -401,7 +401,7 @@ namespace MWGui
 
         const std::int32_t top = sContentTop;
         const std::int32_t bottom = size.height - sContentBottomMargin;
-        const std::int32_t panelW = std::max(320, static_cast<std::int32_t>(size.width * 0.36f));
+        const std::int32_t panelW = std::max(320, static_cast<std::int32_t>(static_cast<float>(size.width) * 0.36f));
         const std::int32_t listW = size.width - 2 * sMargin - panelW - 16;
         drawList(sMargin, top, listW, bottom - top);
 
@@ -414,7 +414,7 @@ namespace MWGui
         }
         ControllerList& list = currentList();
         list.setFocus(std::clamp(list.getFocus(), 0, static_cast<std::int32_t>(entries.size()) - 1));
-        drawDetails(px, top, panelW, bottom - top, entries[list.getFocus()]);
+        drawDetails(px, top, panelW, bottom - top, entries[static_cast<std::size_t>(list.getFocus())]);
 
         // The button hint for jumping between the groups of the list, when there is more than one.
         if (groupStarts(buildRows(entries)).size() > 1)
@@ -435,7 +435,7 @@ namespace MWGui
     {
         const std::int32_t top = sContentTop;
         const std::int32_t bottom = mMainWidget->getHeight() - sContentBottomMargin;
-        const std::int32_t panelW = std::max(320, static_cast<std::int32_t>(width * 0.36f));
+        const std::int32_t panelW = std::max(320, static_cast<std::int32_t>(static_cast<float>(width) * 0.36f));
         const std::int32_t leftW = width - 2 * sMargin - panelW - 16;
         const std::int32_t x = sMargin;
 
@@ -454,8 +454,8 @@ namespace MWGui
             std::int32_t tileX = x;
             for (std::int32_t i = 0; i < count; ++i)
             {
-                const std::int32_t tileW = room * weights[i] / sum;
-                mTiles.emplace_back(infos[i], MyGUI::IntCoord(tileX, y, tileW, h));
+                const std::int32_t tileW = room * weights[static_cast<std::size_t>(i)] / sum;
+                mTiles.emplace_back(infos[static_cast<std::size_t>(i)], MyGUI::IntCoord(tileX, y, tileW, h));
                 tileX += tileW + sTileGap;
             }
             y += h + sTileGap;
@@ -472,11 +472,11 @@ namespace MWGui
         for (const ESM::Attribute& attribute : store().get<ESM::Attribute>())
             attributes.push_back(Info{ Kind::Attribute, attribute.mId });
         const std::size_t half = attributes.size() / 2;
-        row(std::vector<Info>(attributes.begin(), attributes.begin() + half), 84);
-        row(std::vector<Info>(attributes.begin() + half, attributes.end()), 84);
+        row(std::vector<Info>(attributes.begin(), attributes.begin() + static_cast<std::ptrdiff_t>(half)), 84);
+        row(std::vector<Info>(attributes.begin() + static_cast<std::ptrdiff_t>(half), attributes.end()), 84);
 
         mTileFocus = std::clamp(mTileFocus, 0, static_cast<std::int32_t>(mTiles.size()) - 1);
-        if (mTiles[mTileFocus].first.mKind != Kind::Quests)
+        if (mTiles[static_cast<std::size_t>(mTileFocus)].first.mKind != Kind::Quests)
             focusQuestLines(false);
         for (std::size_t i = 0; i < mTiles.size(); ++i)
         {
@@ -490,14 +490,14 @@ namespace MWGui
             addPointerTarget(mContent, coord.left, coord.top, coord.width, coord.height, select, select);
         }
 
-        drawDetails(width - sMargin - panelW, top, panelW, bottom - top, mTiles[mTileFocus].first);
+        drawDetails(width - sMargin - panelW, top, panelW, bottom - top, mTiles[static_cast<std::size_t>(mTileFocus)].first);
     }
 
     void StatsScreen::drawBar(
         std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h, float fraction, const MyGUI::Colour& colour)
     {
         addRect(mContent, x, y, w, h, MyGUI::Colour::Black, 0.6f);
-        const std::int32_t filled = static_cast<std::int32_t>(std::round(w * std::clamp(fraction, 0.f, 1.f)));
+        const std::int32_t filled = static_cast<std::int32_t>(std::round(static_cast<float>(w) * std::clamp(fraction, 0.f, 1.f)));
         if (filled > 0)
             addRect(mContent, x, y, filled, h, colour, 0.9f);
     }
@@ -559,7 +559,7 @@ namespace MWGui
                 if (text->getTextSize().width > barW)
                     text->setCaption(progress);
                 drawBar(barX, y + 40, barW, 10,
-                    total > 0 ? static_cast<float>(npcStats.getLevelProgress()) / total : 0.f, sAccentColour);
+                    total > 0 ? static_cast<float>(npcStats.getLevelProgress()) / static_cast<float>(total) : 0.f, sAccentColour);
                 break;
             }
             case Kind::Quests:
@@ -574,7 +574,7 @@ namespace MWGui
                 const std::int32_t barX = x + 104;
                 const std::int32_t barW = w - 104 - 16;
                 drawBar(barX, y + 40, barW, 10,
-                    completion.mTotal > 0 ? static_cast<float>(completion.mFinished) / completion.mTotal : 0.f,
+                    completion.mTotal > 0 ? static_cast<float>(completion.mFinished) / static_cast<float>(completion.mTotal) : 0.f,
                     sAccentColour);
                 break;
             }
@@ -708,7 +708,7 @@ namespace MWGui
             else if (row.mEntry == -2)
                 addText(mContent, x + 16, rowY, w - 32, 24, row.mHeader, sFontNormal, sDimColour);
             else
-                drawEntry(x + 4, rowY, w - 8, sEntryHeight - 2, entries[row.mEntry], focused);
+                drawEntry(x + 4, rowY, w - 8, sEntryHeight - 2, entries[static_cast<std::size_t>(row.mEntry)], focused);
         };
         const std::int32_t top = y + 8;
         const std::int32_t listBottom = y + h - 4;
@@ -747,7 +747,7 @@ namespace MWGui
                     attributeName(skill->mData.mAttribute), sFontSmall, sDimColour);
                 // Progress toward the skill's next increase.
                 const std::int32_t percent = skillProgressPercent(info.mId);
-                drawBar(x + w - 8 - 220, y + 33, 160, 6, percent / 100.f, sAccentColour);
+                drawBar(x + w - 8 - 220, y + 33, 160, 6, static_cast<float>(percent) / 100.f, sAccentColour);
                 addText(mContent, x + w - 8 - 52, y + 26, 52, 20, std::to_string(percent) + "%", sFontSmall, sDimColour,
                     MyGUI::Align::Right | MyGUI::Align::VCenter);
                 break;
@@ -783,7 +783,7 @@ namespace MWGui
                     const auto it = ranks.find(info.mId);
                     const std::int32_t rank = it != ranks.end() ? std::max(0, it->second) : 0;
                     if (rank < static_cast<std::int32_t>(faction->mRanks.size()))
-                        second = escaped(faction->mRanks[rank]);
+                        second = escaped(faction->mRanks[static_cast<std::size_t>(rank)]);
                     addText(mContent, x + w - valueW - 8, y + 2, valueW, 26,
                         "#{Interface:StatsRank} " + std::to_string(rank + 1) + " / "
                             + std::to_string(rankCount(*faction)),
@@ -1076,7 +1076,7 @@ namespace MWGui
                 const std::int32_t percent = skillProgressPercent(info.mId);
                 ty = drawValueRow(
                     innerX, ty, innerW, "#{Interface:StatsProgress}", std::to_string(percent) + "%", sBrightColour);
-                drawBar(innerX, ty, innerW, 8, percent / 100.f, sAccentColour);
+                drawBar(innerX, ty, innerW, 8, static_cast<float>(percent) / 100.f, sAccentColour);
                 ty += 18;
                 ty = drawValueRow(innerX, ty, innerW, "#{sSpecialization}",
                     "#{" + std::string(ESM::Class::sGmstSpecializationIds[skill->mData.mSpecialization]) + "}",
@@ -1119,7 +1119,7 @@ namespace MWGui
                 title(escaped(faction->mName),
                     expelled
                         ? std::string("#{sExpelled}")
-                        : (rank < static_cast<std::int32_t>(faction->mRanks.size()) ? escaped(faction->mRanks[rank])
+                        : (rank < static_cast<std::int32_t>(faction->mRanks.size()) ? escaped(faction->mRanks[static_cast<std::size_t>(rank)])
                                                                                     : std::string()),
                     {});
                 ty = drawValueRow(innerX, ty, innerW, "#{sReputation}",
@@ -1127,7 +1127,7 @@ namespace MWGui
                 const std::int32_t next = rank + 1;
                 if (expelled)
                     break;
-                if (next >= static_cast<std::int32_t>(faction->mRanks.size()) || faction->mRanks[next].empty())
+                if (next >= static_cast<std::int32_t>(faction->mRanks.size()) || faction->mRanks[static_cast<std::size_t>(next)].empty())
                 {
                     ty += 8;
                     ty = drawParagraph(innerX, ty, innerW, "#{Interface:StatsHighestRank}", sFontNormal, sTextColour);
@@ -1135,8 +1135,8 @@ namespace MWGui
                 }
 
                 // What the next rank needs, green where the player meets it, and red where they don't.
-                heading("#{sNextRank} " + escaped(faction->mRanks[next]));
-                const ESM::RankData& needs = faction->mData.mRankData[next];
+                heading("#{sNextRank} " + escaped(faction->mRanks[static_cast<std::size_t>(next)]));
+                const ESM::RankData& needs = faction->mData.mRankData[static_cast<std::size_t>(next)];
                 const auto needRow = [&](const std::string& label, std::int32_t have, std::int32_t need) {
                     ty = drawValueRow(innerX, ty, innerW, label, std::to_string(have) + " / " + std::to_string(need),
                         have >= need ? sBetterColour : sWorseColour);
@@ -1191,7 +1191,7 @@ namespace MWGui
             moveOnTiles(dx, dy);
             // The Quests tile is at the right of the tiles, so moving right from it goes into its breakdown.
             if (dx > 0 && mTileFocus == before && !mTiles.empty()
-                && mTiles[mTileFocus].first.mKind == Info::Kind::Quests)
+                && mTiles[static_cast<std::size_t>(mTileFocus)].first.mKind == Info::Kind::Quests)
                 focusQuestLines(true);
         }
         else if (dy != 0)
@@ -1210,16 +1210,16 @@ namespace MWGui
         if (mTiles.empty())
             return;
         const MyGUI::IntCoord& from
-            = mTiles[std::clamp(mTileFocus, 0, static_cast<std::int32_t>(mTiles.size()) - 1)].second;
-        const float fromX = from.left + from.width / 2.f;
-        const float fromY = from.top + from.height / 2.f;
+            = mTiles[static_cast<std::size_t>(std::clamp(mTileFocus, 0, static_cast<std::int32_t>(mTiles.size()) - 1))].second;
+        const float fromX = static_cast<float>(from.left) + static_cast<float>(from.width) / 2.f;
+        const float fromY = static_cast<float>(from.top) + static_cast<float>(from.height) / 2.f;
         float best = std::numeric_limits<float>::max();
         for (std::size_t i = 0; i < mTiles.size(); ++i)
         {
             const MyGUI::IntCoord& to = mTiles[i].second;
-            const float offsetX = to.left + to.width / 2.f - fromX;
-            const float offsetY = to.top + to.height / 2.f - fromY;
-            const float along = dx != 0 ? offsetX * dx : offsetY * dy;
+            const float offsetX = static_cast<float>(to.left) + static_cast<float>(to.width) / 2.f - fromX;
+            const float offsetY = static_cast<float>(to.top) + static_cast<float>(to.height) / 2.f - fromY;
+            const float along = dx != 0 ? offsetX * static_cast<float>(dx) : offsetY * static_cast<float>(dy);
             // How far the tile is to the side, as the gap between the two tiles' edges. Tiles that overlap the
             // current one to the side count as in line, such as the wide level tile below the race tile.
             const float across = dx != 0
@@ -1266,7 +1266,7 @@ namespace MWGui
         list.setFocus(next != starts.end() ? *next : starts.front());
         // The group's header goes to the top of the list, so the whole group shows.
         for (std::int32_t i = 1; i < static_cast<std::int32_t>(rows.size()); ++i)
-            if (rows[i].mEntry == list.getFocus())
+            if (rows[static_cast<std::size_t>(i)].mEntry == list.getFocus())
                 list.setScroll(i - 1);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
         redraw();

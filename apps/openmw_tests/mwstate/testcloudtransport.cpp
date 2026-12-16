@@ -153,7 +153,7 @@ namespace MWState
                 {
                     const std::int32_t piece
                         = static_cast<std::int32_t>(std::min<std::size_t>(data.size() - sent, 65536));
-                    const auto written = ::send(client, data.data() + sent, piece, sSendFlags);
+                    const auto written = ::send(client, data.data() + sent, static_cast<std::size_t>(piece), sSendFlags);
                     if (written <= 0)
                         return false;
                     sent += static_cast<std::size_t>(written);

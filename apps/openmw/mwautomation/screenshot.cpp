@@ -61,7 +61,7 @@ namespace MWAutomation
             {
                 // Row 0 of the result is the bottom row of the cropped area.
                 const std::int32_t sourceRow = image.t() - (y + height) + row;
-                std::memcpy(result->data(0, row), image.data(x, sourceRow), width * pixelSize);
+                std::memcpy(result->data(0, static_cast<std::uint32_t>(row)), image.data(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(sourceRow)), static_cast<std::uint32_t>(width) * pixelSize);
             }
             return result;
         }
@@ -129,8 +129,8 @@ namespace MWAutomation
             image = crop(*image, *request.mCrop);
         if (request.mScale > 0 && request.mScale < 1)
         {
-            const std::int32_t width = std::max(1, static_cast<std::int32_t>(image->s() * request.mScale));
-            const std::int32_t height = std::max(1, static_cast<std::int32_t>(image->t() * request.mScale));
+            const std::int32_t width = std::max(1, static_cast<std::int32_t>(static_cast<float>(image->s()) * request.mScale));
+            const std::int32_t height = std::max(1, static_cast<std::int32_t>(static_cast<float>(image->t()) * request.mScale));
             image->scaleImage(width, height, 1);
         }
         write(*image, request.mPath);

@@ -55,11 +55,11 @@ namespace MWGui
             std::int32_t mAtLeast = 0;
             bool mFinished = false;
             // Someone who must have died.
-            ESM::RefId mDead;
+            ESM::RefId mDead{};
             // An item the player must carry.
-            ESM::RefId mCarried;
+            ESM::RefId mCarried{};
             // A global variable, such as one that counts votes.
-            std::string mGlobal;
+            std::string mGlobal{};
 
             bool operator==(const Condition& other) const = default;
         };
@@ -69,7 +69,7 @@ namespace MWGui
         struct Target
         {
             QuestTargets::Task mTask = QuestTargets::Task::Talk;
-            ESM::RefId mObject;
+            ESM::RefId mObject{};
             ESM::RefId mCell;
             // How many of the object must be dead or carried, for Kill and Fetch.
             std::int32_t mCount = 1;
@@ -134,11 +134,11 @@ namespace MWGui
             std::function<std::int32_t(const ESM::RefId&)> mStage;
             std::function<bool(const ESM::RefId&)> mFinished;
             // Whether anyone of the ID has died.
-            std::function<bool(const ESM::RefId&)> mDead;
+            std::function<bool(const ESM::RefId&)> mDead{};
             // How many of the item the player carries.
-            std::function<std::int32_t(const ESM::RefId&)> mCarried;
+            std::function<std::int32_t(const ESM::RefId&)> mCarried{};
             // A global variable's value.
-            std::function<float(std::string_view)> mGlobal;
+            std::function<float(std::string_view)> mGlobal{};
         };
 
         /// Reads the corrections from the text of questcorrections.yaml. An entry that can't be read is left out, and

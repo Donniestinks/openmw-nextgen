@@ -122,7 +122,7 @@ namespace MWGui::QuestCompletion
                     }
             const bool anyStarted = std::any_of(started.begin(), started.end(), [](std::int32_t n) { return n > 0; });
             const std::vector<std::int32_t>& by = anyStarted ? started : sizes;
-            const std::size_t chosen = std::max_element(by.begin(), by.end()) - by.begin();
+            const std::size_t chosen = static_cast<std::size_t>(std::max_element(by.begin(), by.end()) - by.begin());
             for (std::size_t b = 0; b < choice.mBranches.size(); ++b)
             {
                 if (b == chosen)
@@ -144,7 +144,7 @@ namespace MWGui::QuestCompletion
             const Group& group = groups[g];
             const auto line = std::find_if(
                 data.mLines.begin(), data.mLines.end(), [&](const Match& match) { return groupMatches(match, group); });
-            Line& counted = lines[line - data.mLines.begin()];
+            Line& counted = lines[static_cast<std::size_t>(line - data.mLines.begin())];
             ++counted.mTotal;
             ++result.mTotal;
             if (!group.mStarted)

@@ -785,6 +785,7 @@ target_sources(
         mwrender/pingpongcanvas.cpp
         mwrender/pingpongcull.cpp
         mwrender/pixels.cpp
+        mwrender/placingpreview.cpp
         mwrender/postprocessor.cpp
         mwrender/precipitationocclusion.cpp
         mwrender/recastmesh.cpp
@@ -896,6 +897,7 @@ target_sources(
                 mwrender/pingpongcanvas.hpp
                 mwrender/pingpongcull.hpp
                 mwrender/pixels.hpp
+                mwrender/placingpreview.hpp
                 mwrender/postprocessor.hpp
                 mwrender/precipitationocclusion.hpp
                 mwrender/recastmesh.hpp

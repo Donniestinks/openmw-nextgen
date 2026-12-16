@@ -53,9 +53,9 @@ namespace MWGui
         void drawBar(MyGUI::Widget* parent, std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h,
             std::int32_t value, std::int32_t most)
         {
-            const float fraction = most > 0 ? std::clamp(static_cast<float>(value) / most, 0.f, 1.f) : 0.f;
+            const float fraction = most > 0 ? std::clamp(static_cast<float>(value) / static_cast<float>(most), 0.f, 1.f) : 0.f;
             addRect(parent, x, y, w, h, MyGUI::Colour::Black, 0.6f);
-            addRect(parent, x, y, std::max(2, static_cast<std::int32_t>(w * fraction)), h, sAccentColour, 0.8f);
+            addRect(parent, x, y, std::max(2, static_cast<std::int32_t>(static_cast<float>(w) * fraction)), h, sAccentColour, 0.8f);
         }
     }
 
@@ -156,7 +156,7 @@ namespace MWGui
         std::stable_sort(mItems.begin(), mItems.end(), [this](const MWWorld::Ptr& a, const MWWorld::Ptr& b) {
             const auto [valueA, mostA] = itemValues(a);
             const auto [valueB, mostB] = itemValues(b);
-            return static_cast<float>(valueA) / std::max(1, mostA) < static_cast<float>(valueB) / std::max(1, mostB);
+            return static_cast<float>(valueA) / static_cast<float>(std::max(1, mostA)) < static_cast<float>(valueB) / static_cast<float>(std::max(1, mostB));
         });
         mList.setFocus(std::clamp(mList.getFocus(), 0, std::max(0, static_cast<std::int32_t>(mItems.size()) - 1)));
 
@@ -279,7 +279,7 @@ namespace MWGui
         // The highlighted item, larger.
         if (!mItems.empty())
         {
-            const MWWorld::Ptr& item = mItems[mList.getFocus()];
+            const MWWorld::Ptr& item = mItems[static_cast<std::size_t>(mList.getFocus())];
             const auto [value, most] = itemValues(item);
             ry += 20;
             addRect(mRoot, x + 16, ry, w - 32, 1, sAccentColour, 0.2f);
@@ -345,7 +345,7 @@ namespace MWGui
         const std::int32_t focus = mList.getFocus();
         if (mItems.empty() || focus >= static_cast<std::int32_t>(mItems.size()))
             return;
-        const MWWorld::Ptr item = mItems[focus];
+        const MWWorld::Ptr item = mItems[static_cast<std::size_t>(focus)];
         if (mRepair != nullptr)
             mRepair->onRepairItem(nullptr, item);
         else

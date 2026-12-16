@@ -70,7 +70,7 @@ namespace MWState
         {
             QuickSaveHistory history;
             for (std::size_t i = 0; i < sQuickSavesAlwaysKept; ++i)
-                history.save(i * 10.0);
+                history.save(static_cast<double>(i) * 10.0);
             EXPECT_EQ(history.thin(), 0);
             EXPECT_EQ(history.timesPlayed().size(), sQuickSavesAlwaysKept);
         }

@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include <SDL_events.h>
+#include <SDL3/SDL_events.h>
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
@@ -37,7 +37,7 @@ namespace MWGui
             // Why the player can't pick the entry, such as not having enough gold. Empty when they can.
             std::string mUnavailable;
             // The entry's picture: an item's icon, or an image such as a skill's icon.
-            MWWorld::Ptr mItem;
+            MWWorld::Ptr mItem{};
             std::string mIcon;
             // Labelled values and paragraphs for the details panel
             std::vector<std::pair<std::string, std::string>> mFacts;

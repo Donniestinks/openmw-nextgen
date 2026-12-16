@@ -21,8 +21,8 @@ namespace MWGui::JournalLayout
     Columns columns(std::int32_t rowWidth)
     {
         Columns result;
-        result.mPlace = std::min(sPlaceWidth, static_cast<std::int32_t>(rowWidth * sPlaceShare));
-        result.mFaction = std::min(sFactionWidth, static_cast<std::int32_t>(rowWidth * sFactionShare));
+        result.mPlace = std::min(sPlaceWidth, static_cast<std::int32_t>(static_cast<float>(rowWidth) * sPlaceShare));
+        result.mFaction = std::min(sFactionWidth, static_cast<std::int32_t>(static_cast<float>(rowWidth) * sFactionShare));
         result.mName = std::max(0, rowWidth - sRightEdge - result.mPlace - result.mFaction - sNameLeft - sNameGap);
         return result;
     }

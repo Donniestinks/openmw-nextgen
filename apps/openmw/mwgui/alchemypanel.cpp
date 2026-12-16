@@ -468,7 +468,7 @@ namespace MWGui
         const MWWorld::Ptr item = row->mItem;
         if (const std::int32_t slot = potionSlotOf(item); slot >= 0)
         {
-            mWindow.mAlchemy->removeIngredient(slot);
+            mWindow.mAlchemy->removeIngredient(static_cast<std::size_t>(slot));
             MWBase::Environment::get().getWindowManager()->playSound(item.getClass().getDownSoundId(item));
         }
         else if (mWindow.mAlchemy->addIngredient(item) >= 0)

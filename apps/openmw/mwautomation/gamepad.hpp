@@ -4,8 +4,8 @@
 #include <cstdint>
 #include <string_view>
 
-#include <SDL_gamecontroller.h>
-#include <SDL_joystick.h>
+#include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_joystick.h>
 
 namespace MWAutomation
 {

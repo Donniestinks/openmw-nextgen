@@ -91,7 +91,7 @@ namespace MWGui
     void WaitDialogProgressBar::drawPanel()
     {
         drawProgressPanel(mPanel, std::to_string(mCurrent) + " / " + std::to_string(mTotal) + " #{Interface:RestHours}",
-            mTotal > 0 ? static_cast<float>(mCurrent) / mTotal : 0.f);
+            mTotal > 0 ? static_cast<float>(mCurrent) / static_cast<float>(mTotal) : 0.f);
     }
 
     // ---------------------------------------------------------------------------------------------------------
@@ -148,8 +148,8 @@ namespace MWGui
         const std::int32_t range = static_cast<std::int32_t>(mHourSlider->getScrollRange());
         const std::int32_t position
             = std::clamp(static_cast<std::int32_t>(mHourSlider->getScrollPosition()) + delta, 0, range - 1);
-        mHourSlider->setScrollPosition(position);
-        onHourSliderChangedPosition(mHourSlider, position);
+        mHourSlider->setScrollPosition(static_cast<std::size_t>(position));
+        onHourSliderChangedPosition(mHourSlider, static_cast<std::size_t>(position));
         drawPanel();
     }
 

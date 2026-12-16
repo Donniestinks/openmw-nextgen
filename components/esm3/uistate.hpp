@@ -17,7 +17,7 @@ namespace ESM
     /// An item that recently entered the player's inventory, and whether the player has seen it in a list.
     struct RecentItem
     {
-        ESM::RefId mItem;
+        ESM::RefId mItem{};
         bool mSeen = false;
     };
 

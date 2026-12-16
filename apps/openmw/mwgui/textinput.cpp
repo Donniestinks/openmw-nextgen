@@ -90,14 +90,14 @@ namespace MWGui
         // The last row has fewer, wider keys, so moving into or out of it keeps roughly the same place across.
         const std::int32_t rows = static_cast<std::int32_t>(sKeyRows.size()) + 1;
         const auto rowLength = [&](std::int32_t row) {
-            return row < static_cast<std::int32_t>(sKeyRows.size()) ? static_cast<std::int32_t>(sKeyRows[row].size())
+            return row < static_cast<std::int32_t>(sKeyRows.size()) ? static_cast<std::int32_t>(sKeyRows[static_cast<std::size_t>(row)].size())
                                                                     : static_cast<std::int32_t>(Key_Count);
         };
         if (dy != 0)
         {
             const std::int32_t newRow = (mKeyRow + dy + rows) % rows;
-            const float across = (mKeyColumn + 0.5f) / rowLength(mKeyRow);
-            mKeyColumn = std::min(static_cast<std::int32_t>(across * rowLength(newRow)), rowLength(newRow) - 1);
+            const float across = (static_cast<float>(mKeyColumn) + 0.5f) / static_cast<float>(rowLength(mKeyRow));
+            mKeyColumn = std::min(static_cast<std::int32_t>(across * static_cast<float>(rowLength(newRow))), rowLength(newRow) - 1);
             mKeyRow = newRow;
         }
         if (dx != 0)
@@ -134,7 +134,7 @@ namespace MWGui
             if (mShift)
                 upper = !upper;
             mShift = false;
-            std::string key = sKeyRows[mKeyRow][mKeyColumn];
+            std::string key = sKeyRows[static_cast<std::size_t>(mKeyRow)][static_cast<std::size_t>(mKeyColumn)];
             if (!upper)
                 std::transform(
                     key.begin(), key.end(), key.begin(), [](char c) { return static_cast<char>(std::tolower(c)); });
@@ -184,7 +184,7 @@ namespace MWGui
         {
             const bool special = row == static_cast<std::int32_t>(sKeyRows.size());
             const std::int32_t count
-                = special ? static_cast<std::int32_t>(Key_Count) : static_cast<std::int32_t>(sKeyRows[row].size());
+                = special ? static_cast<std::int32_t>(Key_Count) : static_cast<std::int32_t>(sKeyRows[static_cast<std::size_t>(row)].size());
             const std::int32_t keyW = special ? (keysW - (count - 1) * sKeyGap) / count : sKeySize;
             for (std::int32_t column = 0; column < count; ++column)
             {
@@ -198,7 +198,7 @@ namespace MWGui
                 }
                 std::string caption;
                 if (!special)
-                    caption = sKeyRows[row][column];
+                    caption = sKeyRows[static_cast<std::size_t>(row)][static_cast<std::size_t>(column)];
                 else if (column == Key_Space)
                     caption = "#{Interface:KeyboardSpace}";
                 else if (column == Key_Delete)

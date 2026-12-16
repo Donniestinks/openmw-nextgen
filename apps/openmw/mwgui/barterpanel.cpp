@@ -177,8 +177,8 @@ namespace MWGui
         for (std::size_t i = 0; i < order.size(); ++i)
             order[i] = static_cast<std::int32_t>(i);
         std::stable_sort(order.begin(), order.end(), [&](std::int32_t a, std::int32_t b) {
-            const MWWorld::Ptr& left = mEntries[a].mStack.mBase;
-            const MWWorld::Ptr& right = mEntries[b].mStack.mBase;
+            const MWWorld::Ptr& left = mEntries[static_cast<std::size_t>(a)].mStack.mBase;
+            const MWWorld::Ptr& right = mEntries[static_cast<std::size_t>(b)].mStack.mBase;
             if (itemGroup(left) != itemGroup(right))
                 return itemGroup(left) < itemGroup(right);
             const std::int32_t leftValue = left.getClass().getValue(left);
@@ -194,15 +194,15 @@ namespace MWGui
         std::int32_t groups = 0;
         for (std::size_t i = 0; i < order.size(); ++i)
         {
-            const MWWorld::Ptr& item = mEntries[order[i]].mStack.mBase;
-            if (i == 0 || itemGroup(item) != itemGroup(mEntries[order[i - 1]].mStack.mBase))
+            const MWWorld::Ptr& item = mEntries[static_cast<std::size_t>(order[i])].mStack.mBase;
+            if (i == 0 || itemGroup(item) != itemGroup(mEntries[static_cast<std::size_t>(order[i - 1])].mStack.mBase))
                 ++groups;
         }
         std::vector<Row> rows;
         for (std::size_t i = 0; i < order.size(); ++i)
         {
-            const ItemGroup group = itemGroup(mEntries[order[i]].mStack.mBase);
-            if (groups > 1 && (i == 0 || group != itemGroup(mEntries[order[i - 1]].mStack.mBase)))
+            const ItemGroup group = itemGroup(mEntries[static_cast<std::size_t>(order[i])].mStack.mBase);
+            if (groups > 1 && (i == 0 || group != itemGroup(mEntries[static_cast<std::size_t>(order[i - 1])].mStack.mBase)))
                 rows.push_back(Row{ itemGroupKey(group), -1 });
             rows.push_back(Row{ {}, order[i] });
         }
@@ -231,7 +231,7 @@ namespace MWGui
             MyGUI::Gui::getInstance().destroyWidget(mRoot->getChildAt(0));
 
         const MyGUI::IntSize size = mRoot->getSize();
-        const std::int32_t x = static_cast<std::int32_t>(size.width * sPanelLeft);
+        const std::int32_t x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
         const std::int32_t w = size.width - sPanelMargin - x;
         addRect(mRoot, x, sPanelTop, w, sPanelBottom - sPanelTop, sPanelBackColour);
         addRect(mRoot, x, sPanelTop, w, 1, sAccentColour, 0.6f);
@@ -274,7 +274,7 @@ namespace MWGui
         const std::int32_t contentTop = sPanelTop + 82;
         addRect(mRoot, x + 20, contentTop - 6, w - 40, 1, sAccentColour, 0.2f);
 
-        const std::int32_t listW = static_cast<std::int32_t>(w * 0.54f);
+        const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
         drawList(x + 8, contentTop, listW - 8, sPanelBottom - 8 - contentTop, buildRows());
         addRect(mRoot, x + listW + 4, contentTop, 1, sPanelBottom - 16 - contentTop, sAccentColour, 0.15f);
         drawDetails(x + listW + 8, contentTop - 10, w - listW - 8, sPanelBottom - contentTop + 10, focusedEntry());
@@ -295,7 +295,7 @@ namespace MWGui
                 addRect(mRoot, x + 8, rowY + 23, w - 16, 1, sAccentColour, 0.25f);
                 return;
             }
-            const Entry& entry = mEntries[row.mEntry];
+            const Entry& entry = mEntries[static_cast<std::size_t>(row.mEntry)];
             const MWWorld::Ptr& ptr = entry.mStack.mBase;
             const std::int32_t rh = sEntryHeight - 2;
             if (entry.mInDeal > 0)
@@ -371,7 +371,7 @@ namespace MWGui
         std::vector<std::pair<SDL_GamepadButton, std::string>> hints;
         if (entryIndex >= 0)
         {
-            const Entry& entry = mEntries[entryIndex];
+            const Entry& entry = mEntries[static_cast<std::size_t>(entryIndex)];
             // A puts one more in, until the whole stack is in the deal, and then takes it all back out.
             const bool allInDeal = entry.mAvailable == 0;
             hints.emplace_back(SDL_GAMEPAD_BUTTON_SOUTH,
@@ -458,10 +458,10 @@ namespace MWGui
 
         if (entryIndex < 0)
             return;
-        const Entry& entry = mEntries[entryIndex];
+        const Entry& entry = mEntries[static_cast<std::size_t>(entryIndex)];
         const MWWorld::Ptr& ptr = entry.mStack.mBase;
         ItemStack shown = entry.mStack;
-        shown.mCount = entry.mAvailable + entry.mInDeal;
+        shown.mCount = static_cast<std::size_t>(entry.mAvailable + entry.mInDeal);
         const std::int32_t headerBottom = drawHeader(mRoot, x, y, w, shown, mSelling);
 
         // What a bought item would replace, as on the loot panel.
@@ -547,7 +547,7 @@ namespace MWGui
             case SDL_GAMEPAD_BUTTON_SOUTH:
                 if (const std::int32_t entry = focusedEntry(); entry >= 0)
                 {
-                    const Entry& item = mEntries[entry];
+                    const Entry& item = mEntries[static_cast<std::size_t>(entry)];
                     const std::int32_t stack = item.mAvailable + item.mInDeal;
                     changeDeal(entry, BarterQuantity::afterPress(item.mInDeal, stack) - item.mInDeal);
                 }
@@ -600,7 +600,7 @@ namespace MWGui
         TradeItemModel* ownModel = playerModel();
         if (merchantModel == nullptr || ownModel == nullptr || count == 0)
             return;
-        const Entry entry = mEntries[entryIndex];
+        const Entry entry = mEntries[static_cast<std::size_t>(entryIndex)];
         count = std::clamp(count, -entry.mInDeal, entry.mAvailable);
         if (count == 0)
             return;
@@ -623,16 +623,16 @@ namespace MWGui
             const std::int32_t index = indexIn(source, false);
             if (index < 0)
                 return;
-            other->borrowItemToUs(index, source, count);
-            source->borrowItemFromUs(index, count);
+            other->borrowItemToUs(index, source, static_cast<std::size_t>(count));
+            source->borrowItemFromUs(index, static_cast<std::size_t>(count));
         }
         else
         {
             const std::int32_t index = indexIn(other, true);
             if (index < 0)
                 return;
-            source->returnItemBorrowedFromUs(index, other, -count);
-            other->returnItemBorrowedToUs(index, -count);
+            source->returnItemBorrowedFromUs(index, other, static_cast<std::size_t>(-count));
+            other->returnItemBorrowedToUs(index, static_cast<std::size_t>(-count));
         }
         MWBase::Environment::get().getWindowManager()->playSound(
             count > 0 ? item.getClass().getUpSoundId(item) : item.getClass().getDownSoundId(item));
@@ -647,7 +647,7 @@ namespace MWGui
         const std::int32_t entry = focusedEntry();
         if (entry < 0)
             return;
-        const Entry& item = mEntries[entry];
+        const Entry& item = mEntries[static_cast<std::size_t>(entry)];
         // The slide counts from how many were in the deal when it started.
         if (started)
         {
@@ -682,7 +682,7 @@ namespace MWGui
         std::vector<std::pair<std::int32_t, std::int32_t>> groupStarts;
         for (std::int32_t i = 0, index = 0; i < static_cast<std::int32_t>(rows.size()); ++i)
         {
-            if (rows[i].mEntry < 0)
+            if (rows[static_cast<std::size_t>(i)].mEntry < 0)
             {
                 groupStarts.emplace_back(index, i);
                 continue;

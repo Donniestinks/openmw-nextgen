@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <functional>
 
-#include <SDL_gamecontroller.h>
+#include <SDL3/SDL_gamepad.h>
 
 namespace MWGui::QuickKeySlots
 {

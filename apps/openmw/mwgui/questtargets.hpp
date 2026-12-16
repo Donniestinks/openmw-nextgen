@@ -44,8 +44,8 @@ namespace MWGui
         struct Objective
         {
             Task mTask = Task::Talk;
-            ESM::RefId mObject;
-            ESM::RefId mFaction;
+            ESM::RefId mObject{};
+            ESM::RefId mFaction{};
             ESM::RefId mCell;
             // How many of the object must be dead or carried, for Kill and Fetch.
             std::int32_t mCount = 1;
@@ -80,7 +80,7 @@ namespace MWGui
             bool mOptional = false;
             // The line's conditions on global variables, other quests' stages, the speaker's local variables and the
             // gold the player carries, which only the game while it runs can check.
-            std::vector<ESM::DialogueCondition> mChecks;
+            std::vector<ESM::DialogueCondition> mChecks{};
             // Who says the line, whose local variables the checks can name.
             ESM::RefId mSpeaker;
             // The faction the player must belong to for the line, and the lowest rank in it, or -1 for any. The game
@@ -198,14 +198,14 @@ namespace MWGui
             /// An object that a script is on, and whether it is an actor.
             struct Carrier
             {
-                ESM::RefId mId;
+                ESM::RefId mId{};
                 bool mActor = false;
             };
 
             /// A person in a faction, and their rank.
             struct Member
             {
-                ESM::RefId mId;
+                ESM::RefId mId{};
                 std::int32_t mRank = 0;
             };
 
@@ -268,7 +268,7 @@ namespace MWGui
                 std::string mTopic;
                 std::int32_t mLearnedAt = 0;
                 ESM::RefId mSpeaker;
-                ESM::RefId mFaction;
+                ESM::RefId mFaction{};
                 ESM::RefId mCell;
                 std::int32_t mRank = -1;
                 ESM::RefId mPlayerFaction;

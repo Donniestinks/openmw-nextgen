@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-#include <SDL_gamecontroller.h>
+#include <SDL3/SDL_gamepad.h>
 
 namespace MWGui
 {

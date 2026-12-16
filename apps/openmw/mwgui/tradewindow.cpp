@@ -216,7 +216,7 @@ namespace MWGui
         // item. This value has been determined by researching the limitations of the vanilla formula and may not be
         // sufficient if getBarterOffer behavior has been changed.
         const std::int32_t basePrice = getEffectiveValue(item, count);
-        const std::int32_t cap = static_cast<std::int32_t>(std::max(1.f, 0.75f * basePrice));
+        const std::int32_t cap = static_cast<std::int32_t>(std::max(1.f, 0.75f * static_cast<float>(basePrice)));
         const std::int32_t offer
             = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(merchant, basePrice, playerBuys);
         if (playerBuys)

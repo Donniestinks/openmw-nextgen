@@ -11,7 +11,7 @@
 
 #include <MyGUI_Colour.h>
 #include <MyGUI_TextBox.h>
-#include <SDL_gamecontroller.h>
+#include <SDL3/SDL_gamepad.h>
 
 #include "listscroll.hpp"
 #include "windowbase.hpp"

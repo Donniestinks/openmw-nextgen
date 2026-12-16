@@ -109,7 +109,7 @@ namespace MWGui
                 addRect(mRoot, x + 16, rowY + 4, sPanelWidth - 32, sRowHeight - 8, sAccentColour, 0.16f);
                 addRect(mRoot, x + 16, rowY + 4, 3, sRowHeight - 8, sAccentColour);
             }
-            addText(mRoot, x + 36, rowY, sPanelWidth - 72, sRowHeight, itemLabel(mItems[i]), sFontLarge,
+            addText(mRoot, x + 36, rowY, sPanelWidth - 72, sRowHeight, itemLabel(mItems[static_cast<std::size_t>(i)]), sFontLarge,
                 focused ? sActiveColour : sBrightColour);
             // Pointing at an item focuses it, and clicking it chooses it, as A does.
             addPointerTarget(
@@ -136,7 +136,7 @@ namespace MWGui
     std::string PauseMenu::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH && mFocus < static_cast<std::int32_t>(mItems.size()))
-            return mItems[mFocus];
+            return mItems[static_cast<std::size_t>(mFocus)];
         if (arg.button == SDL_GAMEPAD_BUTTON_EAST || arg.button == SDL_GAMEPAD_BUTTON_START)
             return "return";
         // The d-pad is read every frame in onFrame, so it can repeat while held.

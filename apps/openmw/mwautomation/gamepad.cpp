@@ -5,10 +5,10 @@
 #include <stdexcept>
 #include <string>
 
-#include <SDL_error.h>
-#include <SDL_events.h>
-#include <SDL_hints.h>
-#include <SDL_version.h>
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_events.h>
+#include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_version.h>
 
 #include <components/debug/debuglog.hpp>
 
@@ -48,16 +48,16 @@ namespace MWAutomation
         desc.axis_mask = (1u << sNumAxes) - 1;
         desc.name = "OpenMW automation gamepad";
 
-        const std::int32_t deviceIndex = SDL_AttachVirtualJoystick(&desc);
+        const std::int32_t deviceIndex = static_cast<std::int32_t>(SDL_AttachVirtualJoystick(&desc));
         if (deviceIndex < 0)
             throw std::runtime_error(std::string("SDL_AttachVirtualJoystick failed: ") + SDL_GetError());
-        mJoystick = SDL_OpenJoystick(deviceIndex);
+        mJoystick = SDL_OpenJoystick(static_cast<std::uint32_t>(deviceIndex));
         if (mJoystick == nullptr)
         {
-            SDL_DetachVirtualJoystick(deviceIndex);
+            SDL_DetachVirtualJoystick(static_cast<std::uint32_t>(deviceIndex));
             throw std::runtime_error(std::string("SDL_OpenJoystick failed: ") + SDL_GetError());
         }
-        mInstanceId = SDL_GetJoystickID(mJoystick);
+        mInstanceId = static_cast<std::int32_t>(SDL_GetJoystickID(mJoystick));
         // Triggers rest at their minimum, which is -32768 for a raw joystick axis.
         SDL_SetJoystickVirtualAxis(mJoystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
         SDL_SetJoystickVirtualAxis(mJoystick, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, SDL_JOYSTICK_AXIS_MIN);
@@ -77,7 +77,7 @@ namespace MWAutomation
         {
             if (SDL_JoystickGetDeviceInstanceID(i) == mInstanceId)
             {
-                SDL_DetachVirtualJoystick(i);
+                SDL_DetachVirtualJoystick(static_cast<std::uint32_t>(i));
                 break;
             }
         }

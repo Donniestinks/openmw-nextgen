@@ -44,7 +44,7 @@ namespace MWGui
             std::vector<ESM::RefId> mLines;
             // Who says it: one person, or else anyone in a faction of a rank or higher.
             ESM::RefId mSpeaker;
-            ESM::RefId mFaction;
+            ESM::RefId mFaction{};
             std::int32_t mRank = -1;
         };
 

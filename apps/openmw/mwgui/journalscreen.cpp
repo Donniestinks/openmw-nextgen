@@ -68,7 +68,7 @@ namespace MWGui
         std::string tabKey(std::int32_t tab)
         {
             static const std::array<std::string_view, 4> names = { "Recent", "Places", "Factions", "Notes" };
-            return "#{Interface:JournalTab" + std::string(names[tab]) + "}";
+            return "#{Interface:JournalTab" + std::string(names[static_cast<std::size_t>(tab)]) + "}";
         }
 
         // Guild and House quests have the faction in their name, such as "Fighters Guild: Exterminator". The list
@@ -253,7 +253,7 @@ namespace MWGui
 
         const std::int32_t top = sContentTop;
         const std::int32_t bottom = size.height - sContentBottomMargin;
-        const std::int32_t panelW = std::max(320, static_cast<std::int32_t>(size.width * 0.36f));
+        const std::int32_t panelW = std::max(320, static_cast<std::int32_t>(static_cast<float>(size.width) * 0.36f));
         const std::int32_t listW = size.width - 2 * sMargin - panelW - 16;
         const std::int32_t px = size.width - sMargin - panelW;
 
@@ -269,10 +269,10 @@ namespace MWGui
             return;
         }
         const std::int32_t focus = focusIndex(quests);
-        mSelected = mQuests[quests[focus]].mKey;
+        mSelected = mQuests[quests[static_cast<std::size_t>(focus)]].mKey;
         mList.setFocus(focus);
         drawList(sMargin, top, listW, bottom - top, quests, rows);
-        drawDetails(px, top, panelW, bottom - top, mQuests[quests[focus]], groupStarts(rows).size() > 1);
+        drawDetails(px, top, panelW, bottom - top, mQuests[quests[static_cast<std::size_t>(focus)]], groupStarts(rows).size() > 1);
     }
 
     void JournalScreen::drawList(std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h,
@@ -297,7 +297,7 @@ namespace MWGui
                 addRect(mContent, x + 12, rowY + 23, w - 24, 1, sAccentColour, 0.25f);
                 return;
             }
-            drawEntry(x + 4, rowY, w - 8, sEntryHeight - 2, mQuests[order[row.mEntry]], focused);
+            drawEntry(x + 4, rowY, w - 8, sEntryHeight - 2, mQuests[order[static_cast<std::size_t>(row.mEntry)]], focused);
         };
         const std::int32_t top = y + sColumnsHeight;
         const std::int32_t listBottom = y + h - 4;
@@ -473,7 +473,7 @@ namespace MWGui
         // the topics on the page can be clicked.
         addWheelTarget(mContent, innerX, ty, innerW, std::max(0, areaBottom - ty), [this](std::int32_t steps) {
             mEntriesScroll = std::clamp(
-                mEntriesScroll - steps * sWheelScrollStep, 0.f, static_cast<float>(std::max(0, mEntriesScrollMax)));
+                mEntriesScroll - static_cast<float>(steps) * sWheelScrollStep, 0.f, static_cast<float>(std::max(0, mEntriesScrollMax)));
             placeEntries();
         })->setDepth(1);
 
@@ -490,12 +490,12 @@ namespace MWGui
         mEntriesScrollMax = std::max(0, py - mEntriesViewHeight);
         if (mInDetails && !mLinks.empty())
         {
-            const std::vector<MyGUI::IntCoord>& parts = mLinks[mLinkFocus].mParts;
+            const std::vector<MyGUI::IntCoord>& parts = mLinks[static_cast<std::size_t>(mLinkFocus)].mParts;
             const std::int32_t top = parts.front().top - 8;
             const std::int32_t bottom = parts.back().bottom() + 8;
-            if (top < mEntriesScroll)
+            if (static_cast<float>(top) < mEntriesScroll)
                 mEntriesScroll = static_cast<float>(top);
-            else if (bottom > mEntriesScroll + mEntriesViewHeight)
+            else if (static_cast<float>(bottom) > mEntriesScroll + static_cast<float>(mEntriesViewHeight))
                 mEntriesScroll = static_cast<float>(bottom - mEntriesViewHeight);
         }
         mEntriesScroll = std::clamp(mEntriesScroll, 0.f, static_cast<float>(mEntriesScrollMax));
@@ -505,9 +505,9 @@ namespace MWGui
             mEntriesTrack = MyGUI::IntCoord(innerX + innerW - barWidth, ty, barWidth, areaBottom - ty);
             addRect(mContent, mEntriesTrack.left, mEntriesTrack.top, mEntriesTrack.width, mEntriesTrack.height,
                 sAccentColour, 0.12f);
-            const float visible = static_cast<float>(mEntriesViewHeight) / py;
+            const float visible = static_cast<float>(mEntriesViewHeight) / static_cast<float>(py);
             mEntriesScrollThumb = addRect(mContent, mEntriesTrack.left, mEntriesTrack.top, mEntriesTrack.width,
-                std::max(16, static_cast<std::int32_t>(mEntriesTrack.height * visible)), sAccentColour, 0.6f);
+                std::max(16, static_cast<std::int32_t>(static_cast<float>(mEntriesTrack.height) * visible)), sAccentColour, 0.6f);
         }
         placeEntries();
     }
@@ -698,7 +698,7 @@ namespace MWGui
             return;
         const std::int32_t before = mInDetails ? link : 0;
         mInDetails = true;
-        mTopicPages.push_back(TopicPage{ mLinks[link].mTopic, before });
+        mTopicPages.push_back(TopicPage{ mLinks[static_cast<std::size_t>(link)].mTopic, before });
         mLinkFocus = 0;
         mLinkHeld.reset();
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
@@ -721,7 +721,7 @@ namespace MWGui
         const std::vector<std::int32_t> quests = order();
         if (quests.empty())
             return;
-        mSelected = mQuests[quests[std::clamp(mList.getFocus(), 0, static_cast<std::int32_t>(quests.size()) - 1)]].mKey;
+        mSelected = mQuests[quests[static_cast<std::size_t>(std::clamp(mList.getFocus(), 0, static_cast<std::int32_t>(quests.size()) - 1))]].mKey;
         redraw();
     }
 
@@ -785,10 +785,10 @@ namespace MWGui
             return;
         const auto next = std::upper_bound(starts.begin(), starts.end(), focusIndex(quests));
         const std::int32_t focus = next != starts.end() ? *next : starts.front();
-        mSelected = mQuests[quests[focus]].mKey;
+        mSelected = mQuests[quests[static_cast<std::size_t>(focus)]].mKey;
         // The group's header goes to the top of the list, so the whole group shows.
         for (std::int32_t i = 1; i < static_cast<std::int32_t>(rows.size()); ++i)
-            if (rows[i].mEntry == focus)
+            if (rows[static_cast<std::size_t>(i)].mEntry == focus)
                 mList.setScroll(i - 1);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
         redraw();

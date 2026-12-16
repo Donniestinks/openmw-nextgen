@@ -76,7 +76,7 @@ namespace MWGui::ItemDetails
         // A row in the details panel. Numbers are compared with the equipped item's, where there is one.
         struct DetailRow
         {
-            std::string mLabel;
+            std::string mLabel{};
             std::string mValue;
             float mNumber = 0;
             bool mComparable = false;
@@ -326,7 +326,7 @@ namespace MWGui::ItemDetails
     {
         static const std::array<std::string_view, sInventoryTabCount> names
             = { "Recent", "Equipment", "Consumables", "Notes", "Tools", "Misc" };
-        return "#{Interface:InventoryTab" + std::string(names[tab]) + "}";
+        return "#{Interface:InventoryTab" + std::string(names[static_cast<std::size_t>(tab)]) + "}";
     }
 
     std::int32_t inventoryTab(const MWWorld::Ptr& ptr)

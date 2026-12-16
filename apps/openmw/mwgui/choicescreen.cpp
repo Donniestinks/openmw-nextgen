@@ -5,7 +5,7 @@
 #include <cstdint>
 
 #include <MyGUI_ImageBox.h>
-#include <SDL_gamecontroller.h>
+#include <SDL3/SDL_gamepad.h>
 
 #include "controllerscreen.hpp"
 

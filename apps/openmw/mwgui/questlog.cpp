@@ -46,7 +46,7 @@ namespace MWGui::QuestLog
         {
             std::int32_t mStage = INT_MAX;
             ESM::RefId mActor;
-            ESM::RefId mFaction;
+            ESM::RefId mFaction{};
             ESM::RefId mCell;
         };
 
@@ -500,7 +500,7 @@ namespace MWGui::QuestLog
             return { 0, {} };
         };
         std::stable_sort(result.begin(), result.end(),
-            [&](std::int32_t a, std::int32_t b) { return groupKey(quests[a]) < groupKey(quests[b]); });
+            [&](std::int32_t a, std::int32_t b) { return groupKey(quests[static_cast<std::size_t>(a)]) < groupKey(quests[static_cast<std::size_t>(b)]); });
         return result;
     }
 
@@ -510,7 +510,7 @@ namespace MWGui::QuestLog
         std::string group;
         for (std::size_t i = 0; i < order.size(); ++i)
         {
-            std::string header = groupOf(quests[order[i]], tab);
+            std::string header = groupOf(quests[static_cast<std::size_t>(order[i])], tab);
             if (rows.empty() || header != group)
             {
                 group = header;
@@ -535,7 +535,7 @@ namespace MWGui::QuestLog
         const std::vector<Quest>& quests, const std::vector<std::int32_t>& order, std::string_view selectedKey)
     {
         for (std::size_t i = 0; i < order.size(); ++i)
-            if (quests[order[i]].mKey == selectedKey)
+            if (quests[static_cast<std::size_t>(order[i])].mKey == selectedKey)
                 return static_cast<std::int32_t>(i);
         return 0;
     }

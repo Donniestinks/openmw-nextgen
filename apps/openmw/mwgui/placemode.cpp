@@ -24,8 +24,11 @@ namespace MWGui
         MWBase::World* world = MWBase::Environment::get().getWorld();
         MWRender::RenderingManager* rendering = world->getRenderingManager();
         mItem = item;
+        // The preview stands under a root of its own, outside the scene: the ray tracer draws no ghost of the item
+        // yet, and the preview still measures the item's bounds for where it comes to rest.
+        mPreviewRoot = new osg::Group;
         mPreview = std::make_unique<MWRender::PlacingPreview>(
-            rendering->getLightRoot(), rendering->getResourceSystem(), item.getClass().getCorrectedModel(item));
+            mPreviewRoot.get(), rendering->getResourceSystem(), item.getClass().getCorrectedModel(item));
         mYaw = world->getPlayerPtr().getRefData().getPosition().rot[2];
         mScale = item.getCellRef().getScale();
         mHit = false;

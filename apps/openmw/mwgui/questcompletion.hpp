@@ -10,7 +10,7 @@ namespace MWGui::QuestCompletion
     /// A journal quest that has an entry that finishes it, with the player's progress.
     struct Quest
     {
-        std::string mId;
+        std::string mId{};
         /// The name the journal shows. Quests with the same name count as one, as the journal shows them as one, such
         /// as the steps of a quest that each have their own ID.
         std::string mName;

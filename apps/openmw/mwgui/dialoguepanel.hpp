@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include <SDL_events.h>
+#include <SDL3/SDL_events.h>
 
 #include "controllerscreen.hpp"
 
@@ -56,7 +56,7 @@ namespace MWGui
         struct Row
         {
             std::string mHeader;
-            std::string mLabel;
+            std::string mLabel{};
             std::string mDetail;
             bool mMentioned = false;
             bool mAsked = false;

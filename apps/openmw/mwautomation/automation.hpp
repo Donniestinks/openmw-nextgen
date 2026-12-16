@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include <SDL_keyboard.h>
+#include <SDL3/SDL_keyboard.h>
 #include <osgViewer/ViewerEventHandlers>
 
 #include "json.hpp"
@@ -57,7 +57,7 @@ namespace MWAutomation
         struct Pending
         {
             ClientId mClient;
-            Json mId;
+            Json mId{};
             Poll mPoll;
         };
 

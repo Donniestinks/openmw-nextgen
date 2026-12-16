@@ -37,7 +37,7 @@ namespace MWGui::Placing
 
     float turned(float yaw, std::int32_t steps)
     {
-        return static_cast<float>(Misc::normalizeAngle(yaw + steps * osg::DegreesToRadians(sTurnStepDegrees)));
+        return static_cast<float>(Misc::normalizeAngle(yaw + static_cast<float>(steps) * osg::DegreesToRadians(sTurnStepDegrees)));
     }
 
     osg::Vec3f restingOffset(const osg::BoundingBox& bounds)

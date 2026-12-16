@@ -74,7 +74,7 @@ namespace MWGui
 
         std::int32_t newQuestMarkerSize(float distance)
         {
-            return static_cast<std::int32_t>(std::round(markerSize(distance) * 0.75f));
+            return static_cast<std::int32_t>(std::round(static_cast<float>(markerSize(distance)) * 0.75f));
         }
     }
 
@@ -137,11 +137,11 @@ namespace MWGui
 
     void QuestCompass::update(float heading, const osg::Vec3f& playerPos, const std::vector<Target>& targets)
     {
-        const auto xOf = [&](float position) { return static_cast<std::int32_t>((position + 1.f) * 0.5f * mWidth); };
+        const auto xOf = [&](float position) { return static_cast<std::int32_t>((position + 1.f) * 0.5f * static_cast<float>(mWidth)); };
 
         for (std::size_t i = 0; i < mTicks.size(); ++i)
         {
-            const Compass::Place where = Compass::place(i * sTickStep, heading, sHalfWidth);
+            const Compass::Place where = Compass::place(static_cast<float>(i) * sTickStep, heading, sHalfWidth);
             mTicks[i]->setVisible(!where.mPinned);
             mTicks[i]->setPosition(xOf(where.mPosition), mTicks[i]->getTop());
         }

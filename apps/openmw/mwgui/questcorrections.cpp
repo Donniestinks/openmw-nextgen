@@ -458,7 +458,7 @@ namespace MWGui::QuestCorrections
                 problems.push_back(quest->first.getRefIdString() + "'s entry for stage "
                     + std::to_string(entry.mStages.front().mFirst) + " names " + *problem
                     + " that the content doesn't have");
-                entries.erase(entries.begin() + i);
+                entries.erase(entries.begin() + static_cast<std::ptrdiff_t>(i));
             }
             if (entries.empty())
                 quest = corrections.mQuests.erase(quest);
@@ -483,7 +483,7 @@ namespace MWGui::QuestCorrections
         constexpr char digits[] = "0123456789abcdef";
         std::string result(16, '0');
         for (std::int32_t i = 15; i >= 0; --i, hash >>= 4)
-            result[i] = digits[hash & 0xf];
+            result[static_cast<std::size_t>(i)] = digits[hash & 0xf];
         return result;
     }
 

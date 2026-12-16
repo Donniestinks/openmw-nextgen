@@ -97,7 +97,7 @@ namespace MWGui
         else if (MWBase::Environment::get().getWindowManager()->getMessagesCount() > 0)
             placement = ProgressPlacement::Middle;
         ControllerUi::drawProgressPanel(mPanel, ControllerUi::escaped(mPanelLabel),
-            range > 1 ? static_cast<float>(mProgress) / (range - 1) : 0.f, placement);
+            range > 1 ? static_cast<float>(mProgress) / (static_cast<float>(range - 1)) : 0.f, placement);
     }
 
     void LoadingScreen::findSplashScreens()

@@ -302,7 +302,7 @@ namespace MWGui
         // The saves on the left.
         constexpr std::int32_t entryH = 52;
         const std::int32_t listX = x + 16;
-        const std::int32_t listW = static_cast<std::int32_t>(w * 0.5f) - 16;
+        const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.5f) - 16;
         const std::int32_t listBottom = y + h - 56;
         const std::int32_t count = static_cast<std::int32_t>(panelEntryCount());
         const std::vector<ControllerList::Row> rows(
@@ -362,7 +362,7 @@ namespace MWGui
         }
 
         // The highlighted save's screenshot and details on the right.
-        const std::int32_t dx = x + static_cast<std::int32_t>(w * 0.5f) + 16;
+        const std::int32_t dx = x + static_cast<std::int32_t>(static_cast<float>(w) * 0.5f) + 16;
         const std::int32_t dw = x + w - 24 - dx;
         if (mTab == Tab::Cloud)
             mCloud->drawDetails(mPanel, dx, contentTop, dw, listBottom);

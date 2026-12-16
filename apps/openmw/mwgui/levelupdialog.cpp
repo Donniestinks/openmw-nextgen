@@ -143,7 +143,7 @@ namespace MWGui
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
         // The class image, the new level and its description on the left.
-        const std::int32_t leftW = std::max(320, static_cast<std::int32_t>(size.width * 0.34f));
+        const std::int32_t leftW = std::max(320, static_cast<std::int32_t>(static_cast<float>(size.width) * 0.34f));
         const std::int32_t x = sMargin;
         std::int32_t ty = sMargin;
         const std::int32_t imageH = leftW / 2;

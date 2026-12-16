@@ -62,7 +62,7 @@ namespace MWGui
 
         Columns columns(std::int32_t width)
         {
-            const std::int32_t split = static_cast<std::int32_t>(width * 0.62f);
+            const std::int32_t split = static_cast<std::int32_t>(static_cast<float>(width) * 0.62f);
             const std::int32_t textX = sPanelMargin + sPanelPadding;
             return { textX, split - 24 - textX, split, width - sPanelMargin - sPanelPadding - split };
         }
@@ -268,7 +268,7 @@ namespace MWGui
         addWheelTarget(
             mConversation, cols.mTextX, sHistoryTop, cols.mTextW, viewH,
             [this](std::int32_t steps) {
-                mHistoryScroll -= steps * sWheelScrollStep;
+                mHistoryScroll -= static_cast<float>(steps) * sWheelScrollStep;
                 placeHistory();
             },
             [this](MyGUI::IntPoint point) { historyClicked(point); });
@@ -488,9 +488,9 @@ namespace MWGui
         {
             for (std::int32_t i = 0, index = 0; i < static_cast<std::int32_t>(rows.size()); ++i)
             {
-                if (!rows[i].mHeader.empty())
+                if (!rows[static_cast<std::size_t>(i)].mHeader.empty())
                     continue;
-                if (rows[i].mLabel == mFocusedLabel)
+                if (rows[static_cast<std::size_t>(i)].mLabel == mFocusedLabel)
                     mList.setFocus(index);
                 ++index;
             }
@@ -704,7 +704,7 @@ namespace MWGui
         std::vector<std::pair<std::int32_t, std::int32_t>> groupStarts;
         for (std::int32_t i = 0, index = 0; i < static_cast<std::int32_t>(rows.size()); ++i)
         {
-            if (!rows[i].mHeader.empty())
+            if (!rows[static_cast<std::size_t>(i)].mHeader.empty())
             {
                 groupStarts.emplace_back(index, i);
                 continue;

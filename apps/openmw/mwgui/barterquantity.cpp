@@ -33,7 +33,7 @@ namespace MWGui::BarterQuantity
         {
             // The rest of the stack never goes by slower than the first items did.
             const std::int32_t rest = std::max(1, stack - sCountedItems);
-            const float itemMm = std::min(sCountedItemMm, sRestMm / rest);
+            const float itemMm = std::min(sCountedItemMm, sRestMm / static_cast<float>(rest));
             items = sCountedItems + static_cast<std::int32_t>((distance - countedMm) / itemMm);
         }
         const std::int32_t count = mm < 0 ? startInDeal - items : startInDeal + items;

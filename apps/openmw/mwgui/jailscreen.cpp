@@ -100,7 +100,7 @@ namespace MWGui
     {
         if (mPanel != nullptr && total > 0)
         {
-            mProgress = static_cast<float>(cur) / total;
+            mProgress = static_cast<float>(cur) / static_cast<float>(total);
             drawPanel();
         }
         mProgressBar->setScrollPosition(0);

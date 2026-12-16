@@ -97,9 +97,9 @@ namespace MWGui
             case Line::Kind::Attribute:
                 return (line.mIndex == 0 ? mWindow.mFavoriteAttribute0 : mWindow.mFavoriteAttribute1)->getAttributeId();
             case Line::Kind::MajorSkill:
-                return mWindow.mMajorSkill[line.mIndex]->getSkillId();
+                return mWindow.mMajorSkill[static_cast<std::size_t>(line.mIndex)]->getSkillId();
             case Line::Kind::MinorSkill:
-                return mWindow.mMinorSkill[line.mIndex]->getSkillId();
+                return mWindow.mMinorSkill[static_cast<std::size_t>(line.mIndex)]->getSkillId();
             default:
                 return {};
         }
@@ -108,7 +108,7 @@ namespace MWGui
     void CreateClassPanel::readChoices()
     {
         mChoices.clear();
-        const Line& line = mLines[mLineFocus];
+        const Line& line = mLines[static_cast<std::size_t>(mLineFocus)];
         switch (line.mKind)
         {
             case Line::Kind::Name:
@@ -169,9 +169,9 @@ namespace MWGui
                         choice.mCurrent = skill.mId == currentId(line);
                         for (std::int32_t i = 0; i < 5 && !choice.mCurrent; ++i)
                         {
-                            if (mWindow.mMajorSkill[i]->getSkillId() == skill.mId)
+                            if (mWindow.mMajorSkill[static_cast<std::size_t>(i)]->getSkillId() == skill.mId)
                                 choice.mMarker = "#{sSkillClassMajor}";
-                            else if (mWindow.mMinorSkill[i]->getSkillId() == skill.mId)
+                            else if (mWindow.mMinorSkill[static_cast<std::size_t>(i)]->getSkillId() == skill.mId)
                                 choice.mMarker = "#{sSkillClassMinor}";
                         }
                         mChoices.push_back(std::move(choice));
@@ -334,7 +334,7 @@ namespace MWGui
     {
         addRect(mRoot, x, y, w, h, sPanelColour, 0.9f);
         addRect(mRoot, x, y, w, 1, sAccentColour, 0.3f);
-        const Line& line = mLines[mLineFocus];
+        const Line& line = mLines[static_cast<std::size_t>(mLineFocus)];
 
         std::vector<Hint> hints;
         if (mChoicesFocused)
@@ -466,7 +466,7 @@ namespace MWGui
         std::int32_t dy = 0;
         if (!mHeldDirection.update(duration, dx, dy))
             return;
-        const Line::Kind kind = mLines[mLineFocus].mKind;
+        const Line::Kind kind = mLines[static_cast<std::size_t>(mLineFocus)].mKind;
         const bool hasChoices = kind != Line::Kind::Name && kind != Line::Kind::Description;
         if (dx > 0 && !mChoicesFocused && hasChoices)
             mChoicesFocused = true;
@@ -524,7 +524,7 @@ namespace MWGui
 
     void CreateClassPanel::chooseLine()
     {
-        const Line::Kind kind = mLines[mLineFocus].mKind;
+        const Line::Kind kind = mLines[static_cast<std::size_t>(mLineFocus)].mKind;
         if (kind == Line::Kind::Name || kind == Line::Kind::Description)
         {
             editText(kind == Line::Kind::Description);
@@ -548,7 +548,7 @@ namespace MWGui
     void CreateClassPanel::pick(const Choice& choice)
     {
         // The same rules as the custom class window: picking something already on the class swaps the two.
-        const Line& line = mLines[mLineFocus];
+        const Line& line = mLines[static_cast<std::size_t>(mLineFocus)];
         switch (line.mKind)
         {
             case Line::Kind::Specialization:
@@ -569,8 +569,8 @@ namespace MWGui
             case Line::Kind::MajorSkill:
             case Line::Kind::MinorSkill:
             {
-                Widgets::MWSkillPtr target = line.mKind == Line::Kind::MajorSkill ? mWindow.mMajorSkill[line.mIndex]
-                                                                                  : mWindow.mMinorSkill[line.mIndex];
+                Widgets::MWSkillPtr target = line.mKind == Line::Kind::MajorSkill ? mWindow.mMajorSkill[static_cast<std::size_t>(line.mIndex)]
+                                                                                  : mWindow.mMinorSkill[static_cast<std::size_t>(line.mIndex)];
                 for (Widgets::MWSkillPtr& skill : mWindow.mSkills)
                 {
                     if (skill != target && skill->getSkillId() == choice.mId)

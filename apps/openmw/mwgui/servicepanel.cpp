@@ -92,7 +92,7 @@ namespace MWGui
             MyGUI::Gui::getInstance().destroyWidget(mRoot->getChildAt(0));
 
         const MyGUI::IntSize size = mRoot->getSize();
-        const std::int32_t x = static_cast<std::int32_t>(size.width * sPanelLeft);
+        const std::int32_t x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
         const std::int32_t w = size.width - sPanelMargin - x;
         addRect(mRoot, x, sPanelTop, w, sPanelBottom - sPanelTop, sPanelBackColour);
         addRect(mRoot, x, sPanelTop, w, 1, sAccentColour, 0.6f);
@@ -108,7 +108,7 @@ namespace MWGui
         const std::int32_t contentTop = sPanelTop + 82;
         addRect(mRoot, x + 20, contentTop - 6, w - 40, 1, sAccentColour, 0.2f);
 
-        const std::int32_t listW = static_cast<std::int32_t>(w * 0.54f);
+        const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
         drawList(x + 8, contentTop, listW - 8, sPanelBottom - 8 - contentTop);
         addRect(mRoot, x + listW + 4, contentTop, 1, sPanelBottom - 16 - contentTop, sAccentColour, 0.15f);
         drawDetails(x + listW + 8, contentTop - 10, w - listW - 8, sPanelBottom - contentTop + 10);
@@ -179,7 +179,7 @@ namespace MWGui
                 [button] { pressButton(button); });
             hx += 30 + text->getTextSize().width + 22;
         };
-        const Entry* entry = mEntries.empty() ? nullptr : &mEntries[mList.getFocus()];
+        const Entry* entry = mEntries.empty() ? nullptr : &mEntries[static_cast<std::size_t>(mList.getFocus())];
         if (entry != nullptr && entry->mUnavailable.empty())
             hint(SDL_GAMEPAD_BUTTON_SOUTH, mService.mAction);
         if (entry == nullptr)
@@ -253,9 +253,9 @@ namespace MWGui
         switch (arg.button)
         {
             case SDL_GAMEPAD_BUTTON_SOUTH:
-                if (!mEntries.empty() && mEntries[mList.getFocus()].mUnavailable.empty())
+                if (!mEntries.empty() && mEntries[static_cast<std::size_t>(mList.getFocus())].mUnavailable.empty())
                 {
-                    mService.mChoose(mEntries[mList.getFocus()].mButton);
+                    mService.mChoose(mEntries[static_cast<std::size_t>(mList.getFocus())].mButton);
                     update();
                 }
                 break;

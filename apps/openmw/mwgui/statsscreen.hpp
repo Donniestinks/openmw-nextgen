@@ -64,7 +64,7 @@ namespace MWGui
             };
             Kind mKind = Kind::Level;
             // The attribute, skill or faction
-            ESM::RefId mId;
+            ESM::RefId mId{};
         };
 
         // A line in a list: a group header, or an index into the list's entries.

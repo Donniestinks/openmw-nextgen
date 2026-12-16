@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include <SDL_gamecontroller.h>
+#include <SDL3/SDL_gamepad.h>
 
 #include <apps/openmw/mwstate/cloudsaves.hpp>
 

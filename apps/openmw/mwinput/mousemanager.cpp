@@ -7,7 +7,7 @@
 #include <MyGUI_Button.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_RenderManager.h>
-#include <SDL_timer.h>
+#include <SDL3/SDL_timer.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
@@ -267,7 +267,7 @@ namespace MWInput
             const std::int32_t y = cursorPoint().top;
             if (MWGui::ControllerUi::pointerTakesHold(x, y))
             {
-                mHeldPress = HeldPress{ SDL_GetTicks(), cursorInWindow() };
+                mHeldPress = HeldPress{ static_cast<std::uint32_t>(SDL_GetTicks()), cursorInWindow() };
                 return;
             }
             if (MWGui::ControllerUi::pointerClicked(x, y))
@@ -373,7 +373,7 @@ namespace MWInput
             return;
         }
         // The same hold as a finger's starts placing an item, half a second without moving more than a little.
-        if (!TouchGestures::isHold(mHeldPress->mDownTime, SDL_GetTicks(), mHeldPress->mFarthest, pointsPerMm()))
+        if (!TouchGestures::isHold(mHeldPress->mDownTime, static_cast<std::uint32_t>(SDL_GetTicks()), mHeldPress->mFarthest, pointsPerMm()))
             return;
         const float uiScale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
         const osg::Vec2f onScreen = cursorOnScreen();

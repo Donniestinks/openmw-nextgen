@@ -61,7 +61,7 @@ namespace MWGui
             bool mNewQuest = false;
             // What names the marker when the mouse is over it or a finger taps it: the quests with a marker in the
             // same place, one per line. See QuestMarkerLabels::labels.
-            std::string mLabel;
+            std::string mLabel{};
         };
 
         QuestMarkers();
@@ -151,7 +151,7 @@ namespace MWGui
         {
             QuestTargets::Task mTask;
             // The object, or nothing for a place.
-            ESM::RefId mId;
+            ESM::RefId mId{};
             std::string mName;
             osg::Vec3f mPos;
             ESM::RefId mCell;

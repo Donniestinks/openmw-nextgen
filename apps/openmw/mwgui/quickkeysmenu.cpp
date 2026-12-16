@@ -486,7 +486,7 @@ namespace MWGui
     {
         assert(index >= 1 && index <= 10);
         validate(index - 1);
-        const keyData& key = mKey[index - 1];
+        const keyData& key = mKey[static_cast<std::size_t>(index - 1)];
         Slot slot;
         slot.mType = key.type;
         slot.mId = key.id;
@@ -533,7 +533,7 @@ namespace MWGui
         const std::int32_t previous = type == ESM::QuickKeys::Type::Magic ? findSpellSlot(spell) : findItemSlot(item);
         if (previous > 0)
             unassignSlot(previous);
-        mSelected = &mKey[index - 1];
+        mSelected = &mKey[static_cast<std::size_t>(index - 1)];
         if (type == ESM::QuickKeys::Type::Magic)
             onAssignMagic(spell);
         else if (type == ESM::QuickKeys::Type::MagicItem)
@@ -546,9 +546,9 @@ namespace MWGui
     void QuickKeysMenu::unassignSlot(std::int32_t index)
     {
         assert(index >= 1 && index <= 9);
-        if (mActivated == &mKey[index - 1])
+        if (mActivated == &mKey[static_cast<std::size_t>(index - 1)])
             mActivated = nullptr;
-        unassign(&mKey[index - 1]);
+        unassign(&mKey[static_cast<std::size_t>(index - 1)]);
     }
 
     std::int32_t QuickKeysMenu::findItemSlot(const MWWorld::Ptr& item)
@@ -557,10 +557,10 @@ namespace MWGui
             return -1;
         for (std::int32_t i = 0; i < 9; ++i)
         {
-            if (mKey[i].type != ESM::QuickKeys::Type::Item && mKey[i].type != ESM::QuickKeys::Type::MagicItem)
+            if (mKey[static_cast<std::size_t>(i)].type != ESM::QuickKeys::Type::Item && mKey[static_cast<std::size_t>(i)].type != ESM::QuickKeys::Type::MagicItem)
                 continue;
             validate(i);
-            const MWWorld::Ptr* assigned = mKey[i].button->getUserData<MWWorld::Ptr>(false);
+            const MWWorld::Ptr* assigned = mKey[static_cast<std::size_t>(i)].button->getUserData<MWWorld::Ptr>(false);
             if (assigned != nullptr && *assigned == item)
                 return i + 1;
         }
@@ -570,7 +570,7 @@ namespace MWGui
     std::int32_t QuickKeysMenu::findSpellSlot(const ESM::RefId& spell)
     {
         for (std::int32_t i = 0; i < 9; ++i)
-            if (mKey[i].type == ESM::QuickKeys::Type::Magic && mKey[i].id == spell)
+            if (mKey[static_cast<std::size_t>(i)].type == ESM::QuickKeys::Type::Magic && mKey[static_cast<std::size_t>(i)].id == spell)
                 return i + 1;
         return -1;
     }

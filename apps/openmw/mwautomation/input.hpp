@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string_view>
 
-#include <SDL_keyboard.h>
+#include <SDL3/SDL_keyboard.h>
 
 struct SDL_Window;
 

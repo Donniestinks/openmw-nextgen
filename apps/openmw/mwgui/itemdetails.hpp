@@ -93,8 +93,8 @@ namespace MWGui
         /// An equipped item to compare with, and what to call it, such as "Equipped" or "Left Ring".
         struct Compared
         {
-            std::string mLabel;
-            MWWorld::Ptr mItem;
+            std::string mLabel{};
+            MWWorld::Ptr mItem{};
         };
 
         /// Draws the item's icon, name, description and markers at the top of a panel at x and y. A name too long for

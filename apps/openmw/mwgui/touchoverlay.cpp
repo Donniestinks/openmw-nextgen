@@ -111,10 +111,10 @@ namespace MWGui
     MyGUI::IntCoord TouchOverlay::toCanvas(const MyGUI::IntCoord& pixels, const MyGUI::IntSize& screen) const
     {
         // The layer keeps a canvas 720 units tall, so a pixel is the same fraction of either.
-        const float scale = static_cast<float>(mRoot->getHeight()) / std::max(1, screen.height);
-        return MyGUI::IntCoord(static_cast<std::int32_t>(pixels.left * scale),
-            static_cast<std::int32_t>(pixels.top * scale), static_cast<std::int32_t>(pixels.width * scale),
-            static_cast<std::int32_t>(pixels.height * scale));
+        const float scale = static_cast<float>(mRoot->getHeight()) / static_cast<float>(std::max(1, screen.height));
+        return MyGUI::IntCoord(static_cast<std::int32_t>(static_cast<float>(pixels.left) * scale),
+            static_cast<std::int32_t>(static_cast<float>(pixels.top) * scale), static_cast<std::int32_t>(static_cast<float>(pixels.width) * scale),
+            static_cast<std::int32_t>(static_cast<float>(pixels.height) * scale));
     }
 
     void TouchOverlay::showModes(const std::vector<MyGUI::IntCoord>& boxes, const std::vector<std::string>& captions,
@@ -182,7 +182,7 @@ namespace MWGui
             return;
         const std::int32_t width = root->getWidth();
         const std::int32_t height = root->getHeight();
-        const float mm = pixelsPerMm * height / std::max(1, screen.height);
+        const float mm = pixelsPerMm * static_cast<float>(height) / static_cast<float>(std::max(1, screen.height));
 
         // The game is paused behind it, so it shows dimmed.
         addRect(root, 0, 0, width, height, MyGUI::Colour::Black, 0.6f);
@@ -259,7 +259,7 @@ namespace MWGui
             return;
         const std::int32_t width = root->getWidth();
         const std::int32_t height = root->getHeight();
-        const float mm = pixelsPerMm * height / std::max(1, screen.height);
+        const float mm = pixelsPerMm * static_cast<float>(height) / static_cast<float>(std::max(1, screen.height));
         const std::int32_t thickness = std::max(3, static_cast<std::int32_t>(0.8f * mm));
 
         // The inventory screens show dimmed behind it, more than the game does, since their text would get in the

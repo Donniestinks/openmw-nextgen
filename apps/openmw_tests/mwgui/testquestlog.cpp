@@ -209,7 +209,7 @@ namespace MWGui
             const std::vector<std::int32_t> order = QuestLog::order(quests, QuestLog::Tab::Notes);
             ASSERT_EQ(order.size(), 2);
             for (std::int32_t i = 0; i < 2; ++i)
-                EXPECT_EQ(QuestLog::focusIndex(quests, order, quests[order[i]].mKey), i);
+                static_cast<std::size_t>(EXPECT_EQ(QuestLog::focusIndex(quests, order, quests[order[i]].mKey), i));
         }
 
         TEST_F(MWGuiQuestLogTest, notesThatStartAlikeShouldGetNamesOfTheirOwn)
@@ -404,7 +404,7 @@ namespace MWGui
             {
                 Names result;
                 for (std::int32_t index : order)
-                    result.push_back(quests[index].mName);
+                    result.push_back(quests[static_cast<std::size_t>(index)].mName);
                 return result;
             }
 

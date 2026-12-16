@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <SDL_events.h>
+#include <SDL3/SDL_events.h>
 
 #include <apps/openmw/mwworld/ptr.hpp>
 

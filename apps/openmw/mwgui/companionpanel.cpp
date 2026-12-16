@@ -113,8 +113,8 @@ namespace MWGui
         for (std::size_t i = 0; i < order.size(); ++i)
             order[i] = static_cast<std::int32_t>(i);
         std::stable_sort(order.begin(), order.end(), [&](std::int32_t a, std::int32_t b) {
-            const MWWorld::Ptr& left = mItems[a].mBase;
-            const MWWorld::Ptr& right = mItems[b].mBase;
+            const MWWorld::Ptr& left = mItems[static_cast<std::size_t>(a)].mBase;
+            const MWWorld::Ptr& right = mItems[static_cast<std::size_t>(b)].mBase;
             if (itemGroup(left) != itemGroup(right))
                 return itemGroup(left) < itemGroup(right);
             return left.getClass().getValue(left) > right.getClass().getValue(right);
@@ -122,8 +122,8 @@ namespace MWGui
         std::vector<Row> rows;
         for (std::size_t i = 0; i < order.size(); ++i)
         {
-            const ItemGroup group = itemGroup(mItems[order[i]].mBase);
-            if (i == 0 || group != itemGroup(mItems[order[i - 1]].mBase))
+            const ItemGroup group = itemGroup(mItems[static_cast<std::size_t>(order[i])].mBase);
+            if (i == 0 || group != itemGroup(mItems[static_cast<std::size_t>(order[i - 1])].mBase))
                 rows.push_back(Row{ itemGroupKey(group), -1 });
             rows.push_back(Row{ {}, order[i] });
         }
@@ -155,7 +155,7 @@ namespace MWGui
             MyGUI::Gui::getInstance().destroyWidget(mRoot->getChildAt(0));
 
         const MyGUI::IntSize size = mRoot->getSize();
-        const std::int32_t x = static_cast<std::int32_t>(size.width * sPanelLeft);
+        const std::int32_t x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
         const std::int32_t w = size.width - sPanelMargin - x;
         addRect(mRoot, x, sPanelTop, w, sPanelBottom - sPanelTop, sPanelBackColour);
         addRect(mRoot, x, sPanelTop, w, 1, sAccentColour, 0.6f);
@@ -199,7 +199,7 @@ namespace MWGui
         const std::int32_t contentTop = sPanelTop + 82;
         addRect(mRoot, x + 20, contentTop - 6, w - 40, 1, sAccentColour, 0.2f);
 
-        const std::int32_t listW = static_cast<std::int32_t>(w * 0.54f);
+        const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
         drawList(x + 8, contentTop, listW - 8, sPanelBottom - 8 - contentTop, buildRows());
         addRect(mRoot, x + listW + 4, contentTop, 1, sPanelBottom - 16 - contentTop, sAccentColour, 0.15f);
 
@@ -210,8 +210,8 @@ namespace MWGui
         const std::int32_t item = focusedItem();
         if (item >= 0)
         {
-            const std::int32_t headerBottom = drawHeader(mRoot, dx, contentTop - 10, dw, mItems[item], mYourItems);
-            drawStats(mRoot, dx, headerBottom + 4, dw, hintY - 12, mItems[item].mBase, {});
+            const std::int32_t headerBottom = drawHeader(mRoot, dx, contentTop - 10, dw, mItems[static_cast<std::size_t>(item)], mYourItems);
+            drawStats(mRoot, dx, headerBottom + 4, dw, hintY - 12, mItems[static_cast<std::size_t>(item)].mBase, {});
         }
         std::int32_t hx = dx + 16;
         const auto hint = [&](SDL_GamepadButton button, const std::string& label) {
@@ -241,7 +241,7 @@ namespace MWGui
                 addRect(mRoot, x + 8, rowY + 23, w - 16, 1, sAccentColour, 0.25f);
                 return;
             }
-            const ItemStack& item = mItems[row.mItem];
+            const ItemStack& item = mItems[static_cast<std::size_t>(row.mItem)];
             const MWWorld::Ptr& ptr = item.mBase;
             const std::int32_t rh = sEntryHeight - 2;
             if (focused)
@@ -275,7 +275,7 @@ namespace MWGui
         CompanionItemModel* companionModel = mWindow.mModel;
         if (index < 0 || companionModel == nullptr)
             return;
-        const ItemStack item = mItems[index];
+        const ItemStack item = mItems[static_cast<std::size_t>(index)];
         // Summoned items can't change hands.
         if (item.mFlags & ItemStack::Flag_Bound)
         {

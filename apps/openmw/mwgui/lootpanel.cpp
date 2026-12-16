@@ -175,7 +175,7 @@ namespace MWGui
         for (const ItemStack& item : mItems)
         {
             hasItems[sLootTabAll] = true;
-            hasItems[inventoryTab(item.mBase)] = true;
+            hasItems[static_cast<std::size_t>(inventoryTab(item.mBase))] = true;
         }
         return hasItems;
     }
@@ -218,8 +218,8 @@ namespace MWGui
                 order[i] = static_cast<std::int32_t>(i);
             if (mYourTab != 0)
                 std::stable_sort(order.begin(), order.end(), [&](std::int32_t a, std::int32_t b) {
-                    return mItems[a].mBase.getClass().getValue(mItems[a].mBase)
-                        > mItems[b].mBase.getClass().getValue(mItems[b].mBase);
+                    return mItems[static_cast<std::size_t>(a)].mBase.getClass().getValue(mItems[static_cast<std::size_t>(a)].mBase)
+                        > mItems[static_cast<std::size_t>(b)].mBase.getClass().getValue(mItems[static_cast<std::size_t>(b)].mBase);
                 });
             std::vector<Row> rows;
             for (std::int32_t item : order)
@@ -233,8 +233,8 @@ namespace MWGui
             if (isInLootTab(mContainerTab, inventoryTab(mItems[i].mBase)))
                 order.push_back(static_cast<std::int32_t>(i));
         std::stable_sort(order.begin(), order.end(), [&](std::int32_t a, std::int32_t b) {
-            const MWWorld::Ptr& left = mItems[a].mBase;
-            const MWWorld::Ptr& right = mItems[b].mBase;
+            const MWWorld::Ptr& left = mItems[static_cast<std::size_t>(a)].mBase;
+            const MWWorld::Ptr& right = mItems[static_cast<std::size_t>(b)].mBase;
             if (itemGroup(left) != itemGroup(right))
                 return itemGroup(left) < itemGroup(right);
             return left.getClass().getValue(left) > right.getClass().getValue(right);
@@ -242,16 +242,16 @@ namespace MWGui
 
         std::int32_t groups = 0;
         for (std::size_t i = 0; i < order.size(); ++i)
-            if (itemGroup(mItems[order[i]].mBase) != ItemGroup::Gold
-                && (i == 0 || itemGroup(mItems[order[i]].mBase) != itemGroup(mItems[order[i - 1]].mBase)))
+            if (itemGroup(mItems[static_cast<std::size_t>(order[i])].mBase) != ItemGroup::Gold
+                && (i == 0 || itemGroup(mItems[static_cast<std::size_t>(order[i])].mBase) != itemGroup(mItems[static_cast<std::size_t>(order[i - 1])].mBase)))
                 ++groups;
 
         // Group headers only help when there is more than one group.
         std::vector<Row> rows;
         for (std::size_t i = 0; i < order.size(); ++i)
         {
-            const ItemGroup group = itemGroup(mItems[order[i]].mBase);
-            if (groups > 1 && group != ItemGroup::Gold && (i == 0 || group != itemGroup(mItems[order[i - 1]].mBase)))
+            const ItemGroup group = itemGroup(mItems[static_cast<std::size_t>(order[i])].mBase);
+            if (groups > 1 && group != ItemGroup::Gold && (i == 0 || group != itemGroup(mItems[static_cast<std::size_t>(order[i - 1])].mBase)))
                 rows.push_back(Row{ itemGroupKey(group), -1 });
             rows.push_back(Row{ {}, order[i] });
         }
@@ -305,7 +305,7 @@ namespace MWGui
             MyGUI::Gui::getInstance().destroyWidget(mRoot->getChildAt(0));
 
         const MyGUI::IntSize size = mRoot->getSize();
-        const std::int32_t x = static_cast<std::int32_t>(size.width * sPanelLeft);
+        const std::int32_t x = static_cast<std::int32_t>(static_cast<float>(size.width) * sPanelLeft);
         const std::int32_t w = size.width - sPanelMargin - x;
         addRect(mRoot, x, sPanelTop, w, sPanelBottom - sPanelTop, sPanelBackColour);
         addRect(mRoot, x, sPanelTop, w, 1, sAccentColour, 0.6f);
@@ -339,7 +339,7 @@ namespace MWGui
             label->setTextAlign(MyGUI::Align::Center);
             if (selected)
                 addRect(mRoot, tx + 6, sPanelTop + 68, labelW - 12, 2, sAccentColour);
-            else if (tabHasItems[tab] || tab == sLootTabAll)
+            else if (tabHasItems[static_cast<std::size_t>(tab)] || tab == sLootTabAll)
                 addPointerTarget(mRoot, tx, sPanelTop + 42, labelW, 30, nullptr, [this, tab] { selectTab(tab); });
             else
                 label->setAlpha(0.4f);
@@ -374,7 +374,7 @@ namespace MWGui
             MyGUI::Align::Right | MyGUI::Align::VCenter);
         addRect(mRoot, x + 20, contentTop - 6, w - 40, 1, sAccentColour, 0.2f);
 
-        const std::int32_t listW = static_cast<std::int32_t>(w * 0.54f);
+        const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.54f);
         const std::vector<Row> rows = buildRows();
         drawList(x + 8, contentTop, listW - 8, sPanelBottom - 8 - contentTop, rows);
         // A faint line between the list and the details.
@@ -400,7 +400,7 @@ namespace MWGui
                 addRect(mRoot, x + 8, rowY + 23, w - 16, 1, sAccentColour, 0.25f);
                 return;
             }
-            const ItemStack& item = mItems[row.mItem];
+            const ItemStack& item = mItems[static_cast<std::size_t>(row.mItem)];
             const MWWorld::Ptr& ptr = item.mBase;
             const std::int32_t rh = sEntryHeight - 2;
             if (focused)
@@ -468,7 +468,7 @@ namespace MWGui
     {
         // What the buttons do. They show with no item focused too, such as in an empty container, where the left
         // stick button still switches to the player's own items.
-        const ItemStack* stack = item >= 0 ? &mItems[item] : nullptr;
+        const ItemStack* stack = item >= 0 ? &mItems[static_cast<std::size_t>(item)] : nullptr;
         LootHintState hintState;
         hintState.mYourItems = mYourItems;
         hintState.mHasItem = stack != nullptr;
@@ -604,7 +604,7 @@ namespace MWGui
                     switchView();
                 break;
             case SDL_GAMEPAD_BUTTON_WEST:
-                if (const std::int32_t item = focusedItem(); item >= 0 && canTakeAndEquip(mItems[item]))
+                if (const std::int32_t item = focusedItem(); item >= 0 && canTakeAndEquip(mItems[static_cast<std::size_t>(item)]))
                     take(true);
                 break;
             case SDL_GAMEPAD_BUTTON_NORTH:
@@ -637,7 +637,7 @@ namespace MWGui
         ItemModel* model = mWindow.mModel;
         if (index < 0 || model == nullptr)
             return;
-        const ItemStack item = mItems[index];
+        const ItemStack item = mItems[static_cast<std::size_t>(index)];
         // Pickpocketing can fail here, which ends it and closes the window.
         if (!model->onTakeItem(item.mBase, static_cast<std::int32_t>(item.mCount)))
             return;
@@ -726,7 +726,7 @@ namespace MWGui
         ItemModel* model = mWindow.mModel;
         if (index < 0 || model == nullptr)
             return;
-        const ItemStack item = mItems[index];
+        const ItemStack item = mItems[static_cast<std::size_t>(index)];
         // The container can refuse, such as when it's full, and shows why.
         if (!model->onDropItem(item.mBase, static_cast<std::int32_t>(item.mCount)))
             return;

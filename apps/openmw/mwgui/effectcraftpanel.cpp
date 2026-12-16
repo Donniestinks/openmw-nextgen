@@ -312,7 +312,7 @@ namespace MWGui
                     entry.mItem = item;
                     entry.mName = escaped(item.getClass().getName(item));
                     entry.mDetail = "#{Interface:EnchantCapacity} "
-                        + std::to_string(static_cast<std::int32_t>(item.getClass().getEnchantmentPoints(item) * mult));
+                        + std::to_string(static_cast<std::int32_t>(static_cast<float>(item.getClass().getEnchantmentPoints(item)) * mult));
                     entry.mAdded = item == mEnchant->mEnchanting.getOldItem();
                     mEntries.push_back(std::move(entry));
                 }
@@ -414,7 +414,7 @@ namespace MWGui
 
         const std::int32_t top = 82;
         const std::int32_t bottom = size.height - sContentBottomMargin;
-        const std::int32_t listW = static_cast<std::int32_t>((size.width - 2 * sMargin - 16) * 0.42f);
+        const std::int32_t listW = static_cast<std::int32_t>((static_cast<float>(size.width - 2 * sMargin - 16)) * 0.42f);
         if (isEditing())
             drawEditor(sMargin, top, listW, bottom - top);
         else
@@ -600,9 +600,9 @@ namespace MWGui
                 });
             if (slider != nullptr && slider->getScrollRange() > 1)
             {
-                const float fraction = static_cast<float>(slider->getScrollPosition()) / (slider->getScrollRange() - 1);
+                const float fraction = static_cast<float>(slider->getScrollPosition()) / (static_cast<float>(slider->getScrollRange() - 1));
                 addRect(mRoot, x + 20, ry + 36, w - 40, 6, MyGUI::Colour::Black, 0.6f);
-                addRect(mRoot, x + 20, ry + 36, std::max(2, static_cast<std::int32_t>((w - 40) * fraction)), 6,
+                addRect(mRoot, x + 20, ry + 36, std::max(2, static_cast<std::int32_t>((static_cast<float>(w - 40)) * fraction)), 6,
                     sAccentColour, 0.8f);
                 // Clicking the bar sets the value to the point clicked, and a finger can drag along it.
                 addSliderPointerTarget(mRoot, x + 20, ry + 28, w - 40, 22, nullptr,
@@ -620,7 +620,7 @@ namespace MWGui
         if (!all.empty())
         {
             std::string help = "#{sRangeDes}";
-            const Setting focused = all[std::clamp(mSettingFocus, 0, static_cast<std::int32_t>(all.size()) - 1)];
+            const Setting focused = all[static_cast<std::size_t>(std::clamp(mSettingFocus, 0, static_cast<std::int32_t>(all.size()) - 1))];
             if (focused == Setting::MagnitudeMin || focused == Setting::MagnitudeMax)
                 help = "#{sMagnitudeDes}";
             else if (focused == Setting::Duration)
@@ -715,7 +715,7 @@ namespace MWGui
                         sFontNormal, focused ? sActiveColour : sTextColour);
                 else
                 {
-                    const ESM::ENAMstruct& effect = mEditor.mEffects[line.mEffect];
+                    const ESM::ENAMstruct& effect = mEditor.mEffects[static_cast<std::size_t>(line.mEffect)];
                     const ESM::MagicEffect* magicEffect = store().get<ESM::MagicEffect>().find(effect.mEffectID);
                     addImage(mRoot, x + 20, ry + 3, sEffectLineHeight - 6, effectIcon(*magicEffect));
                     addText(mRoot, x + 20 + sEffectLineHeight + 4, ry, w - 44 - sEffectLineHeight,
@@ -766,7 +766,7 @@ namespace MWGui
         std::vector<Hint> hints;
         if (rightFocused && mLineFocus < static_cast<std::int32_t>(all.size()))
         {
-            switch (all[mLineFocus].mKind)
+            switch (all[static_cast<std::size_t>(mLineFocus)].mKind)
             {
                 case Line::Kind::Item:
                 case Line::Kind::SoulGem:
@@ -796,7 +796,7 @@ namespace MWGui
         if (rightFocused && mLineFocus < static_cast<std::int32_t>(all.size()))
         {
             std::string help;
-            switch (all[mLineFocus].mKind)
+            switch (all[static_cast<std::size_t>(mLineFocus)].mKind)
             {
                 case Line::Kind::Item:
                     help = "#{sEnchantmentHelp1}";
@@ -1045,7 +1045,7 @@ namespace MWGui
         const std::vector<Line> all = lines();
         if (mLineFocus >= static_cast<std::int32_t>(all.size()))
             return;
-        const Line& line = all[mLineFocus];
+        const Line& line = all[static_cast<std::size_t>(mLineFocus)];
         switch (line.mKind)
         {
             case Line::Kind::Item:
@@ -1063,7 +1063,7 @@ namespace MWGui
                 break;
             case Line::Kind::Effect:
                 mEditor.mSelectedEffect = line.mEffect;
-                mEditor.mAddEffectDialog.editEffect(mEditor.mEffects[line.mEffect]);
+                mEditor.mAddEffectDialog.editEffect(mEditor.mEffects[static_cast<std::size_t>(line.mEffect)]);
                 mEditor.mAddEffectDialog.setVisible(true);
                 mSettingFocus = 0;
                 break;
@@ -1148,12 +1148,12 @@ namespace MWGui
         const std::vector<Setting> all = settings();
         if (all.empty() || delta == 0)
             return;
-        const Setting setting = all[std::clamp(mSettingFocus, 0, static_cast<std::int32_t>(all.size()) - 1)];
+        const Setting setting = all[static_cast<std::size_t>(std::clamp(mSettingFocus, 0, static_cast<std::int32_t>(all.size()) - 1))];
         const auto move = [&](MyGUI::ScrollBar* slider, std::int32_t lowest) {
             const std::int32_t highest = static_cast<std::int32_t>(slider->getScrollRange()) - 1;
             const std::int32_t position
                 = std::clamp(static_cast<std::int32_t>(slider->getScrollPosition()) + delta, lowest, highest);
-            slider->setScrollPosition(position);
+            slider->setScrollPosition(static_cast<std::size_t>(position));
             return static_cast<std::size_t>(position);
         };
         switch (setting)
@@ -1187,7 +1187,7 @@ namespace MWGui
             return;
         const EditEffectDialog& dialog = mEditor.mAddEffectDialog;
         const MyGUI::ScrollBar* slider = nullptr;
-        switch (all[setting])
+        switch (all[static_cast<std::size_t>(setting)])
         {
             case Setting::Range:
                 break;
@@ -1208,7 +1208,7 @@ namespace MWGui
         if (slider != nullptr && slider->getScrollRange() > 1)
         {
             const std::int32_t position
-                = static_cast<std::int32_t>(std::lround(fraction * (slider->getScrollRange() - 1)));
+                = static_cast<std::int32_t>(std::lround(fraction * (static_cast<float>(slider->getScrollRange() - 1))));
             adjust(position - static_cast<std::int32_t>(slider->getScrollPosition()));
         }
         update();

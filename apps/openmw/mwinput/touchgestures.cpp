@@ -11,7 +11,7 @@ namespace MWInput::TouchGestures
     {
         if (dpi <= 0)
             dpi = 160;
-        const float pixelsPerPoint = windowWidth > 0 ? static_cast<float>(drawableWidth) / windowWidth : 1.f;
+        const float pixelsPerPoint = windowWidth > 0 ? static_cast<float>(drawableWidth) / static_cast<float>(windowWidth) : 1.f;
         return dpi / 25.4f * pixelsPerPoint;
     }
 
@@ -20,24 +20,24 @@ namespace MWInput::TouchGestures
         const float corner = sCornerMm * pixelsPerMm;
         const bool top = point.top < corner;
         const bool left = point.left < corner;
-        const bool right = point.left > screen.width - corner;
+        const bool right = point.left > static_cast<float>(screen.width) - corner;
         if (top && left)
             return Zone::QuickSave;
         if (top && right)
             return Zone::QuickLoad;
-        if (right && point.top > screen.height - corner)
+        if (right && point.top > static_cast<float>(screen.height) - corner)
             return Zone::Sneak;
-        return point.left < screen.width / 2.f ? Zone::Move : Zone::Look;
+        return point.left < static_cast<float>(screen.width) / 2.f ? Zone::Move : Zone::Look;
     }
 
     std::int32_t edgeAt(const MyGUI::FloatPoint& point, const MyGUI::IntSize& screen, float pixelsPerMm)
     {
-        if (point.top < screen.height / 4.f || point.top > screen.height * 3 / 4.f)
+        if (point.top < static_cast<float>(screen.height) / 4.f || point.top > static_cast<float>(screen.height * 3) / 4.f)
             return 0;
         const float edge = sEdgeMm * pixelsPerMm;
         if (point.left < edge)
             return -1;
-        if (point.left > screen.width - edge)
+        if (point.left > static_cast<float>(screen.width) - edge)
             return 1;
         return 0;
     }
@@ -47,7 +47,7 @@ namespace MWInput::TouchGestures
     {
         if (farthest < sSlopMm * pixelsPerMm)
             return EdgeSwipe::Undecided;
-        const float inwards = (position.left - start.left) * -edge;
+        const float inwards = (position.left - start.left) * static_cast<float>(-edge);
         const float across = std::abs(position.top - start.top);
         if (inwards > across && inwards < sEdgeSwipeMm * pixelsPerMm)
             return EdgeSwipe::Undecided;

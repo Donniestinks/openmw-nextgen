@@ -27,7 +27,7 @@ namespace MWGui
 
         bool isDown(std::int32_t direction)
         {
-            return MWBase::Environment::get().getInputManager()->isControllerButtonPressed(sDirections[direction]);
+            return MWBase::Environment::get().getInputManager()->isControllerButtonPressed(sDirections[static_cast<std::size_t>(direction)]);
         }
     }
 
@@ -194,8 +194,8 @@ namespace MWGui
             for (std::int32_t distance = 1; distance <= 2; ++distance)
             {
                 const bool lit = direction == litDirection && (distance == 1 || held);
-                const std::int32_t cx = x + (2 + steps[direction].first * distance) * cell;
-                const std::int32_t cy = y + (2 + steps[direction].second * distance) * cell;
+                const std::int32_t cx = x + (2 + steps[static_cast<std::size_t>(direction)].first * distance) * cell;
+                const std::int32_t cy = y + (2 + steps[static_cast<std::size_t>(direction)].second * distance) * cell;
                 addRect(parent, cx, cy, cell, cell, lit ? sActiveColour : sDimColour, lit ? 1.f : 0.6f);
             }
         }

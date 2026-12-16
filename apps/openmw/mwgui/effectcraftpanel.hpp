@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include <SDL_events.h>
+#include <SDL3/SDL_events.h>
 
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm/refid.hpp>
@@ -89,8 +89,8 @@ namespace MWGui
         struct Entry
         {
             std::string mHeader;
-            ESM::RefId mId;
-            MWWorld::Ptr mItem;
+            ESM::RefId mId{};
+            MWWorld::Ptr mItem{};
             std::string mIcon;
             std::string mName;
             std::string mDetail;

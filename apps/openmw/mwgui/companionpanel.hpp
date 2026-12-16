@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include <SDL_events.h>
+#include <SDL3/SDL_events.h>
 
 #include "controllerscreen.hpp"
 #include "itemmodel.hpp"

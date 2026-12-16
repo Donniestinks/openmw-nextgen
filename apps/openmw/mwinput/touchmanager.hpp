@@ -7,7 +7,7 @@
 #include <vector>
 
 #include <MyGUI_Types.h>
-#include <SDL_touch.h>
+#include <SDL3/SDL_touch.h>
 
 #include <components/sdlutil/events.hpp>
 

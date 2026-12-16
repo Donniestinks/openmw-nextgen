@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include <SDL_events.h>
+#include <SDL3/SDL_events.h>
 
 #include <components/esm/refid.hpp>
 
@@ -62,7 +62,7 @@ namespace MWGui
         struct Choice
         {
             std::string mHeader;
-            ESM::RefId mId;
+            ESM::RefId mId{};
             std::int32_t mSpecialization = -1;
             std::string mIcon;
             std::string mName;

@@ -17,7 +17,7 @@ namespace MWGui::ListScroll
     {
         for (std::int32_t i = 0, seen = 0; i < static_cast<std::int32_t>(rows.size()); ++i)
         {
-            if (!rows[i].mItem)
+            if (!rows[static_cast<std::size_t>(i)].mItem)
                 continue;
             if (seen++ == item)
                 return i;
@@ -29,7 +29,7 @@ namespace MWGui::ListScroll
     {
         std::int32_t item = 0;
         for (std::int32_t i = 0; i < row; ++i)
-            item += rows[i].mItem ? 1 : 0;
+            item += rows[static_cast<std::size_t>(i)].mItem ? 1 : 0;
         return item;
     }
 
@@ -38,12 +38,12 @@ namespace MWGui::ListScroll
     {
         scroll = std::clamp(scroll, 0, static_cast<std::int32_t>(rows.size()) - 1);
         if (focusRow < scroll)
-            scroll = focusRow > 0 && !rows[focusRow - 1].mItem ? focusRow - 1 : focusRow;
+            scroll = focusRow > 0 && !rows[static_cast<std::size_t>(focusRow - 1)].mItem ? focusRow - 1 : focusRow;
         while (scroll < focusRow)
         {
             std::int32_t bottomOfFocus = 0;
             for (std::int32_t i = scroll; i <= focusRow; ++i)
-                bottomOfFocus += rows[i].mHeight;
+                bottomOfFocus += rows[static_cast<std::size_t>(i)].mHeight;
             if (bottomOfFocus <= height)
                 break;
             ++scroll;
@@ -54,8 +54,8 @@ namespace MWGui::ListScroll
     std::int32_t maxScroll(const std::vector<Row>& rows, std::int32_t height)
     {
         std::int32_t result = static_cast<std::int32_t>(rows.size()) - 1;
-        for (std::int32_t below = rows.back().mHeight; result > 0 && below + rows[result - 1].mHeight <= height;)
-            below += rows[--result].mHeight;
+        for (std::int32_t below = rows.back().mHeight; result > 0 && below + rows[static_cast<std::size_t>(result - 1)].mHeight <= height;)
+            below += rows[static_cast<std::size_t>(--result)].mHeight;
         return result;
     }
 
@@ -64,11 +64,11 @@ namespace MWGui::ListScroll
         std::int32_t focusRow = -1;
         std::int32_t lastItemRow = -1;
         std::int32_t rowTop = 0;
-        for (std::int32_t i = scroll; i < static_cast<std::int32_t>(rows.size()) && rowTop + rows[i].mHeight <= height;
+        for (std::int32_t i = scroll; i < static_cast<std::int32_t>(rows.size()) && rowTop + rows[static_cast<std::size_t>(i)].mHeight <= height;
             ++i)
         {
-            rowTop += rows[i].mHeight;
-            if (!rows[i].mItem)
+            rowTop += rows[static_cast<std::size_t>(i)].mHeight;
+            if (!rows[static_cast<std::size_t>(i)].mItem)
                 continue;
             lastItemRow = i;
             if (focusRow < 0 && pointY < rowTop)

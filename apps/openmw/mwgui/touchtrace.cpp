@@ -59,7 +59,7 @@ namespace MWGui
             for (std::int32_t y = 0; y < size; ++y)
                 for (std::int32_t x = 0; x < size; ++x)
                 {
-                    const float distance = std::hypot(x + 0.5f - size / 2.f, y + 0.5f - size / 2.f);
+                    const float distance = std::hypot(static_cast<float>(x) + 0.5f - size / 2.f, static_cast<float>(y) + 0.5f - size / 2.f);
                     const float alpha = std::clamp(outer - distance, 0.f, 1.f) * std::clamp(distance - inner, 0.f, 1.f);
                     *(data++) = 255;
                     *(data++) = 255;
@@ -151,8 +151,8 @@ namespace MWGui
         }
         ++mUsed;
         const std::int32_t size = std::max(1, static_cast<std::int32_t>(std::lround(radius * 2)));
-        image->setCoord(static_cast<std::int32_t>(std::lround(centre.left - size / 2.f)),
-            static_cast<std::int32_t>(std::lround(centre.top - size / 2.f)), size, size);
+        image->setCoord(static_cast<std::int32_t>(std::lround(centre.left - static_cast<float>(size) / 2.f)),
+            static_cast<std::int32_t>(std::lround(centre.top - static_cast<float>(size) / 2.f)), size, size);
         image->setColour(colour);
         image->setAlpha(std::clamp(alpha, 0.f, 1.f));
         image->setVisible(true);
@@ -163,7 +163,7 @@ namespace MWGui
         mUnitsPerMm = unitsPerMm;
         // A finger is forgotten once all it left has faded.
         std::erase_if(mFingers, [&](const Finger& finger) {
-            return !finger.mDown && now - finger.mUpTime > std::max(sTapTime, sTrailTime);
+            return !finger.mDown && static_cast<float>(now - finger.mUpTime) > std::max(sTapTime, sTrailTime);
         });
         if (mRoot == nullptr)
         {
@@ -192,10 +192,10 @@ namespace MWGui
         // The trails go under the dots and rings.
         for (Finger& finger : mFingers)
         {
-            std::erase_if(finger.mPath, [&](const Point& point) { return now - point.mTime > sTrailTime; });
+            std::erase_if(finger.mPath, [&](const Point& point) { return static_cast<float>(now - point.mTime) > sTrailTime; });
             if (!finger.mMoved || finger.mPath.empty())
                 continue;
-            const MyGUI::Colour& colour = sColours[finger.mColour % sColours.size()];
+            const MyGUI::Colour& colour = sColours[static_cast<std::size_t>(finger.mColour) % sColours.size()];
             const float radius = sTrailRadiusMm * unitsPerMm;
             // Dots half their radius apart, so they read as a line.
             const float spacing = std::max(1.f, radius / 2.f);
@@ -214,32 +214,32 @@ namespace MWGui
                     = std::max(1, static_cast<std::int32_t>(distance(from.mPosition, to.mPosition) / spacing));
                 for (std::int32_t step = 1; step <= steps && dots < sMaxTrailDots; ++step)
                 {
-                    const float t = static_cast<float>(step) / steps;
+                    const float t = static_cast<float>(step) / static_cast<float>(steps);
                     const MyGUI::FloatPoint at(from.mPosition.left + (to.mPosition.left - from.mPosition.left) * t,
                         from.mPosition.top + (to.mPosition.top - from.mPosition.top) * t);
-                    addDot(at, from.mTime + (static_cast<float>(to.mTime) - from.mTime) * t);
+                    addDot(at, static_cast<float>(from.mTime) + (static_cast<float>(to.mTime) - static_cast<float>(from.mTime)) * t);
                 }
             }
         }
 
         for (const Finger& finger : mFingers)
         {
-            const MyGUI::Colour& colour = sColours[finger.mColour % sColours.size()];
+            const MyGUI::Colour& colour = sColours[static_cast<std::size_t>(finger.mColour) % sColours.size()];
             const MyGUI::FloatPoint& position = finger.mPath.empty() ? finger.mStart : finger.mPath.back().mPosition;
             if (finger.mDown && finger.mMoved)
                 addCircle(false, position, sDotRadiusMm * unitsPerMm, colour, 0.9f);
             else if (finger.mDown)
             {
                 // A ring that fills from the middle as the finger is held.
-                const float held = std::min(1.f, (now - finger.mDownTime) / sHoldFillTime);
+                const float held = std::min(1.f, (static_cast<float>(now - finger.mDownTime)) / sHoldFillTime);
                 const float radius = sHoldRadiusMm * unitsPerMm;
                 addCircle(false, position, radius * held, colour, 0.5f);
                 addCircle(true, position, radius, colour, 0.9f);
             }
-            else if (!finger.mMoved && now - finger.mUpTime < sTapTime)
+            else if (!finger.mMoved && static_cast<float>(now - finger.mUpTime) < sTapTime)
             {
                 // A ring that grows from the held ring's size as it fades.
-                const float t = (now - finger.mUpTime) / sTapTime;
+                const float t = (static_cast<float>(now - finger.mUpTime)) / sTapTime;
                 const float eased = 1.f - (1.f - t) * (1.f - t);
                 const float radius = (sHoldRadiusMm + (sTapRadiusMm - sHoldRadiusMm) * eased) * unitsPerMm;
                 addCircle(true, position, radius, colour, 0.9f * (1.f - t));

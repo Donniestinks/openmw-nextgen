@@ -425,7 +425,7 @@ namespace MWGui
         }
 
         const float buttonScale = mainMenuButtonScale(Settings::gui().mControllerMenus, mHeight);
-        maxwidth = static_cast<std::int32_t>(maxwidth * buttonScale);
+        maxwidth = static_cast<std::int32_t>(static_cast<float>(maxwidth) * buttonScale);
 
         // Now show and position the ones we want
         for (const std::string& buttonId : buttons)
@@ -445,9 +445,9 @@ namespace MWGui
             // TODO: perhaps do this within ImageButton?
             std::int32_t height = requested.height;
             button->setImageTile(
-                MyGUI::IntSize(requested.width, static_cast<std::int32_t>(requested.height - 16 * scale)));
-            const std::int32_t width = static_cast<std::int32_t>(requested.width / scale * buttonScale);
-            const std::int32_t drawnHeight = static_cast<std::int32_t>((height / scale - 16) * buttonScale);
+                MyGUI::IntSize(requested.width, static_cast<std::int32_t>(static_cast<float>(requested.height) - 16 * scale)));
+            const std::int32_t width = static_cast<std::int32_t>(static_cast<float>(requested.width) / scale * buttonScale);
+            const std::int32_t drawnHeight = static_cast<std::int32_t>((static_cast<float>(height) / scale - 16) * buttonScale);
             button->setCoord((maxwidth - width) / 2, curH, width, drawnHeight);
             curH += drawnHeight;
         }

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include <SDL_events.h>
+#include <SDL3/SDL_events.h>
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
@@ -46,7 +46,7 @@ namespace MWGui
         struct Row
         {
             std::string mHeader;
-            MWWorld::Ptr mItem;
+            MWWorld::Ptr mItem{};
             std::vector<std::string> mEffects;
             bool mInPotion = false;
         };

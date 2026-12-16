@@ -50,32 +50,32 @@ namespace MWGui
         // What a pointer target does, kept in its widget's user data.
         struct PointerTarget
         {
-            std::function<void()> mOnPoint;
-            std::function<void()> mOnClick;
-            std::function<void(std::int32_t)> mOnWheel;
+            std::function<void()> mOnPoint{};
+            std::function<void()> mOnClick{};
+            std::function<void(std::int32_t)> mOnWheel{};
             // A list row that isn't selected, which a tap selects rather than clicks.
             bool mTapSelects = false;
             // A slider's bar, which a click sets to the point clicked, from 0 at its left end to 1 at its right end.
-            std::function<void(float)> mOnSlide;
+            std::function<void(float)> mOnSlide{};
             // A list row that a finger can slide sideways along. The second gets how far the finger has moved since it
             // went down, in millimetres.
-            std::function<void()> mOnRowSlideStart;
-            std::function<void(float)> mOnRowSlide;
+            std::function<void()> mOnRowSlideStart{};
+            std::function<void(float)> mOnRowSlide{};
             // A list row that a finger can be held still on. It follows the finger until it lifts.
-            std::function<void(float, float, bool)> mOnRowHold;
+            std::function<void(float, float, bool)> mOnRowHold{};
             // An area whose clicks and taps need the point they were at, such as text with links in it.
-            std::function<void(MyGUI::IntPoint)> mOnClickAt;
+            std::function<void(MyGUI::IntPoint)> mOnClickAt{};
         };
 
         // A slider bar or a list row that a finger is dragging along. The bar's widget is drawn again as the slider
         // changes, so its place is kept here rather than the widget.
         struct Slide
         {
-            std::function<void(float)> mOnSlide;
+            std::function<void(float)> mOnSlide{};
             MyGUI::ILayer* mLayer = nullptr;
             std::int32_t mLeft = 0;
             std::int32_t mWidth = 0;
-            std::function<void(float)> mOnRowSlide;
+            std::function<void(float)> mOnRowSlide{};
         };
         std::optional<Slide> sSlide;
 
@@ -90,7 +90,7 @@ namespace MWGui
             const std::int32_t left = slide.mLayer != nullptr ? slide.mLayer->getPosition(x, y).left : x;
             if (slide.mWidth <= 0)
                 return 0.f;
-            return std::clamp(static_cast<float>(left - slide.mLeft) / slide.mWidth, 0.f, 1.f);
+            return std::clamp(static_cast<float>(left - slide.mLeft) / static_cast<float>(slide.mWidth), 0.f, 1.f);
         }
 
         Slide slideFor(const PointerTarget& target, MyGUI::Widget* widget)
@@ -335,7 +335,7 @@ namespace MWGui
             addText(root, x + padding, y + (corner ? 8 : 14), w - 2 * padding, 30, label, sFontNormal, sBrightColour);
             const std::int32_t barY = y + h - padding - barHeight + (corner ? 4 : 0);
             addRect(root, x + padding, barY, w - 2 * padding, barHeight, MyGUI::Colour::Black, 0.6f);
-            const std::int32_t filled = static_cast<std::int32_t>((w - 2 * padding) * std::clamp(fraction, 0.f, 1.f));
+            const std::int32_t filled = static_cast<std::int32_t>((static_cast<float>(w - 2 * padding)) * std::clamp(fraction, 0.f, 1.f));
             if (filled > 0)
                 addRect(root, x + padding, barY, filled, barHeight, sAccentColour);
         }
@@ -618,7 +618,7 @@ namespace MWGui
             for (std::int32_t tab = 0; tab < static_cast<std::int32_t>(captions.size()); ++tab)
             {
                 const bool isSelected = tab == selected;
-                MyGUI::TextBox* label = addText(parent, x, 50, 200, 40, captions[tab], sFontNormal,
+                MyGUI::TextBox* label = addText(parent, x, 50, 200, 40, captions[static_cast<std::size_t>(tab)], sFontNormal,
                     isSelected ? sBrightColour : sDimColour, MyGUI::Align::Left | MyGUI::Align::VCenter);
                 const std::int32_t labelW = label->getTextSize().width + 24;
                 label->setCoord(x, 50, labelW, 40);
@@ -655,9 +655,9 @@ namespace MWGui
             for (std::int32_t i = 0; i < count; ++i)
             {
                 // A part too wide for the room on its own reaches left into the gap, rather than being cut off.
-                probe->setCaptionWithReplacing(lines[i]);
+                probe->setCaptionWithReplacing(lines[static_cast<std::size_t>(i)]);
                 const std::int32_t left = std::min(statusLeft, width - sMargin - probe->getTextSize().width);
-                addText(parent, left, bandTop + i * lineHeight, width - sMargin - left, lineHeight, lines[i],
+                addText(parent, left, bandTop + i * lineHeight, width - sMargin - left, lineHeight, lines[static_cast<std::size_t>(i)],
                     sFontSmall, sDimColour, MyGUI::Align::Right | MyGUI::Align::VCenter);
             }
             MyGUI::Gui::getInstance().destroyWidget(probe);

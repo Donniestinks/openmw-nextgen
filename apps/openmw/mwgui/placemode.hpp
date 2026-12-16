@@ -3,6 +3,9 @@
 
 #include <cstdint>
 #include <memory>
+
+#include <osg/Group>
+#include <osg/ref_ptr>
 #include <optional>
 
 #include <osg/Vec2f>
@@ -53,7 +56,8 @@ namespace MWGui
         /// Stands the copy on the spot last aimed at, turned as the item is now.
         void updatePose();
 
-        MWWorld::Ptr mItem;
+        MWWorld::Ptr mItem{};
+        osg::ref_ptr<osg::Group> mPreviewRoot;
         std::unique_ptr<MWRender::PlacingPreview> mPreview;
         float mYaw = 0.f;
         float mScale = 1.f;

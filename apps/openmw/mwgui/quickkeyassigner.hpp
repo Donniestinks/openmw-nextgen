@@ -27,7 +27,7 @@ namespace MWGui
         struct Target
         {
             ESM::QuickKeys::Type mType = ESM::QuickKeys::Type::Item;
-            MWWorld::Ptr mItem;
+            MWWorld::Ptr mItem{};
             ESM::RefId mSpell;
         };
 

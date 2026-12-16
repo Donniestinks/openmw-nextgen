@@ -1568,7 +1568,7 @@ namespace MWGui
         if (mode == GM_Journal && mJournalScreen != nullptr)
         {
             const std::vector<WindowBase*>& tabs = mGuiModeStates[GM_Inventory].mWindows;
-            mActiveControllerWindows[GM_Inventory] = std::find(tabs.begin(), tabs.end(), mJournalScreen) - tabs.begin();
+            mActiveControllerWindows[GM_Inventory] = static_cast<std::size_t>(std::find(tabs.begin(), tabs.end(), mJournalScreen) - tabs.begin());
             mode = GM_Inventory;
         }
 

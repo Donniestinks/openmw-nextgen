@@ -10,8 +10,8 @@
 #include <MyGUI_Gui.h>
 #include <MyGUI_ResourceLayout.h>
 #include <MyGUI_XmlDocument.h>
-#include <SDL_events.h>
-#include <SDL_video.h>
+#include <SDL3/SDL_events.h>
+#include <SDL3/SDL_video.h>
 
 #ifdef _WIN32
 #include <process.h>
@@ -506,7 +506,7 @@ namespace MWAutomation
                 });
                 for (std::int32_t i = 1; i <= count; ++i)
                 {
-                    const float half = (from + (to - from) * i / count) / 2;
+                    const float half = (from + (to - from) * static_cast<float>(i) / static_cast<float>(count)) / 2;
                     steps.emplace_back(i, [=, this] {
                         mInput->finger(SDL_EVENT_FINGER_MOTION, 0, x - half, y);
                         mInput->finger(SDL_EVENT_FINGER_MOTION, 1, x + half, y);
@@ -644,7 +644,7 @@ namespace MWAutomation
             MWBase::LuaManager& lua = *MWBase::Environment::get().getLuaManager();
             lua.handleConsoleCommand("", enter, MWWorld::Ptr());
             const std::uint64_t runFrame = mFrame + 2;
-            const std::uint64_t doneFrame = runFrame + frames;
+            const std::uint64_t doneFrame = runFrame + static_cast<std::uint64_t>(frames);
             bool started = false;
             return [this, &lua, code, mode, runFrame, doneFrame, started]() mutable -> std::optional<Json> {
                 if (mFrame < runFrame)

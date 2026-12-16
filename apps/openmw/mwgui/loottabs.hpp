@@ -28,7 +28,7 @@ namespace MWGui
         for (std::int32_t i = 0; i < count; ++i)
         {
             next = (next + delta + count) % count;
-            if (next == sLootTabAll || hasItems[next])
+            if (next == sLootTabAll || hasItems[static_cast<std::size_t>(next)])
                 return next;
         }
         return sLootTabAll;
@@ -38,7 +38,7 @@ namespace MWGui
     /// takes them all. Then the panel goes back to All, to show what the container still holds.
     inline std::int32_t shownLootTab(std::int32_t tab, const std::vector<bool>& hasItems)
     {
-        return tab == sLootTabAll || hasItems[tab] ? tab : sLootTabAll;
+        return tab == sLootTabAll || hasItems[static_cast<std::size_t>(tab)] ? tab : sLootTabAll;
     }
 }
 
