@@ -106,6 +106,7 @@ namespace MWRender
     class InventoryPreview;
     class RaceSelectionPreview;
     class LocalMap;
+    class Map3D;
 
     class RenderingManager : public MWRender::RenderingInterface
     {
@@ -127,6 +128,8 @@ namespace MWRender
         std::unique_ptr<InventoryPreview> createInventoryPreview(const MWWorld::Ptr& character);
         std::unique_ptr<RaceSelectionPreview> createRaceSelectionPreview();
         std::unique_ptr<LocalMap> createLocalMap();
+        /// The map's 3D view of the world, width by height pixels.
+        std::unique_ptr<Map3D> createMap3D(std::int32_t width, std::int32_t height);
 
         const std::shared_ptr<SceneUtil::WorkQueue>& getWorkQueue() const;
         Terrain::World* getTerrain();

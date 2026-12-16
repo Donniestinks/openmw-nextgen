@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
+#include <set>
 
 #include <MyGUI_Button.h>
 #include <MyGUI_FactoryManager.h>
@@ -11,6 +12,7 @@
 #include <MyGUI_ImageBox.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_LanguageManager.h>
+#include <MyGUI_LayerManager.h>
 #include <MyGUI_RenderManager.h>
 #include <MyGUI_RotatingSkin.h>
 #include <MyGUI_ScrollView.h>
@@ -18,25 +20,44 @@
 #include <MyGUI_Window.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
+#include <apps/openmw/mwbase/inputmanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/globalmap.hpp>
+#include <apps/openmw/mwrender/linemeetsland.hpp>
 #include <apps/openmw/mwrender/localmap.hpp>
+#include <apps/openmw/mwrender/map3d.hpp>
 #include <apps/openmw/mwrender/offscreenview.hpp>
+#include <apps/openmw/mwrender/renderingmanager.hpp>
+#include <apps/openmw/mwrender/worldmaptiles.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/player.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/globalmap.hpp>
+#include <components/myguiplatform/myguitexture.hpp>
 #include <components/settings/values.hpp>
+#include <components/widgets/box.hpp>
 
 #include "confirmationdialog.hpp"
+#include "controllerscreen.hpp"
+#include "questmarkers.hpp"
 
 namespace
 {
     constexpr std::int32_t cellSize = Constants::CellSizeInUnits;
     constexpr float speed = 1.08f; // the zoom speed, it should be greater than 1
+
+    // How far from a marker a tap or a held finger finds it, about a fingertip's half width, in pixels of a screen 720
+    // pixels high, on the 3D view and on the global map. Both grow with the screen, as a fingertip covers more pixels
+    // of a taller one.
+    constexpr std::int32_t sMap3DTapReach = 22;
+    constexpr std::int32_t sGlobalMapTapReach = 18;
+
+    // The size of the player's arrow on the World tab, in pixels of a screen 720 pixels high. It grows with the screen,
+    // as the quest markers there do.
+    constexpr std::int32_t sGlobalMapArrowSize = 40;
 
     enum LocalMapWidgetDepth
     {
@@ -51,9 +72,39 @@ namespace
     {
         Global_CompassLayer = 0,
         Global_MarkerLayer = 1,
-        Global_ExploreOverlayLayer = 2,
-        Global_MapLayer = 3
+        Global_TileLayer = 2,
+        Global_ExploreOverlayLayer = 3,
+        Global_MapLayer = 4
     };
+
+    // How much the right stick zooms a map in a second, pushed all the way.
+    constexpr float sStickZoomPerSecond = 3.f;
+
+    // How far a stick moves something on the map, from -1 to 1, given how far the stick is pushed. Squaring the
+    // deflection gives finer control near the centre of the stick.
+    float stickResponse(float value)
+    {
+        constexpr float deadzone = 0.15f;
+        const float magnitude = std::abs(value);
+        if (magnitude < deadzone)
+            return 0.f;
+        const float scaled = (magnitude - deadzone) / (1.f - deadzone);
+        return std::copysign(scaled * scaled, value);
+    }
+
+    // A quest marker's image and size on the maps. A marker for a side step is hollow and smaller, and a marker for
+    // someone who would start a quest is a pale diamond.
+    std::string_view questMarkerTexture(const MWGui::QuestMarkers::Marker& marker)
+    {
+        if (marker.mNewQuest)
+            return "textures\\omw\\quest_marker_new.png";
+        return marker.mOptional ? "textures\\omw\\quest_marker_optional.png" : "textures\\omw\\quest_marker.png";
+    }
+
+    std::uint16_t questMarkerSize(const MWGui::QuestMarkers::Marker& marker)
+    {
+        return marker.mOptional ? 14 : 16;
+    }
 }
 
 namespace MWGui
@@ -757,7 +808,48 @@ namespace MWGui
             mMagicMarkerWidgets.push_back(markerWidget);
         }
 
+        updateQuestMarkers();
+
         redraw();
+    }
+
+    void LocalMapBase::updateQuestMarkers()
+    {
+        // The quest markers: their targets here, and the doors on the way to the others. They are made again only
+        // when they change, so the one under the mouse keeps its tooltip.
+        const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+        const std::pair<std::uint32_t, const MWWorld::Cell*> drawnFor(
+            quests != nullptr ? quests->getGeneration() : 0u, mActiveCell);
+        if (mQuestMarkersDrawn == drawnFor)
+            return;
+        mQuestMarkersDrawn = drawnFor;
+        for (MyGUI::Widget* widget : mQuestMarkerWidgets)
+            MyGUI::Gui::getInstance().destroyWidget(widget);
+        mQuestMarkerWidgets.clear();
+        if (quests == nullptr)
+            return;
+        for (const QuestMarkers::Marker& quest :
+            drawsMapQuestMarkers() ? quests->getMapLocalMarkers() : quests->getLocalMarkers())
+        {
+            MarkerUserData markerPos(mLocalMapRender);
+            // The name lets the harness find the markers.
+            auto* markerWidget = mLocalMap->createWidget<MyGUI::ImageBox>("ImageBox",
+                getMarkerCoordinates(quest.mPos.x(), quest.mPos.y(), markerPos, questMarkerSize(quest)),
+                MyGUI::Align::Default, "LocalMapQuestMarker");
+            markerWidget->setDepth(Local_MarkerAboveFogLayer);
+            markerWidget->setImageTexture(questMarkerTexture(quest));
+            markerWidget->setUserData(markerPos);
+            // The mouse over a marker names its quests.
+            markerWidget->setNeedMouseFocus(!quest.mLabel.empty());
+            if (!quest.mLabel.empty())
+            {
+                markerWidget->setUserString("ToolTipType", "Layout");
+                markerWidget->setUserString("ToolTipLayout", "TextToolTipOneLine");
+                markerWidget->setUserString("Caption_TextOneLine", MyGUI::TextIterator::toTagsString(quest.mLabel));
+                doorMarkerCreated(markerWidget);
+            }
+            mQuestMarkerWidgets.push_back(markerWidget);
+        }
     }
 
     void LocalMapBase::updateLocalMap()
@@ -788,12 +880,14 @@ namespace MWGui
 
         for (MyGUI::Widget* widget : mMagicMarkerWidgets)
             updateMarkerCoordinates(widget, 8);
+        for (MyGUI::Widget* widget : mQuestMarkerWidgets)
+            updateMarkerCoordinates(widget, static_cast<std::uint16_t>(widget->getWidth()));
     }
 
     // ------------------------------------------------------------------------------------------
     MapWindow::MapWindow(CustomMarkerCollection& customMarkers, DragAndDrop* drag, MWRender::LocalMap* localMapRender,
-        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue)
-        : WindowPinnableBase("openmw_map_window.layout")
+        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue, const std::filesystem::path& userDataPath)
+        : WindowPinnableBase("mm_map_window.layout")
         , LocalMapBase(customMarkers, localMapRender, true)
         , NoDrop(drag, mMainWidget)
         , mGlobalMap(nullptr)
@@ -804,6 +898,7 @@ namespace MWGui
         , mGlobalMapRender(std::make_unique<MWRender::GlobalMap>(localMapRender->getRenderer(), workQueue))
         , mEditNoteDialog()
     {
+        mGlobalMapTileRoot = userDataPath / "worldmap";
         [[maybe_unused]] static const bool registered = [] {
             MyGUI::FactoryManager::getInstance().registerFactory<MarkerWidget>("Widget");
             return true;
@@ -834,10 +929,56 @@ namespace MWGui
 
         getWidget(mButton, "WorldButton");
         mButton->eventMouseButtonClick += MyGUI::newDelegate(this, &MapWindow::onWorldButtonClicked);
+        getWidget(mQuestsButton, "QuestsButton");
+        mQuestsButton->eventMouseButtonClick += MyGUI::newDelegate(this, &MapWindow::onQuestsClicked);
+
+        getWidget(mControllerGuide, "ControllerGuide");
+        MyGUI::ImageBox* guideImage = nullptr;
+        getWidget(guideImage, "GuideCenterImage");
+        guideImage->setImageTexture(
+            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_NORTH));
+        mControllerGuide->setVisible(false);
+
+        getWidget(mGuideZoom, "GuideZoom");
+        getWidget(guideImage, "GuideZoomImage");
+        guideImage->setImageTexture(
+            MWBase::Environment::get().getInputManager()->getControllerAxisIcon(SDL_GAMEPAD_AXIS_RIGHTY));
+        mGuideZoom->setVisible(false);
+
+        getWidget(mGuideFloor, "GuideFloor");
+        getWidget(mGuideFloorText, "GuideFloorText");
+        getWidget(guideImage, "GuideFloorImage");
+        guideImage->setImageTexture(
+            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_DPAD_UP));
+        mGuideFloor->setVisible(false);
+
+        getWidget(mGuideMark, "GuideMark");
+        getWidget(mGuideMarkText, "GuideMarkText");
+        getWidget(guideImage, "GuideMarkImage");
+        guideImage->setImageTexture(
+            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_WEST));
+        mGuideMark->setVisible(false);
+
+        getWidget(mGuideQuests, "GuideQuests");
+        getWidget(mGuideQuestsText, "GuideQuestsText");
+        getWidget(guideImage, "GuideQuestsImage");
+        guideImage->setImageTexture(
+            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_BACK));
+        mGuideQuests->eventMouseButtonClick += MyGUI::newDelegate(this, &MapWindow::onQuestsClicked);
+        mGuideQuests->setVisible(false);
+        updateQuestsCaptions();
+        if (Settings::gui().mControllerMenus)
+        {
+            // It sits over the local map, beside it in the window, so it stays put as the map pans.
+            mCrosshair = mLocalMap->getParent()->createWidget<MyGUI::Widget>(
+                "", MyGUI::IntCoord(0, 0, 24, 24), MyGUI::Align::Default);
+            mCrosshair->setNeedMouseFocus(false);
+            mCrosshair->setVisible(false);
+        }
 
         const bool global = Settings::map().mGlobal;
 
-        mButton->setCaptionWithReplacing(global ? "#{sLocal}" : "#{sWorld}");
+        updateWorldToggleCaptions();
 
         getWidget(mEventBoxGlobal, "EventBoxGlobal");
         mEventBoxGlobal->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
@@ -860,15 +1001,55 @@ namespace MWGui
 
         mGlobalMap->setVisible(global);
         mLocalMap->setVisible(!global);
+    }
 
-        if (Settings::gui().mControllerMenus)
-        {
-            mControllerButtons.mB = "#{Interface:Back}";
-            mControllerButtons.mX = global ? "#{Interface:Local}" : "#{Interface:World}";
-            mControllerButtons.mY = "#{Interface:Center}";
-            if (!Settings::map().mAllowZooming)
-                mControllerButtons.mDpad = "#{Interface:Move}";
-        }
+    void MapWindow::updateWorldToggleCaptions()
+    {
+        const bool global = Settings::map().mGlobal;
+        mButton->setCaptionWithReplacing(global ? "#{sLocal}" : "#{sWorld}");
+        if (mControllerTabs != nullptr && mControllerTabs->getVisible())
+            drawControllerTabs();
+        if (mQuestsButton != nullptr)
+            updateQuestsCaptions();
+    }
+
+    void MapWindow::updateQuestsCaptions()
+    {
+        const std::string_view caption
+            = mShowAllQuests ? "#{Interface:MapShowTrackedQuests}" : "#{Interface:MapShowAllQuests}";
+        mQuestsButton->setCaptionWithReplacing(caption);
+        mQuestsButton->setPosition(mButton->getLeft() - 4 - mQuestsButton->getWidth(), mButton->getTop());
+        mGuideQuestsText->setCaptionWithReplacing(caption);
+        mGuideQuests->castType<Gui::HBox>()->notifyChildrenSizeChanged();
+        // A click or a tap switches it only on the hint itself, not on the map beside it.
+        mGuideQuests->setSize(mGuideQuestsText->getRight(), mGuideQuests->getHeight());
+    }
+
+    void MapWindow::onQuestsClicked(MyGUI::Widget* /*sender*/)
+    {
+        toggleAllQuests();
+    }
+
+    void MapWindow::toggleAllQuests()
+    {
+        mShowAllQuests = !mShowAllQuests;
+        updateQuestsCaptions();
+        updateShowAllQuests();
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+    }
+
+    void MapWindow::updateShowAllQuests()
+    {
+        QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+        if (quests == nullptr)
+            return;
+        const bool showAll = mShowAllQuests && mInMenu;
+        if (showAll == quests->getShowAll())
+            return;
+        quests->setShowAll(showAll);
+        // The markers show at once, rather than on the next update.
+        if (showAll)
+            quests->refresh();
     }
 
     void MapWindow::onNoteEditOk()
@@ -910,9 +1091,16 @@ namespace MWGui
 
     void MapWindow::onMapDoubleClicked(MyGUI::Widget* /*sender*/)
     {
-        MyGUI::IntPoint clickedPos = MyGUI::InputManager::getInstance().getMousePosition();
+        mEditingMarker = getMarkerAt(MyGUI::InputManager::getInstance().getMousePosition());
 
-        MyGUI::IntPoint widgetPos = clickedPos - mEventBoxLocal->getAbsolutePosition();
+        mEditNoteDialog.setVisible(true);
+        mEditNoteDialog.showDeleteButton(false);
+        mEditNoteDialog.setText({});
+    }
+
+    ESM::CustomMarker MapWindow::getMarkerAt(MyGUI::IntPoint point) const
+    {
+        MyGUI::IntPoint widgetPos = point - mEventBoxLocal->getAbsolutePosition();
         auto mapWidgetSize = getWidgetSize();
         std::int32_t x = static_cast<std::int32_t>(static_cast<float>(widgetPos.left) / mapWidgetSize) + mGrid.left;
         std::int32_t y = mGrid.bottom - static_cast<std::int32_t>(static_cast<float>(widgetPos.top) / mapWidgetSize);
@@ -932,30 +1120,256 @@ namespace MWGui
             worldPos.y() = (static_cast<float>(y) + (1.0f - nY)) * cellSize;
         }
 
-        mEditingMarker.mWorldX = worldPos.x();
-        mEditingMarker.mWorldY = worldPos.y();
-        ESM::RefId clickedId = getCellIdInWorldSpace(*mActiveCell, x, y);
+        ESM::CustomMarker marker;
+        marker.mWorldX = worldPos.x();
+        marker.mWorldY = worldPos.y();
+        marker.mCell = getCellIdInWorldSpace(*mActiveCell, x, y);
+        return marker;
+    }
 
-        mEditingMarker.mCell = clickedId;
+    MyGUI::IntPoint MapWindow::crosshairCenter() const
+    {
+        const MyGUI::Widget* map = Settings::map().mGlobal ? static_cast<MyGUI::Widget*>(mGlobalMap) : mMap3DImage;
+        return map->getAbsolutePosition() + MyGUI::IntPoint(map->getWidth() / 2, map->getHeight() / 2);
+    }
 
-        mEditNoteDialog.setVisible(true);
-        mEditNoteDialog.showDeleteButton(false);
-        mEditNoteDialog.setText({});
+    void MapWindow::updateCrosshair()
+    {
+        const bool global = Settings::map().mGlobal;
+        const bool active = mCrosshair != nullptr && mControllerGuide->getVisible()
+            && (global ? mGlobalMap->getVisible() : mActiveCell != nullptr && mMap3DStarted);
+        mGuideMark->setVisible(active);
+        mGuideZoom->setVisible(mControllerGuide->getVisible());
+        if (mCrosshair != nullptr)
+        {
+            // The sticks work the maps here, rather than the mouse pointer.
+            mDisableGamepadCursor = true;
+            // The crosshair stays in the middle of the map, and the stick pans the map under it.
+            mCrosshair->setVisible(active);
+        }
+
+        MyGUI::Widget* pin = nullptr;
+        if (active)
+        {
+            const MyGUI::IntPoint center = crosshairCenter();
+            const MyGUI::IntPoint inWindow = center - mCrosshair->getParent()->getAbsolutePosition();
+            mCrosshair->setPosition(
+                inWindow.left - mCrosshair->getWidth() / 2, inWindow.top - mCrosshair->getHeight() / 2);
+
+            // The nearest pin within the crosshair's reach.
+            const std::int32_t reach = mCrosshair->getWidth() / 2;
+            std::int32_t nearest = reach * reach + 1;
+            const auto consider = [&](MyGUI::Widget* widget) {
+                if (!widget->getVisible())
+                    return;
+                const MyGUI::IntCoord coord = widget->getAbsoluteCoord();
+                const std::int32_t dx = coord.left + coord.width / 2 - center.left;
+                const std::int32_t dy = coord.top + coord.height / 2 - center.top;
+                if (dx * dx + dy * dy < nearest)
+                {
+                    nearest = dx * dx + dy * dy;
+                    pin = widget;
+                }
+            };
+            if (global)
+            {
+                for (const GlobalMapPin& marker : mGlobalMapPins)
+                    if (marker.mPin.has_value())
+                        consider(marker.mWidget);
+            }
+            else
+            {
+                for (const Map3DMarker& marker : mMap3DPins)
+                    consider(marker.mWidget);
+            }
+        }
+        if (pin != mPinAtCrosshair)
+        {
+            // A pin in the 3D view under the crosshair shows at full brightness, as one under the mouse does. The
+            // global map's pins are plain images.
+            const auto brighten = [](MyGUI::Widget* widget, const MyGUI::Colour& colour) {
+                if (widget == nullptr)
+                    return;
+                if (auto* marker = widget->castType<MarkerWidget>(false))
+                    marker->setNormalColour(colour);
+            };
+            brighten(mPinAtCrosshair, MyGUI::Colour(0.6f, 0.6f, 0.6f));
+            brighten(pin, MyGUI::Colour::White);
+            mPinAtCrosshair = pin;
+        }
+
+        // The pins can be made again without the crosshair moving, as when one is removed, so the hint is checked on
+        // its own.
+        const bool canRemove = pin != nullptr;
+        if (canRemove == mGuideMarkRemoves)
+            return;
+        mGuideMarkRemoves = canRemove;
+        mGuideMarkText->setCaptionWithReplacing(canRemove ? "#{Interface:MapRemovePin}" : "#{Interface:MapPlacePin}");
+        mGuideMark->castType<Gui::HBox>()->notifyChildrenSizeChanged();
+    }
+
+    Map3DFloorSteps MapWindow::currentMap3DFloorSteps() const
+    {
+        const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
+        const MWWorld::CellStore* cell = player.getCell();
+        if (cell == nullptr || cell->isExterior())
+            return {};
+        // The flat map measures the interior when it draws it, from everything in the cell.
+        const std::optional<osg::BoundingBox> bounds = mLocalMapRender->getInteriorBounds();
+        if (!bounds.has_value())
+            return {};
+        return map3DFloorSteps(player.getRefData().getPosition().pos[2], bounds->zMin(), bounds->zMax());
+    }
+
+    bool MapWindow::hasMap3DFloors() const
+    {
+        if (!mMap3DStarted)
+            return false;
+        const Map3DFloorSteps steps = currentMap3DFloorSteps();
+        return steps.mLowest < 0 || steps.mHighest > 0;
+    }
+
+    void MapWindow::stepMap3DFloor(std::int32_t delta)
+    {
+        if (!mMap3DStarted)
+            return;
+        const Map3DFloorSteps steps = currentMap3DFloorSteps();
+        const std::int32_t floor = std::clamp(mMap3DFloor + delta, steps.mLowest, steps.mHighest);
+        if (floor == mMap3DFloor)
+            return;
+        mMap3DFloor = floor;
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+    }
+
+    void MapWindow::updateGuideFloor()
+    {
+        // The hint only shows indoors, in an interior with more than the player's floor to see.
+        const bool shown = mControllerGuide->getVisible() && !Settings::map().mGlobal && hasMap3DFloors();
+        mGuideFloor->setVisible(shown);
+        if (!shown || mMap3DFloor == mGuideFloorShown)
+            return;
+        mGuideFloorShown = mMap3DFloor;
+        std::string caption = "#{Interface:MapFloor}";
+        if (mMap3DFloor != 0)
+            caption += (mMap3DFloor > 0 ? "  +" : "  ") + std::to_string(mMap3DFloor);
+        mGuideFloorText->setCaptionWithReplacing(caption);
+        mGuideFloor->castType<Gui::HBox>()->notifyChildrenSizeChanged();
+    }
+
+    void MapWindow::togglePinAtCrosshair()
+    {
+        if (mCrosshair == nullptr || !mGuideMark->getVisible())
+            return;
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+        if (Settings::map().mGlobal)
+        {
+            hideGlobalMapLabel();
+            for (const GlobalMapPin& pin : mGlobalMapPins)
+                if (pin.mWidget == mPinAtCrosshair && pin.mPin.has_value())
+                    return removePin(*pin.mPin);
+            addGlobalMapPinAt(crosshairCenter());
+            return;
+        }
+        if (mPinAtCrosshair == nullptr)
+        {
+            mCustomMarkers.addMarker(getMap3DPinAt(mMap3DFocus.x(), mMap3DFocus.y()));
+            return;
+        }
+        removePin(*mPinAtCrosshair->getUserData<ESM::CustomMarker>());
+    }
+
+    void MapWindow::removePin(const ESM::CustomMarker& pin)
+    {
+        mEditingMarker = pin;
+        // A pin with a note, which only a mouse can write, asks before it goes.
+        if (!mEditingMarker.mNote.empty())
+            onNoteEditDelete();
+        else
+            mCustomMarkers.deleteMarker(mEditingMarker);
+    }
+
+    void MapWindow::createGlobalMapPins()
+    {
+        hideGlobalMapLabel();
+        for (const GlobalMapPin& pin : mGlobalMapPins)
+        {
+            if (pin.mWidget == mPinAtCrosshair)
+                mPinAtCrosshair = nullptr;
+            MyGUI::Gui::getInstance().destroyWidget(pin.mWidget);
+        }
+        mGlobalMapPins.clear();
+
+        for (const auto& [cell, marker] : mCustomMarkers)
+        {
+            // The global map only shows the exterior, so pins inside buildings and caves stay on their local maps.
+            if (!marker.mCell.is<ESM::ESM3ExteriorCellRefId>())
+                continue;
+            auto* pin = mGlobalMap->createWidget<MyGUI::ImageBox>(
+                "ImageBox", MyGUI::IntCoord(0, 0, 16, 16), MyGUI::Align::Default, "GlobalMapPin");
+            pin->setImageTexture("icons\\map_marker_red.dds");
+            pin->setNeedMouseFocus(false);
+            pin->setDepth(Global_CompassLayer);
+            mGlobalMapPins.push_back({ pin, osg::Vec2f(marker.mWorldX, marker.mWorldY), marker, {} });
+        }
+        // The quests' targets outdoors, and the doors into the places of the others. The mouse over a marker names its
+        // quests, and the marker passes drags and the wheel on to the map, as a town's marker does.
+        if (const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers())
+        {
+            for (const QuestMarkers::Marker& quest : quests->getMapWorldMarkers())
+            {
+                // As large as on the Local tab, growing with the screen, so they are easy to see and to tap.
+                const std::int32_t size = getMap3DMarkerSize(questMarkerSize(quest) * 3 / 2);
+                auto* pin = mGlobalMap->createWidget<MyGUI::ImageBox>(
+                    "ImageBox", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default, "GlobalMapQuestMarker");
+                pin->setImageTexture(questMarkerTexture(quest));
+                pin->setDepth(Global_CompassLayer);
+                pin->setNeedMouseFocus(!quest.mLabel.empty());
+                if (!quest.mLabel.empty())
+                {
+                    // With touch controls, a tap names the marker with the map's own label instead, as for a town.
+                    pin->setUserString("ToolTipType", Settings::input().mTouchControls ? "" : "Layout");
+                    pin->setUserString("ToolTipLayout", "TextToolTipOneLine");
+                    pin->setUserString("Caption_TextOneLine", MyGUI::TextIterator::toTagsString(quest.mLabel));
+                    pin->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
+                    pin->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
+                    if (Settings::map().mAllowZooming)
+                        pin->eventMouseWheel += MyGUI::newDelegate(this, &MapWindow::onMapZoomed);
+                }
+                mGlobalMapPins.push_back(
+                    { pin, osg::Vec2f(quest.mPos.x(), quest.mPos.y()), std::nullopt, quest.mLabel });
+            }
+            mQuestMarkerGeneration = quests->getGeneration();
+        }
+        placeGlobalMapPins();
+    }
+
+    void MapWindow::placeGlobalMapPins()
+    {
+        // Each pin keeps the size it was made with, the same as on the local map, whatever the zoom.
+        for (const GlobalMapPin& pin : mGlobalMapPins)
+        {
+            float x = NAN, y = NAN;
+            worldPosToGlobalMapImageSpace(pin.mPosition.x(), pin.mPosition.y(), x, y);
+            const MyGUI::IntSize size = pin.mWidget->getSize();
+            pin.mWidget->setCoord(static_cast<std::int32_t>(x) - size.width / 2,
+                static_cast<std::int32_t>(y) - size.height / 2, size.width, size.height);
+        }
     }
 
     void MapWindow::onMapZoomed(MyGUI::Widget* /*sender*/, std::int32_t rel)
     {
+        const MyGUI::ScrollView* map = Settings::map().mGlobal ? mGlobalMap : mLocalMap;
+        zoomMap(rel < 0 ? 1.f / speed : speed,
+            MyGUI::InputManager::getInstance().getMousePosition() - map->getAbsolutePosition());
+    }
+
+    bool MapWindow::zoomMap(float factor, MyGUI::IntPoint focus)
+    {
         const std::int32_t localWidgetSize = Settings::map().mLocalMapWidgetSize;
-        const bool zoomOut = rel < 0;
-        const bool zoomIn = !zoomOut;
-        const float speedDiff = zoomOut ? 1.f / speed : speed;
+        const bool zoomOut = factor < 1.f;
 
-        const float currentMinLocalMapZoom = std::max(
-            { (static_cast<float>(Settings::map().mGlobalMapCellSize) * 4.f) / static_cast<float>(localWidgetSize),
-                static_cast<float>(mLocalMap->getWidth()) / static_cast<float>((localWidgetSize * (mGrid.width() + 1))),
-                static_cast<float>(mLocalMap->getHeight())
-                    / static_cast<float>((localWidgetSize * (mGrid.height() + 1))) });
-
+        // Each zoom stops at its limits: 4 times the normal size, and small enough to show the whole map.
+        float speedDiff = factor;
         if (Settings::map().mGlobal)
         {
             const float currentGlobalZoom = mGlobalMapZoom;
@@ -963,47 +1377,262 @@ namespace MWGui
                 static_cast<float>(mGlobalMap->getWidth()) / static_cast<float>(mGlobalMapRender->getWidth()),
                 static_cast<float>(mGlobalMap->getHeight()) / static_cast<float>(mGlobalMapRender->getHeight()));
 
-            mGlobalMapZoom *= speedDiff;
-
-            if (zoomIn && mGlobalMapZoom > 4.f)
-            {
-                mGlobalMapZoom = currentGlobalZoom;
-                return;
-            }
-
-            if (zoomOut && mGlobalMapZoom < currentMinGlobalMapZoom)
-            {
-                mGlobalMapZoom = currentGlobalZoom;
-                return;
-            }
+            mGlobalMapZoom = std::clamp(mGlobalMapZoom * factor, std::min(currentMinGlobalMapZoom, currentGlobalZoom),
+                std::max(static_cast<float>(MWRender::WorldMapTile::sSize)
+                        / static_cast<float>(Settings::map().mGlobalMapCellSize),
+                    currentGlobalZoom));
+            if (mGlobalMapZoom == currentGlobalZoom)
+                return false;
+            mGlobalMapZoomed = true;
+            speedDiff = mGlobalMapZoom / currentGlobalZoom;
         }
         else
         {
-            auto const currentLocalZoom = mLocalMapZoom;
-            mLocalMapZoom *= speedDiff;
+            const float currentMinLocalMapZoom = std::max(
+                { (static_cast<float>(Settings::map().mGlobalMapCellSize) * 4.f) / static_cast<float>(localWidgetSize),
+                    static_cast<float>(mLocalMap->getWidth())
+                        / (static_cast<float>(localWidgetSize * (mGrid.width() + 1))),
+                    static_cast<float>(mLocalMap->getHeight())
+                        / (static_cast<float>(localWidgetSize * (mGrid.height() + 1))) });
 
-            if (zoomIn && mLocalMapZoom > 4.0f)
-            {
-                mLocalMapZoom = currentLocalZoom;
-                return;
-            }
-
-            if (zoomOut && mLocalMapZoom < currentMinLocalMapZoom)
-            {
-                mLocalMapZoom = currentLocalZoom;
-                return;
-            }
+            const float currentLocalZoom = mLocalMapZoom;
+            mLocalMapZoom = std::clamp(mLocalMapZoom * factor, std::min(currentMinLocalMapZoom, currentLocalZoom),
+                std::max(4.f, currentLocalZoom));
+            if (mLocalMapZoom == currentLocalZoom)
+                return false;
+            speedDiff = mLocalMapZoom / currentLocalZoom;
 
             if (zoomOut)
                 mNeedDoorMarkersUpdate = true;
         }
-        zoomOnCursor(speedDiff);
+        zoomAround(speedDiff, focus);
+        return true;
     }
 
-    void MapWindow::zoomOnCursor(float speedDiff)
+    void MapWindow::zoomMap3D(float factor)
+    {
+        const bool exterior = mActiveCell == nullptr || mActiveCell->isExterior();
+        float& distance = exterior ? mMap3DDistance : mMap3DInteriorDistance;
+        const float zoomed = distance / factor;
+        distance = exterior ? std::clamp(zoomed, 6000.f, 100000.f) : std::clamp(zoomed, 1000.f, 30000.f);
+    }
+
+    void MapWindow::zoomAtPoint(float factor, MyGUI::IntPoint point)
+    {
+        if (!mMap3DStarted)
+        {
+            zoomMap(factor, point - mGlobalMap->getAbsolutePosition());
+            return;
+        }
+        const bool exterior = mActiveCell == nullptr || mActiveCell->isExterior();
+        const float before = exterior ? mMap3DDistance : mMap3DInteriorDistance;
+        zoomMap3D(factor);
+        const float after = exterior ? mMap3DDistance : mMap3DInteriorDistance;
+        // The view looks down at its focus, so moving the focus towards the pinch by the zoom's share keeps the ground
+        // under the pinch where it was.
+        osg::Vec3f ground;
+        if (after != before && map3DPointToLand(point, ground))
+        {
+            const float kept = after / before;
+            mMap3DFocus.x() = ground.x() + (mMap3DFocus.x() - ground.x()) * kept;
+            mMap3DFocus.y() = ground.y() + (mMap3DFocus.y() - ground.y()) * kept;
+        }
+    }
+
+    bool MapWindow::touchTapped(MyGUI::IntPoint point)
+    {
+        // The quests hint sits over the map, and a tap on it switches which quests' markers show.
+        if (mGuideQuests->getVisible() && mGuideQuests->getAbsoluteCoord().inside(point))
+        {
+            toggleAllQuests();
+            return true;
+        }
+        if (mMap3DStarted)
+        {
+            if (!mMap3DImage->getAbsoluteCoord().inside(point))
+                return false;
+            bool isDoor = false;
+            if (findMap3DMarker(point, getMap3DMarkerSize(sMap3DTapReach), isDoor) != nullptr)
+                mMap3DTap = Map3DTap{ point, osg::Vec2f(mMap3DFocus.x(), mMap3DFocus.y()), mMap3DDistance,
+                    mMap3DInteriorDistance };
+            else
+                mMap3DTap.reset();
+            updateMap3DLabel();
+            return true;
+        }
+        if (!Settings::map().mGlobal || !mGlobalMap->getVisible() || !mGlobalMap->getAbsoluteCoord().inside(point))
+            return false;
+
+        std::string name;
+        const MyGUI::Widget* found = findGlobalMapMarker(point, getMap3DMarkerSize(sGlobalMapTapReach), name);
+        mGlobalMapTap = GlobalMapTap{ mGlobalMap->getViewOffset(), mGlobalMapZoom };
+        mGlobalLabelled = nullptr;
+        if (found == nullptr)
+            hideGlobalMapLabel();
+        else
+            showGlobalMapLabel(found->getCoord(), name);
+        return true;
+    }
+
+    const MyGUI::Widget* MapWindow::findGlobalMapMarker(
+        MyGUI::IntPoint point, std::int32_t reach, std::string& name) const
+    {
+        std::int32_t nearest = reach * reach + 1;
+        const MyGUI::Widget* found = nullptr;
+        const auto consider = [&](const MyGUI::Widget* widget, std::string_view text) {
+            if (text.empty() || !widget->getVisible())
+                return;
+            const MyGUI::IntCoord coord = widget->getAbsoluteCoord();
+            const std::int32_t dx = coord.left + coord.width / 2 - point.left;
+            const std::int32_t dy = coord.top + coord.height / 2 - point.top;
+            if (dx * dx + dy * dy < nearest)
+            {
+                nearest = dx * dx + dy * dy;
+                found = widget;
+                name = text;
+            }
+        };
+        for (const GlobalMapPin& pin : mGlobalMapPins)
+            consider(pin.mWidget, pin.mLabel);
+        if (found == nullptr)
+        {
+            for (const auto& [marker, elements] : mGlobalMapMarkers)
+            {
+                const MyGUI::UString caption(std::string(marker.widget->getUserString("Caption_TextOneLine")));
+                consider(marker.widget, MyGUI::LanguageManager::getInstance().replaceTags(caption).asUTF8());
+            }
+            for (const GlobalMapPin& pin : mGlobalMapPins)
+                if (pin.mPin.has_value())
+                    consider(pin.mWidget, pin.mPin->mNote);
+        }
+        return found;
+    }
+
+    void MapWindow::updateGlobalMapCrosshairLabel()
+    {
+        if (mGlobalMapTap.has_value()
+            && (mGlobalMapTap->mOffset != mGlobalMap->getViewOffset() || mGlobalMapTap->mZoom != mGlobalMapZoom))
+            mGlobalMapTap.reset();
+        if (mGlobalMapTap.has_value() || mCrosshair == nullptr || !mCrosshair->getVisible())
+            return;
+        std::string name;
+        const MyGUI::Widget* found = findGlobalMapMarker(crosshairCenter(), mCrosshair->getWidth() / 2, name);
+        if (found == nullptr)
+        {
+            if (mGlobalLabelled != nullptr)
+                hideGlobalMapLabel();
+            mGlobalLabelled = nullptr;
+            return;
+        }
+        if (found == mGlobalLabelled && found->getCoord() == mGlobalLabelledCoord)
+            return;
+        mGlobalLabelled = found;
+        mGlobalLabelledCoord = found->getCoord();
+        showGlobalMapLabel(found->getCoord(), name);
+    }
+
+    bool MapWindow::touchHeld(MyGUI::IntPoint point)
+    {
+        if (mMap3DStarted)
+        {
+            if (!mMap3DImage->getAbsoluteCoord().inside(point))
+                return false;
+            mMap3DTap.reset();
+            togglePinAtMap3DPoint(point);
+            return true;
+        }
+        if (!Settings::map().mGlobal || !mGlobalMap->getVisible() || !mGlobalMap->getAbsoluteCoord().inside(point))
+            return false;
+        toggleGlobalMapPinAt(point);
+        return true;
+    }
+
+    void MapWindow::showGlobalMapLabel(const MyGUI::IntCoord& marker, const std::string& name)
+    {
+        if (mGlobalLabel == nullptr)
+        {
+            mGlobalLabel = mGlobalMap->createWidget<MyGUI::Widget>(
+                "", MyGUI::IntCoord(), MyGUI::Align::Default, "GlobalMapLabel");
+            mGlobalLabel->setNeedMouseFocus(false);
+            mGlobalLabel->setDepth(Global_CompassLayer - 1);
+            ControllerUi::addRect(mGlobalLabel, 0, 0, 0, 0, MyGUI::Colour::Black, 0.7f)
+                ->setAlign(MyGUI::Align::Stretch);
+            mGlobalLabelText = ControllerUi::addText(mGlobalLabel, 0, 0, 0, 0, {}, ControllerUi::sFontNormal,
+                ControllerUi::sBrightColour, MyGUI::Align::Center);
+            mGlobalLabelText->setAlign(MyGUI::Align::Stretch);
+        }
+        // The label is the size of the Local tab's, which grows with the screen's height, so it stays readable on a
+        // phone's tall screen.
+        mGlobalLabelText->setFontHeight(getMap3DMarkerSize(17));
+        mGlobalLabelText->setCaption(MyGUI::TextIterator::toTagsString(MyGUI::UString(name)));
+        const MyGUI::IntSize text = mGlobalLabelText->getTextSize();
+        const std::int32_t padding = getMap3DMarkerSize(6);
+        const MyGUI::IntSize label(text.width + 2 * padding, text.height + padding);
+        mGlobalLabel->setSize(label);
+
+        // Below the marker, or above it at the bottom of the map, and always on the map.
+        const MyGUI::IntSize canvas = mGlobalMap->getCanvasSize();
+        const std::int32_t left
+            = std::clamp(marker.left + marker.width / 2 - label.width / 2, 0, std::max(0, canvas.width - label.width));
+        const std::int32_t gap = getMap3DMarkerSize(4);
+        std::int32_t top = marker.top + marker.height + gap;
+        if (top + label.height > canvas.height)
+            top = marker.top - gap - label.height;
+        mGlobalLabel->setPosition(left, top);
+        mGlobalLabel->setVisible(true);
+    }
+
+    void MapWindow::hideGlobalMapLabel()
+    {
+        if (mGlobalLabel != nullptr)
+            mGlobalLabel->setVisible(false);
+        mGlobalLabelled = nullptr;
+    }
+
+    void MapWindow::toggleGlobalMapPinAt(MyGUI::IntPoint point)
+    {
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+        hideGlobalMapLabel();
+
+        // A pin under the finger goes, asking first when it has a note, as on the local map.
+        const std::int32_t reach = getMap3DMarkerSize(sGlobalMapTapReach);
+        for (const GlobalMapPin& pin : mGlobalMapPins)
+        {
+            if (!pin.mPin.has_value() || !pin.mWidget->getVisible())
+                continue;
+            const MyGUI::IntCoord coord = pin.mWidget->getAbsoluteCoord();
+            const std::int32_t dx = coord.left + coord.width / 2 - point.left;
+            const std::int32_t dy = coord.top + coord.height / 2 - point.top;
+            if (dx * dx + dy * dy > reach * reach)
+                continue;
+            removePin(*pin.mPin);
+            return;
+        }
+        addGlobalMapPinAt(point);
+    }
+
+    void MapWindow::addGlobalMapPinAt(MyGUI::IntPoint point)
+    {
+        // The map's image is the world map's picture scaled by the zoom.
+        const MyGUI::IntPoint inImage = point - mGlobalMapImage->getAbsolutePosition();
+        if (inImage.left < 0 || inImage.top < 0 || inImage.left >= mGlobalMapImage->getWidth()
+            || inImage.top >= mGlobalMapImage->getHeight())
+            return;
+        float x = 0.f;
+        float y = 0.f;
+        mGlobalMapRender->imageSpaceToWorldPos(
+            static_cast<float>(inImage.left) / mGlobalMapZoom, static_cast<float>(inImage.top) / mGlobalMapZoom, x, y);
+        ESM::CustomMarker marker;
+        marker.mWorldX = x;
+        marker.mWorldY = y;
+        marker.mCell = ESM::RefId::esm3ExteriorCell(
+            static_cast<std::int32_t>(std::floor(x / cellSize)), static_cast<std::int32_t>(std::floor(y / cellSize)));
+        mCustomMarkers.addMarker(marker);
+    }
+
+    void MapWindow::zoomAround(float speedDiff, MyGUI::IntPoint cursor)
     {
         auto map = Settings::map().mGlobal ? mGlobalMap : mLocalMap;
-        auto cursor = MyGUI::InputManager::getInstance().getMousePosition() - map->getAbsolutePosition();
         auto centerView = map->getViewOffset() - cursor;
 
         Settings::map().mGlobal ? updateGlobalMap() : updateLocalMap();
@@ -1034,6 +1663,9 @@ namespace MWGui
                 createMarkerCoords(marker.position.x(), marker.position.y(), static_cast<float>(col.size())));
             marker.widget->setVisible(marker.widget->getHeight() >= 6);
         }
+        placeGlobalMapPins();
+        // The label's marker has moved.
+        hideGlobalMapLabel();
     }
 
     void MapWindow::onChangeScrollWindowCoord(MyGUI::Widget* sender)
@@ -1056,7 +1688,17 @@ namespace MWGui
     {
         WindowBase::setVisible(visible);
         MWGui::GuiMode mode = MWBase::Environment::get().getWindowManager()->getMode();
-        mButton->setVisible(visible && mode != MWGui::GM_None);
+        const bool inMenu = visible && mode != MWGui::GM_None;
+        mButton->setVisible(inMenu && !Settings::gui().mControllerMenus);
+        mControllerGuide->setVisible(inMenu && Settings::gui().mControllerMenus);
+        mQuestsButton->setVisible(inMenu && !Settings::gui().mControllerMenus && Settings::gui().mQuestMarkers);
+        mGuideQuests->setVisible(inMenu && Settings::gui().mControllerMenus && Settings::gui().mQuestMarkers);
+        if (mQuestsButton->getVisible())
+            updateQuestsCaptions();
+        mInMenu = inMenu;
+        updateShowAllQuests();
+        if (!visible && mControllerTabs != nullptr)
+            mControllerTabs->setVisible(false);
 
         if (Settings::gui().mControllerMenus && mode == MWGui::GM_None && pinned() && visible)
         {
@@ -1075,6 +1717,9 @@ namespace MWGui
     {
         mGlobalMapRender->render();
         resizeGlobalMap();
+        clearGlobalMapTiles();
+        mGlobalMapRender->getTiles().setFolder(mGlobalMapTileRoot
+            / MWRender::WorldMapTile::contentKey(MWBase::Environment::get().getWorld()->getContentFiles()));
     }
 
     MapWindow::~MapWindow() = default;
@@ -1082,6 +1727,8 @@ namespace MWGui
     void MapWindow::setCellName(const std::string& cellName)
     {
         setTitle("#{sCell=" + cellName + "}");
+        if (mControllerTabs != nullptr && mControllerTabs->getVisible())
+            drawControllerTabs();
     }
 
     MyGUI::IntCoord MapWindow::createMarkerCoords(float x, float y, float agregatedWeight) const
@@ -1168,6 +1815,167 @@ namespace MWGui
     {
         LocalMapBase::onFrame(dt);
         NoDrop::onFrame(dt);
+        // The world map's sharp pictures arrive frames after their cells are explored, map shown or not.
+        mGlobalMapRender->collectTiles();
+
+        const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+        if (quests != nullptr && quests->getGeneration() != mQuestMarkerGeneration)
+            createGlobalMapPins();
+        if (quests != nullptr && mMap3DStarted && quests->getGeneration() != mMap3DQuestGeneration)
+        {
+            createMap3DQuestMarkers();
+            placeMap3DMarkers();
+        }
+
+        if (Settings::gui().mControllerMenus && !Settings::map().mGlobal
+            && MWBase::Environment::get().getWindowManager()->getActiveControllerWindow() == this)
+        {
+            if (mMap3DStarted)
+                updateMap3D(dt);
+        }
+        updateCrosshair();
+        updateGuideFloor();
+        if (Settings::map().mGlobal)
+            updateGlobalMapCrosshairLabel();
+        if (Settings::gui().mControllerMenus && Settings::map().mGlobal
+            && MWBase::Environment::get().getWindowManager()->getActiveControllerWindow() == this)
+            moveGlobalMapWithSticks(dt);
+        if (Settings::map().mGlobal && mGlobalMap->getVisible() && mMainWidget->getVisible())
+            updateGlobalMapTiles();
+    }
+
+    void MapWindow::moveGlobalMapWithSticks(float dt)
+    {
+        // Pushing the right stick up zooms in around the crosshair, and down zooms out.
+        const MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
+        const float zoom = stickResponse(input->getControllerAxisValue(SDL_GAMEPAD_AXIS_RIGHTY));
+        if (zoom != 0.f)
+            zoomMap(std::pow(sStickZoomPerSecond, -zoom * dt),
+                MyGUI::IntPoint(mGlobalMap->getWidth() / 2, mGlobalMap->getHeight() / 2));
+
+        // Pushing the left stick right moves the view east, and up moves it north. At full tilt, the view crosses most
+        // of its own width in a second, at any zoom.
+        const float x = stickResponse(input->getControllerAxisValue(SDL_GAMEPAD_AXIS_LEFTX));
+        const float y = stickResponse(input->getControllerAxisValue(SDL_GAMEPAD_AXIS_LEFTY));
+        if (x == 0.f && y == 0.f)
+        {
+            mGlobalMapPan = osg::Vec2f();
+            return;
+        }
+        const float pace = 0.8f * static_cast<float>(std::max(mGlobalMap->getWidth(), mGlobalMap->getHeight()));
+        // The view offset moves the map's picture, which goes the other way from the view. Parts of a pixel add up
+        // between frames.
+        mGlobalMapPan -= osg::Vec2f(x, y) * pace * dt;
+        const MyGUI::IntPoint step(
+            static_cast<std::int32_t>(mGlobalMapPan.x()), static_cast<std::int32_t>(mGlobalMapPan.y()));
+        if (step.left == 0 && step.top == 0)
+            return;
+        mGlobalMapPan -= osg::Vec2f(static_cast<float>(step.left), static_cast<float>(step.top));
+        mGlobalMap->setViewOffset(mGlobalMap->getViewOffset() + step);
+    }
+
+    void MapWindow::clearGlobalMapTiles()
+    {
+        for (auto& [cell, tile] : mGlobalMapTiles)
+            MyGUI::Gui::getInstance().destroyWidget(tile.mWidget);
+        mGlobalMapTiles.clear();
+    }
+
+    void MapWindow::updateGlobalMapTiles()
+    {
+        MWRender::WorldMapTiles& tiles = mGlobalMapRender->getTiles();
+        tiles.update();
+        const MWRender::GlobalMapBounds bounds = mGlobalMapRender->getBounds();
+        const float cellPixels = static_cast<float>(Settings::map().mGlobalMapCellSize) * mGlobalMapZoom;
+        std::set<std::pair<std::int32_t, std::int32_t>> shown;
+        // The sharp pictures show once a cell covers more of the map's pixels than the overlay has for it, so the
+        // overlay is never stretched.
+        if (cellPixels > static_cast<float>(Settings::map().mGlobalMapCellSize) && bounds.mMaxX >= bounds.mMinX)
+        {
+            const std::int32_t size = MWRender::WorldMapTile::textureSize(
+                cellPixels * MWBase::Environment::get().getWindowManager()->getScalingFactor());
+            // The part of the map's picture in view, in the cells across from the west and down from the north.
+            const MyGUI::IntCoord view = mGlobalMap->getAbsoluteCoord();
+            const MyGUI::IntPoint image = mGlobalMapImage->getAbsolutePosition();
+            const std::int32_t firstColumn = std::max(
+                0, static_cast<std::int32_t>(std::floor((static_cast<float>(view.left - image.left)) / cellPixels)));
+            const std::int32_t lastColumn = std::min(bounds.mMaxX - bounds.mMinX,
+                static_cast<std::int32_t>(
+                    std::floor((static_cast<float>(view.left + view.width - image.left)) / cellPixels)));
+            const std::int32_t firstRow = std::max(
+                0, static_cast<std::int32_t>(std::floor((static_cast<float>(view.top - image.top)) / cellPixels)));
+            const std::int32_t lastRow = std::min(bounds.mMaxY - bounds.mMinY,
+                static_cast<std::int32_t>(
+                    std::floor((static_cast<float>(view.top + view.height - image.top)) / cellPixels)));
+            const auto hasTile
+                = [&](std::int32_t x, std::int32_t y) { return tiles.has(x, y) && mGlobalMapRender->isExplored(x, y); };
+            for (std::int32_t row = firstRow; row <= lastRow; ++row)
+                for (std::int32_t column = firstColumn; column <= lastColumn; ++column)
+                {
+                    const std::int32_t x = bounds.mMinX + column;
+                    const std::int32_t y = bounds.mMaxY - row;
+                    if (!hasTile(x, y))
+                        continue;
+                    using Neighbour = MWRender::WorldMapTile::Neighbour;
+                    std::uint8_t bare = 0;
+                    const std::pair<Neighbour, std::pair<std::int32_t, std::int32_t>> neighbours[] = {
+                        { Neighbour::North, { 0, 1 } },
+                        { Neighbour::East, { 1, 0 } },
+                        { Neighbour::South, { 0, -1 } },
+                        { Neighbour::West, { -1, 0 } },
+                        { Neighbour::NorthEast, { 1, 1 } },
+                        { Neighbour::SouthEast, { 1, -1 } },
+                        { Neighbour::SouthWest, { -1, -1 } },
+                        { Neighbour::NorthWest, { -1, 1 } },
+                    };
+                    for (const auto& [neighbour, offset] : neighbours)
+                        if (!hasTile(x + offset.first, y + offset.second))
+                            bare |= neighbour;
+                    osg::ref_ptr<osg::Texture2D> texture = tiles.get(x, y, size, bare);
+                    GlobalMapTile& tile = mGlobalMapTiles[{ x, y }];
+                    shown.insert({ x, y });
+                    if (tile.mWidget == nullptr)
+                    {
+                        tile.mWidget = mGlobalMap->createWidget<MyGUI::ImageBox>(
+                            "ImageBox", MyGUI::IntCoord(), MyGUI::Align::Default, "GlobalMapTile");
+                        tile.mWidget->setNeedMouseFocus(false);
+                        tile.mWidget->setDepth(Global_TileLayer);
+                        tile.mWidget->setVisible(false);
+                    }
+                    // Until the picture at this size loads, the tile keeps the one it had.
+                    if (texture != nullptr && texture != tile.mShown)
+                    {
+                        tile.mShown = texture;
+                        tile.mTexture = std::make_unique<MyGUIPlatform::OSGTexture>(texture.get());
+                        tile.mWidget->setRenderItemTexture(tile.mTexture.get());
+                        // The pictures' rows run from south to north.
+                        tile.mWidget->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
+                        tile.mWidget->setVisible(true);
+                    }
+                    // The tile's picture has a margin all round, to fade out over the map beside it.
+                    const float margin = MWRender::WorldMapTile::sFade * cellPixels;
+                    const auto left
+                        = static_cast<std::int32_t>(std::lround(static_cast<float>(column) * cellPixels - margin));
+                    const auto top
+                        = static_cast<std::int32_t>(std::lround(static_cast<float>(row) * cellPixels - margin));
+                    tile.mWidget->setCoord(left, top,
+                        static_cast<std::int32_t>(std::lround((static_cast<float>(column + 1)) * cellPixels + margin))
+                            - left,
+                        static_cast<std::int32_t>(std::lround((static_cast<float>(row + 1)) * cellPixels + margin))
+                            - top);
+                }
+        }
+        for (auto it = mGlobalMapTiles.begin(); it != mGlobalMapTiles.end();)
+        {
+            if (shown.contains(it->first))
+            {
+                ++it;
+                continue;
+            }
+            MyGUI::Gui::getInstance().destroyWidget(it->second.mWidget);
+            it = mGlobalMapTiles.erase(it);
+        }
+        tiles.trim();
     }
 
     void MapWindow::setGlobalMapMarkerTooltip(MyGUI::Widget* markerWidget, std::int32_t x, std::int32_t y)
@@ -1190,11 +1998,16 @@ namespace MWGui
         {
             markerWidget->setUserString("ToolTipType", "Layout");
         }
+        // With touch controls, a tap names the marker with the map's own label. The tap also moves the mouse pointer
+        // onto the marker, which would show a small mouse tooltip under the label too.
+        if (Settings::input().mTouchControls)
+            markerWidget->setUserString("ToolTipType", "");
     }
 
     float MapWindow::getMarkerSize(std::size_t agregatedWeight) const
     {
-        float markerSize = 12.f * mGlobalMapZoom;
+        // Zoomed in, a town's marker stays small, so it doesn't cover the town's picture.
+        float markerSize = std::min(12.f * mGlobalMapZoom, 24.f);
         if (mGlobalMapZoom < 1)
             return static_cast<float>(
                 static_cast<double>(markerSize) * std::sqrt(agregatedWeight)); // we want to see agregated object
@@ -1209,6 +2022,17 @@ namespace MWGui
         mGlobalMapImage->setSize(width, height);
     }
 
+    void MapWindow::fitGlobalMapToView()
+    {
+        const std::int32_t mapWidth = mGlobalMapRender->getWidth();
+        const std::int32_t mapHeight = mGlobalMapRender->getHeight();
+        if (mapWidth <= 0 || mapHeight <= 0)
+            return;
+        mGlobalMapZoom = std::min(static_cast<float>(mGlobalMap->getWidth()) / static_cast<float>(mapWidth),
+            static_cast<float>(mGlobalMap->getHeight()) / static_cast<float>(mapHeight));
+        updateGlobalMap();
+    }
+
     void MapWindow::worldPosToGlobalMapImageSpace(float x, float y, float& imageX, float& imageY) const
     {
         mGlobalMapRender->worldPosToImageSpace(x, y, imageX, imageY);
@@ -1218,7 +2042,11 @@ namespace MWGui
 
     void MapWindow::updateCustomMarkers()
     {
+        // The local map's pins are made again below, so the one under the crosshair is found again.
+        mPinAtCrosshair = nullptr;
         LocalMapBase::updateCustomMarkers();
+        createGlobalMapPins();
+        createMap3DPins();
 
         for (auto& [widgetPair, ignore] : mGlobalMapMarkers)
             setGlobalMapMarkerTooltip(widgetPair.widget, static_cast<std::int32_t>(widgetPair.position.x()),
@@ -1258,15 +2086,14 @@ namespace MWGui
 
         mGlobalMap->setVisible(global);
         mLocalMap->setVisible(!global);
+        hideGlobalMapLabel();
+        mMap3DTap.reset();
 
-        mButton->setCaptionWithReplacing(global ? "#{sLocal}" : "#{sWorld}");
-        mControllerButtons.mX = global ? "#{Interface:Local}" : "#{Interface:World}";
-        MWBase::Environment::get().getWindowManager()->updateControllerButtonsOverlay();
+        updateWorldToggleCaptions();
     }
 
     void MapWindow::onPinToggled()
     {
-        // Modern Morrow's HUD has no minimap to show in place of a map that is not pinned.
         Settings::windows().mMapPin.set(mPinned);
     }
 
@@ -1285,6 +2112,11 @@ namespace MWGui
         ensureGlobalMapLoaded();
 
         globalMapUpdatePlayer();
+    }
+
+    void MapWindow::onClose()
+    {
+        stopMap3D();
     }
 
     void MapWindow::globalMapUpdatePlayer()
@@ -1309,7 +2141,7 @@ namespace MWGui
         LocalMapBase::centerView();
         // set the view offset so that player is in the center
         MyGUI::IntSize viewsize = mGlobalMap->getSize();
-        MyGUI::IntPoint pos = mPlayerArrowGlobal->getPosition() + MyGUI::IntPoint{ 16, 16 };
+        MyGUI::IntPoint pos = mPlayerArrowGlobal->getPosition() + globalMapArrowMiddle();
         MyGUI::IntPoint viewoffs(
             static_cast<std::int32_t>(static_cast<float>(viewsize.width) * 0.5f - static_cast<float>(pos.left)),
             static_cast<std::int32_t>(static_cast<float>(viewsize.height) * 0.5f - static_cast<float>(pos.top)));
@@ -1320,15 +2152,22 @@ namespace MWGui
     {
         float x = NAN, y = NAN;
         worldPosToGlobalMapImageSpace(worldX, worldY, x, y);
-        mPlayerArrowGlobal->setPosition(
-            MyGUI::IntPoint(static_cast<std::int32_t>(x - 16), static_cast<std::int32_t>(y - 16)));
+        const std::int32_t size = getMap3DMarkerSize(sGlobalMapArrowSize);
+        mPlayerArrowGlobal->setCoord(
+            static_cast<std::int32_t>(x) - size / 2, static_cast<std::int32_t>(y) - size / 2, size, size);
+        mPlayerArrowGlobal->getSubWidgetMain()->castType<MyGUI::RotatingSkin>()->setCenter(globalMapArrowMiddle());
+    }
+
+    MyGUI::IntPoint MapWindow::globalMapArrowMiddle() const
+    {
+        return MyGUI::IntPoint(mPlayerArrowGlobal->getWidth() / 2, mPlayerArrowGlobal->getHeight() / 2);
     }
 
     void MapWindow::setGlobalMapPlayerDir(const float x, const float y)
     {
         MyGUI::ISubWidget* main = mPlayerArrowGlobal->getSubWidgetMain();
         auto* rotatingSubskin = main->castType<MyGUI::RotatingSkin>();
-        rotatingSubskin->setCenter(MyGUI::IntPoint(16, 16));
+        rotatingSubskin->setCenter(globalMapArrowMiddle());
         float angle = std::atan2(x, y);
         rotatingSubskin->setAngle(angle);
     }
@@ -1362,7 +2201,24 @@ namespace MWGui
         for (auto& widgetPair : mGlobalMapMarkers)
             MyGUI::Gui::getInstance().destroyWidget(widgetPair.first.widget);
         mGlobalMapMarkers.clear();
+        clearGlobalMapTiles();
         mGlobalMapMarkersByName.clear();
+
+        for (const GlobalMapPin& pin : mGlobalMapPins)
+            MyGUI::Gui::getInstance().destroyWidget(pin.mWidget);
+        mGlobalMapPins.clear();
+
+        // A new game or a loaded one has its own pins, doors and magic.
+        for (std::vector<Map3DMarker>* markers :
+            { &mMap3DPins, &mMap3DDoors, &mMap3DMagicMarkers, &mMap3DQuestMarkers })
+        {
+            for (const Map3DMarker& marker : *markers)
+                MyGUI::Gui::getInstance().destroyWidget(marker.mWidget);
+            markers->clear();
+        }
+        mMap3DDoorCells.clear();
+        mMap3DDoorsSpace = ESM::RefId();
+        mPinAtCrosshair = nullptr;
     }
 
     void MapWindow::write(ESM::ESMWriter& writer, Loading::Listener& progress)
@@ -1401,7 +2257,7 @@ namespace MWGui
         NoDrop::setAlpha(alpha);
         // can't allow showing map with partial transparency, as the fog of war will also go transparent
         // and reveal parts of the map you shouldn't be able to see
-        mLocalMap->setVisible(!mGlobalMap->getVisible() && alpha == 1);
+        mLocalMap->setVisible(!mGlobalMap->getVisible() && alpha == 1 && !mMap3DStarted);
     }
 
     void MapWindow::customMarkerCreated(MyGUI::Widget* marker)
@@ -1430,44 +2286,51 @@ namespace MWGui
     {
         if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
             MWBase::Environment::get().getWindowManager()->exitCurrentGuiMode();
-        else if (arg.button == SDL_GAMEPAD_BUTTON_WEST)
+        else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER || arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
         {
+            // The shoulder buttons switch between the Local and World tabs. There are only two, so either one
+            // switches to the other.
+            // The 3D view stops on the World tab, and starts again on the Local tab.
+            const bool toWorld = !Settings::map().mGlobal;
+            if (toWorld)
+                stopMap3D();
             onWorldButtonClicked(mButton);
+            if (!toWorld)
+                startMap3D();
             MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+        }
+        else if (arg.button == SDL_GAMEPAD_BUTTON_BACK)
+        {
+            if (Settings::gui().mQuestMarkers)
+                toggleAllQuests();
+        }
+        else if (arg.button == SDL_GAMEPAD_BUTTON_WEST)
+            togglePinAtCrosshair();
+        else if (mMap3DStarted)
+        {
+            if (arg.button == SDL_GAMEPAD_BUTTON_NORTH)
+            {
+                centerMap3D();
+                MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+            }
+            else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP || arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+                stepMap3DFloor(arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP ? 1 : -1);
         }
         else if (arg.button == SDL_GAMEPAD_BUTTON_NORTH)
         {
             centerView();
             MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
         }
-        else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP)
-            shiftMap(0, 100);
-        else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN)
-            shiftMap(0, -100);
-        else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT)
-            shiftMap(100, 0);
-        else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
-            shiftMap(-100, 0);
 
         return true;
     }
 
-    void MapWindow::shiftMap(std::int32_t dx, std::int32_t dy)
+    bool MapWindow::onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg)
     {
-        if (dx == 0 && dy == 0)
-            return;
-
-        if (!Settings::map().mGlobal)
-        {
-            mNeedDoorMarkersUpdate = true;
-            mLocalMap->setViewOffset(
-                MyGUI::IntPoint(mLocalMap->getViewOffset().left + dx, mLocalMap->getViewOffset().top + dy));
-        }
-        else
-        {
-            mGlobalMap->setViewOffset(
-                MyGUI::IntPoint(mGlobalMap->getViewOffset().left + dx, mGlobalMap->getViewOffset().top + dy));
-        }
+        // On both maps, the left stick pans and the right stick zooms, which onFrame does by reading the sticks'
+        // positions, rather than move the mouse pointer.
+        return arg.axis == SDL_GAMEPAD_AXIS_LEFTX || arg.axis == SDL_GAMEPAD_AXIS_LEFTY
+            || arg.axis == SDL_GAMEPAD_AXIS_RIGHTX || arg.axis == SDL_GAMEPAD_AXIS_RIGHTY;
     }
 
     void MapWindow::setActiveControllerWindow(bool active)
@@ -1475,22 +2338,820 @@ namespace MWGui
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
         if (winMgr->getMode() == MWGui::GM_Inventory)
         {
-            // Fill the screen, or limit to a certain size on large screens. Size chosen to
-            // show the entire local map without scrolling.
-            MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
-            MyGUI::IntSize canvasSize = mLocalMap->getCanvasSize();
-            MyGUI::IntSize borderSize = mMainWidget->getSize() - mMainWidget->getClientWidget()->getSize();
+            // Fill the screen below the map's own tabs, as the inventory does. The window's frame and title bar sit
+            // just outside that area, off the screen's edges and under the tabs, so only the map shows.
+            const MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
+            const MyGUI::IntCoord client = mMainWidget->getClientWidget()->getCoord();
+            const MyGUI::IntSize borderSize = mMainWidget->getSize() - client.size();
+            const auto tabsBottom
+                = static_cast<std::int32_t>(std::round(static_cast<float>(sTabsBottom * viewSize.height) / 720.f));
+            const std::int32_t mapHeight = viewSize.height - tabsBottom;
 
-            std::int32_t width = std::min(viewSize.width, canvasSize.width + borderSize.width);
-            std::int32_t height = std::min(winMgr->getControllerMenuHeight(), canvasSize.height + borderSize.height);
-            std::int32_t x = (viewSize.width - width) / 2;
-            std::int32_t y = (viewSize.height - height) / 2;
+            const std::int32_t width = viewSize.width + borderSize.width;
+            const std::int32_t height = mapHeight + borderSize.height;
+            const std::int32_t x = -client.left;
+            const std::int32_t y = viewSize.height - mapHeight - client.top;
 
             auto* window = mMainWidget->castType<MyGUI::Window>();
             window->setCoord(x, active ? y : viewSize.height + 1, width, height);
+            if (active)
+            {
+                if (!mGlobalMapZoomed)
+                    fitGlobalMapToView();
+                layoutControllerGuide();
+                drawControllerTabs();
+            }
+            else if (mControllerTabs != nullptr)
+                mControllerTabs->setVisible(false);
         }
+        // In controller menus mode, the local map is the 3D view. It draws only while the Local tab shows.
+        if (!active)
+            stopMap3D();
+        else if (!Settings::map().mGlobal)
+            startMap3D();
 
         WindowBase::setActiveControllerWindow(active);
+    }
+
+    void MapWindow::stopMap3D()
+    {
+        mMap3DStarted = false;
+        mMap3DPointer.reset();
+        if (mMap3D != nullptr)
+            mMap3D->setShown(false);
+        if (mMap3DImage != nullptr)
+            mMap3DImage->setVisible(false);
+    }
+
+    void MapWindow::startMap3D()
+    {
+        if (mActiveCell == nullptr)
+            return;
+        MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+
+        // The picture has a pixel for each pixel of the screen that the map covers.
+        const MyGUI::IntCoord coord = mLocalMap->getCoord();
+        const float scale = winMgr->getScalingFactor();
+        const std::int32_t width
+            = std::max(1, static_cast<std::int32_t>(std::round(static_cast<float>(coord.width) * scale)));
+        const std::int32_t height
+            = std::max(1, static_cast<std::int32_t>(std::round(static_cast<float>(coord.height) * scale)));
+        if (mMap3D == nullptr || mMap3D->getWidth() != width || mMap3D->getHeight() != height)
+        {
+            if (mMap3DImage != nullptr)
+                mMap3DImage->setRenderItemTexture(nullptr);
+            if (mMap3DFogWidget != nullptr)
+                mMap3DFogWidget->setRenderItemTexture(nullptr);
+            mMap3D.reset();
+            mMap3D = MWBase::Environment::get().getWorld()->getRenderingManager()->createMap3D(width, height);
+            mMap3D->setGroundHeight([this](float x, float y) { return getMap3DGroundHeight(x, y); });
+        }
+
+        if (mMap3DImage == nullptr)
+        {
+            // The view covers the map's other widgets, except the button hints, which move in front of it.
+            mMap3DImage
+                = mLocalMap->getParent()->createWidget<MyGUI::ImageBox>("ImageBox", coord, MyGUI::Align::Stretch);
+            // The mouse drags the view to pan it, and a click places a pin or removes one. The wheel zooms, as the
+            // right stick does.
+            mMap3DImage->setNeedMouseFocus(true);
+            mMap3DImage->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onMap3DMousePressed);
+            mMap3DImage->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseDrag);
+            mMap3DImage->eventMouseButtonReleased += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseReleased);
+            mMap3DImage->eventMouseMove += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseMove);
+            mMap3DImage->eventMouseLostFocus += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseLostFocus);
+            for (MyGUI::Widget* hint :
+                { mControllerGuide, mGuideZoom, mGuideMark, mGuideQuests, mGuideFloor, mCrosshair })
+                hint->setDepth(-1);
+            // The player's arrow goes in front of the markers, and the pins in front of the doors.
+            const std::int32_t arrowSize = getMap3DMarkerSize(24);
+            // The fog of war lies over the picture and behind the markers, whose depth is 0 or in front.
+            mMap3DFogWidget = mMap3DImage->createWidget<MyGUI::ImageBox>(
+                "ImageBox", MyGUI::IntCoord(MyGUI::IntPoint(), coord.size()), MyGUI::Align::Stretch);
+            mMap3DFogWidget->setNeedMouseFocus(false);
+            mMap3DFogWidget->setDepth(1);
+            mMap3DPlayer = mMap3DImage->createWidget<MyGUI::ImageBox>(
+                "RotatingSkin", MyGUI::IntCoord(0, 0, arrowSize, arrowSize), MyGUI::Align::Default);
+            mMap3DPlayer->setImageTexture("textures\\compass.dds");
+            mMap3DPlayer->setNeedMouseFocus(false);
+            mMap3DPlayer->setDepth(-2);
+            // The label goes in front of everything else in the view.
+            mMap3DLabel
+                = mMap3DImage->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(), MyGUI::Align::Default, "Map3DLabel");
+            mMap3DLabel->setNeedMouseFocus(false);
+            mMap3DLabel->setDepth(-3);
+            mMap3DLabel->setVisible(false);
+            ControllerUi::addRect(mMap3DLabel, 0, 0, 0, 0, MyGUI::Colour::Black, 0.7f)->setAlign(MyGUI::Align::Stretch);
+            mMap3DLabelText = ControllerUi::addText(mMap3DLabel, 0, 0, 0, 0, {}, getMap3DMarkerSize(17),
+                MyGUI::Colour::parse("#dfc99f"), MyGUI::Align::Center);
+            mMap3DLabelText->setAlign(MyGUI::Align::Stretch);
+            // The wheel zooms around the pointer. Without this, it would work as the d-pad. With Shift held, it moves
+            // the view up or down a floor indoors, as the d-pad does.
+            ControllerUi::addWheelOverlay(mMap3DImage, [this](std::int32_t steps) {
+                if (MyGUI::InputManager::getInstance().isShiftPressed())
+                {
+                    stepMap3DFloor(steps > 0 ? 1 : -1);
+                    return;
+                }
+                constexpr float step = 1.25f;
+                zoomAtPoint(steps > 0 ? step : 1.f / step, MyGUI::InputManager::getInstance().getMousePosition());
+            });
+        }
+        mMap3DImage->setCoord(coord);
+        mMap3DImage->setRenderItemTexture(&mMap3D->getTexture());
+        mMap3DImage->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
+        // The fog's rows run from the top, as the local map's fog does.
+        mMap3DFogWidget->setRenderItemTexture(&mMap3D->getFogTexture());
+        mMap3DFogWidget->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, 1.f, 1.f));
+        mMap3DImage->setVisible(true);
+        mLocalMap->setVisible(false);
+
+        centerMap3D();
+        // The fog of war may have changed since the view last showed.
+        mMap3DFogCenter.reset();
+
+        // The doors stay from one showing to the next, while the player stays in the same cell or worldspace.
+        const ESM::RefId doorsSpace = mActiveCell->isExterior() ? mActiveCell->getWorldSpace() : mActiveCell->getId();
+        if (doorsSpace != mMap3DDoorsSpace)
+        {
+            for (const Map3DMarker& marker : mMap3DDoors)
+                MyGUI::Gui::getInstance().destroyWidget(marker.mWidget);
+            mMap3DDoors.clear();
+            mMap3DDoorCells.clear();
+            mMap3DDoorsSpace = doorsSpace;
+        }
+        createMap3DPins();
+        createMap3DMagicMarkers();
+        createMap3DQuestMarkers();
+
+        mMap3D->setShown(true);
+        mMap3DStarted = true;
+        updateMap3D(0.f);
+    }
+
+    std::int32_t MapWindow::getMap3DMarkerSize(std::int32_t canvasSize) const
+    {
+        const float scale = static_cast<float>(MyGUI::RenderManager::getInstance().getViewSize().height) / 720.f;
+        return std::max(4, static_cast<std::int32_t>(std::round(static_cast<float>(canvasSize) * scale)));
+    }
+
+    float MapWindow::getMap3DGroundHeight(float x, float y) const
+    {
+        MWBase::World* world = MWBase::Environment::get().getWorld();
+        if (mActiveCell->isExterior())
+            return world->getTerrainHeightAt(osg::Vec3f(x, y, 0.f), mActiveCell->getWorldSpace());
+        return world->getPlayerPtr().getRefData().getPosition().pos[2];
+    }
+
+    void MapWindow::createMap3DPins()
+    {
+        for (const Map3DMarker& marker : mMap3DPins)
+        {
+            if (marker.mWidget == mPinAtCrosshair)
+                mPinAtCrosshair = nullptr;
+            MyGUI::Gui::getInstance().destroyWidget(marker.mWidget);
+        }
+        mMap3DPins.clear();
+        if (mMap3DImage == nullptr || mActiveCell == nullptr)
+            return;
+
+        const std::int32_t size = getMap3DMarkerSize(16);
+        for (const auto& [cellId, marker] : mCustomMarkers)
+        {
+            // Outdoors, the view shows the pins of every exterior cell, since it can look anywhere. Indoors, it shows
+            // the pins of the player's cell.
+            if (mActiveCell->isExterior() ? !cellId.is<ESM::ESM3ExteriorCellRefId>() : cellId != mActiveCell->getId())
+                continue;
+            // The names let the harness find the pins and labels.
+            auto* widget = mMap3DImage->createWidget<MarkerWidget>(
+                "CustomMarkerButton", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default, "Map3DPin");
+            widget->setDepth(-1);
+            widget->setNormalColour(MyGUI::Colour(0.6f, 0.6f, 0.6f));
+            widget->setHoverColour(MyGUI::Colour::White);
+            widget->setUserData(marker);
+            widget->setNeedMouseFocus(false);
+            mMap3DPins.push_back({ widget,
+                osg::Vec3f(marker.mWorldX, marker.mWorldY, getMap3DGroundHeight(marker.mWorldX, marker.mWorldY)),
+                marker.mNote });
+        }
+    }
+
+    void MapWindow::createMap3DMagicMarkers()
+    {
+        for (const Map3DMarker& marker : mMap3DMagicMarkers)
+            MyGUI::Gui::getInstance().destroyWidget(marker.mWidget);
+        mMap3DMagicMarkers.clear();
+
+        const auto addMarker = [&](const osg::Vec3f& position, std::string_view texture, std::int32_t canvasSize = 10) {
+            const std::int32_t size = getMap3DMarkerSize(canvasSize);
+            auto* widget = mMap3DImage->createWidget<MyGUI::ImageBox>(
+                "ImageBox", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default);
+            widget->setImageTexture(texture);
+            widget->setNeedMouseFocus(false);
+            mMap3DMagicMarkers.push_back({ widget, position, {} });
+        };
+
+        // The game is paused while the map shows, so these don't move until it opens again.
+        MWBase::World* world = MWBase::Environment::get().getWorld();
+        constexpr std::pair<MWBase::World::DetectionType, std::string_view> detections[] = {
+            { MWBase::World::Detect_Creature, "textures\\detect_animal_icon.dds" },
+            { MWBase::World::Detect_Key, "textures\\detect_key_icon.dds" },
+            { MWBase::World::Detect_Enchantment, "textures\\detect_enchantment_icon.dds" },
+        };
+        for (const auto& [type, texture] : detections)
+        {
+            std::vector<MWWorld::Ptr> detected;
+            world->listDetectedReferences(world->getPlayerPtr(), detected, type);
+            for (const MWWorld::Ptr& ptr : detected)
+                addMarker(ptr.getRefData().getPosition().asVec3(), texture);
+        }
+
+        MWWorld::CellStore* markedCell = nullptr;
+        ESM::Position markedPosition;
+        world->getPlayer().getMarkedPosition(markedCell, markedPosition);
+        if (markedCell != nullptr && markedCell->getCell()->getWorldSpace() == mActiveCell->getWorldSpace())
+            addMarker(markedPosition.asVec3(), "textures\\menu_map_smark.dds");
+    }
+
+    void MapWindow::createMap3DQuestMarkers()
+    {
+        for (const Map3DMarker& marker : mMap3DQuestMarkers)
+            MyGUI::Gui::getInstance().destroyWidget(marker.mWidget);
+        mMap3DQuestMarkers.clear();
+        // The label may have named one of them.
+        mMap3DLabelled = nullptr;
+        const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+        if (quests == nullptr)
+            return;
+        mMap3DQuestGeneration = quests->getGeneration();
+        for (const QuestMarkers::Marker& quest : quests->getMapLocalMarkers())
+        {
+            const std::int32_t size = getMap3DMarkerSize(questMarkerSize(quest) * 3 / 2);
+            // The name lets the harness find the markers.
+            auto* widget = mMap3DImage->createWidget<MyGUI::ImageBox>(
+                "ImageBox", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default, "Map3DQuestMarker");
+            widget->setImageTexture(questMarkerTexture(quest));
+            widget->setNeedMouseFocus(false);
+            mMap3DQuestMarkers.push_back({ widget, quest.mPos, quest.mLabel });
+        }
+    }
+
+    void MapWindow::addMap3DDoors()
+    {
+        MWBase::World* world = MWBase::Environment::get().getWorld();
+        MWWorld::WorldModel* worldModel = MWBase::Environment::get().getWorldModel();
+        const std::int32_t size = getMap3DMarkerSize(9);
+        const MyGUI::Colour colour
+            = MyGUI::Colour::parse(MyGUI::LanguageManager::getInstance().replaceTags("#{fontcolour=normal}"));
+        const auto addDoors = [&](MWWorld::CellStore& cell) {
+            std::vector<MWBase::World::DoorMarker> doors;
+            world->getDoorMarkers(cell, doors);
+            for (const MWBase::World::DoorMarker& door : doors)
+            {
+                auto* widget = mMap3DImage->createWidget<MarkerWidget>(
+                    "MarkerButton", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default);
+                widget->setNormalColour(colour);
+                widget->setNeedMouseFocus(false);
+                mMap3DDoors.push_back({ widget, osg::Vec3f(door.x, door.y, door.z),
+                    MyGUI::LanguageManager::getInstance().replaceTags(door.name).asUTF8() });
+            }
+        };
+
+        if (!mActiveCell->isExterior())
+        {
+            if (mMap3DDoorCells.empty())
+            {
+                mMap3DDoorCells.emplace(0, 0);
+                addDoors(worldModel->getInterior(mActiveCell->getNameId()));
+            }
+            return;
+        }
+
+        // The cells in view, and a little past its edges.
+        const auto mapCellSize = static_cast<float>(cellSize);
+        const auto focusX = static_cast<std::int32_t>(std::floor(mMap3DFocus.x() / mapCellSize));
+        const auto focusY = static_cast<std::int32_t>(std::floor(mMap3DFocus.y() / mapCellSize));
+        const std::int32_t reach = std::clamp(static_cast<std::int32_t>(mMap3DDistance * 2.f / mapCellSize) + 1, 1, 16);
+        std::vector<std::pair<std::int32_t, std::int32_t>> cells;
+        for (std::int32_t x = focusX - reach; x <= focusX + reach; ++x)
+            for (std::int32_t y = focusY - reach; y <= focusY + reach; ++y)
+                if (!mMap3DDoorCells.contains({ x, y }))
+                    cells.emplace_back(x, y);
+        std::sort(cells.begin(), cells.end(), [&](const auto& a, const auto& b) {
+            const std::int32_t distanceA
+                = (a.first - focusX) * (a.first - focusX) + (a.second - focusY) * (a.second - focusY);
+            const std::int32_t distanceB
+                = (b.first - focusX) * (b.first - focusX) + (b.second - focusY) * (b.second - focusY);
+            return distanceA < distanceB;
+        });
+
+        constexpr std::int32_t loadsPerFrame = 2;
+        std::int32_t loads = 0;
+        for (const auto& [x, y] : cells)
+        {
+            const ESM::ExteriorCellLocation location(x, y, mActiveCell->getWorldSpace());
+            MWWorld::CellStore& cell = worldModel->getExterior(location, false);
+            // As on the flat map, the doors show in the cells the player has been to.
+            const bool loaded = cell.getState() == MWWorld::CellStore::State_Loaded;
+            if (!loaded && cell.getFog() == nullptr)
+                continue;
+            if (!loaded && loads++ == loadsPerFrame)
+                break;
+            mMap3DDoorCells.emplace(x, y);
+            addDoors(worldModel->getExterior(location));
+        }
+    }
+
+    void MapWindow::placeMap3DMarkers()
+    {
+        const MyGUI::IntSize size = mMap3DImage->getSize();
+        for (const std::vector<Map3DMarker>* markers :
+            { &mMap3DPins, &mMap3DDoors, &mMap3DMagicMarkers, &mMap3DQuestMarkers })
+        {
+            // The doors hide under the fog of war, as the places around them do, and indoors above the cut, as the
+            // upper floors they lead from do. The player's own pins, and what magic shows, stay in sight.
+            const bool isDoor = markers == &mMap3DDoors;
+            for (const Map3DMarker& marker : *markers)
+            {
+                osg::Vec2f picture;
+                const bool inView = mMap3D->worldToPicture(marker.mPosition, picture) && picture.x() >= 0.f
+                    && picture.x() <= 1.f && picture.y() >= 0.f && picture.y() <= 1.f
+                    && (!isDoor
+                        || (isMap3DExplored(marker.mPosition)
+                            && (!mMap3DCeiling.has_value() || marker.mPosition.z() < *mMap3DCeiling)));
+                marker.mWidget->setVisible(inView);
+                if (inView)
+                    marker.mWidget->setPosition(static_cast<std::int32_t>(picture.x() * static_cast<float>(size.width))
+                            - marker.mWidget->getWidth() / 2,
+                        static_cast<std::int32_t>(picture.y() * static_cast<float>(size.height))
+                            - marker.mWidget->getHeight() / 2);
+            }
+        }
+    }
+
+    bool MapWindow::isMap3DExplored(const osg::Vec3f& position) const
+    {
+        if (!mMap3DFogShown || mMap3DFogImage == nullptr)
+            return true;
+        const osg::Vec3f place(position.x(), position.y(), 1.f);
+        const auto s
+            = static_cast<std::int32_t>(std::floor((mMap3DFogToU * place) * static_cast<float>(mMap3DFogImage->s())));
+        const auto t
+            = static_cast<std::int32_t>(std::floor((mMap3DFogToV * place) * static_cast<float>(mMap3DFogImage->t())));
+        if (s < 0 || t < 0 || s >= mMap3DFogImage->s() || t >= mMap3DFogImage->t())
+            return false;
+        // Where the fog becomes solid in the view, a little way into the soft edge of what was explored.
+        return *mMap3DFogImage->data(static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t)) < 128;
+    }
+
+    ESM::CustomMarker MapWindow::getMap3DPinAt(float x, float y) const
+    {
+        ESM::CustomMarker marker;
+        marker.mWorldX = x;
+        marker.mWorldY = y;
+        const auto mapCellSize = static_cast<float>(cellSize);
+        marker.mCell = getCellIdInWorldSpace(*mActiveCell, static_cast<std::int32_t>(std::floor(x / mapCellSize)),
+            static_cast<std::int32_t>(std::floor(y / mapCellSize)));
+        return marker;
+    }
+
+    bool MapWindow::map3DPointToPicture(MyGUI::IntPoint point, osg::Vec2f& picture) const
+    {
+        if (mMap3D == nullptr || mMap3DImage == nullptr)
+            return false;
+        const MyGUI::IntCoord image = mMap3DImage->getAbsoluteCoord();
+        if (image.width <= 0 || image.height <= 0)
+            return false;
+        picture = osg::Vec2f(static_cast<float>(point.left - image.left) / static_cast<float>(image.width),
+            static_cast<float>(point.top - image.top) / static_cast<float>(image.height));
+        return true;
+    }
+
+    bool MapWindow::map3DPointToGround(MyGUI::IntPoint point, float height, osg::Vec3f& ground) const
+    {
+        osg::Vec2f picture;
+        return map3DPointToPicture(point, picture) && mMap3D->pictureToGround(picture, height, ground);
+    }
+
+    bool MapWindow::map3DPointToLand(MyGUI::IntPoint point, osg::Vec3f& land) const
+    {
+        osg::Vec2f picture;
+        if (mActiveCell == nullptr || !map3DPointToPicture(point, picture))
+            return false;
+        osg::Vec3f nearPoint;
+        osg::Vec3f farPoint;
+        mMap3D->pictureToLine(picture, nearPoint, farPoint);
+        // A thousandth of the camera's distance is about a pixel of the picture where the view looks.
+        const float distance = mActiveCell->isExterior() ? mMap3DDistance : mMap3DInteriorDistance;
+        const std::optional<osg::Vec3f> found = MWRender::findWhereLineMeetsLand(
+            nearPoint, farPoint, distance / 1000.f, [this](float x, float y) { return getMap3DGroundHeight(x, y); });
+        if (!found)
+            return false;
+        land = *found;
+        return true;
+    }
+
+    void MapWindow::togglePinAtMap3DPoint(MyGUI::IntPoint point)
+    {
+        if (mActiveCell == nullptr)
+            return;
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+
+        // A pin under the point goes, asking first when it has a note, as with X.
+        const std::int32_t reach = getMap3DMarkerSize(16);
+        for (const Map3DMarker& pin : mMap3DPins)
+        {
+            if (!pin.mWidget->getVisible())
+                continue;
+            const MyGUI::IntCoord coord = pin.mWidget->getAbsoluteCoord();
+            const std::int32_t dx = coord.left + coord.width / 2 - point.left;
+            const std::int32_t dy = coord.top + coord.height / 2 - point.top;
+            if (dx * dx + dy * dy > reach * reach)
+                continue;
+            mEditingMarker = *pin.mWidget->getUserData<ESM::CustomMarker>();
+            if (!mEditingMarker.mNote.empty())
+                onNoteEditDelete();
+            else
+                mCustomMarkers.deleteMarker(mEditingMarker);
+            return;
+        }
+
+        osg::Vec3f land;
+        if (map3DPointToLand(point, land))
+            mCustomMarkers.addMarker(getMap3DPinAt(land.x(), land.y()));
+    }
+
+    void MapWindow::onMap3DMousePressed(
+        MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id)
+    {
+        if (id != MyGUI::MouseButton::Left)
+            return;
+        mMap3DPressedAt = MyGUI::IntPoint(left, top);
+        mMap3DDraggedTo = mMap3DPressedAt;
+        mMap3DDragging = false;
+        // The drag moves the view on level ground at the height of the land that was under the pointer, so that land
+        // stays under it.
+        osg::Vec3f land;
+        mMap3DDragHeight = map3DPointToLand(mMap3DPressedAt, land) ? land.z() : mMap3DFocus.z();
+    }
+
+    void MapWindow::onMap3DMouseDrag(
+        MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id)
+    {
+        if (id != MyGUI::MouseButton::Left)
+            return;
+        const MyGUI::IntPoint point(left, top);
+        // A few pixels of movement still count as a click.
+        constexpr std::int32_t dragThreshold = 6;
+        const MyGUI::IntPoint moved = point - mMap3DPressedAt;
+        if (!mMap3DDragging && moved.left * moved.left + moved.top * moved.top < dragThreshold * dragThreshold)
+            return;
+        mMap3DDragging = true;
+
+        // The ground that was under the pointer stays under it.
+        osg::Vec3f from;
+        osg::Vec3f to;
+        if (map3DPointToGround(mMap3DDraggedTo, mMap3DDragHeight, from)
+            && map3DPointToGround(point, mMap3DDragHeight, to))
+        {
+            mMap3DFocus.x() += from.x() - to.x();
+            mMap3DFocus.y() += from.y() - to.y();
+        }
+        mMap3DDraggedTo = point;
+        mMap3DPointer = point;
+    }
+
+    void MapWindow::onMap3DMouseMove(MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top)
+    {
+        mMap3DPointer = MyGUI::IntPoint(left, top);
+    }
+
+    void MapWindow::onMap3DMouseLostFocus(MyGUI::Widget* /*sender*/, MyGUI::Widget* /*newFocus*/)
+    {
+        mMap3DPointer.reset();
+    }
+
+    void MapWindow::onMap3DMouseReleased(
+        MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id)
+    {
+        if (id != MyGUI::MouseButton::Left)
+            return;
+        if (!mMap3DDragging)
+            togglePinAtMap3DPoint(MyGUI::IntPoint(left, top));
+        mMap3DDragging = false;
+    }
+
+    void MapWindow::centerMap3D()
+    {
+        mMap3DFocus = MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getPosition().asVec3();
+        mMap3DFloor = 0;
+    }
+
+    void MapWindow::updateMap3DFog(const MWWorld::CellStore& cell)
+    {
+        // The console's ToggleFogOfWar turns the fog off, as on the flat map.
+        const bool fogShown = mFogOfWarToggled && mFogOfWarEnabled;
+        if (!fogShown)
+        {
+            if (mMap3DFogShown)
+                mMap3D->setFog(nullptr, osg::Vec3f(), osg::Vec3f());
+            mMap3DFogShown = false;
+            mMap3DFogCenter.reset();
+            return;
+        }
+
+        const auto showFog = [&](const MWRender::LocalMap::FogImage& fog) {
+            mMap3DFogImage = fog.mImage;
+            mMap3DFogToU = fog.mToU;
+            mMap3DFogToV = fog.mToV;
+            mMap3DFogShown = fog.mImage != nullptr;
+            mMap3D->setFog(fog.mImage, fog.mToU, fog.mToV);
+        };
+
+        // Indoors, the fog covers the whole cell, and the player can't move while the map shows.
+        if (!cell.isExterior())
+        {
+            if (!mMap3DFogCenter.has_value())
+            {
+                mMap3DFogCenter = std::pair<std::int32_t, std::int32_t>(0, 0);
+                showFog(mLocalMapRender->makeInteriorFogImage());
+            }
+            return;
+        }
+
+        // The fog of war covers a square of cells around the point, wider than the view when zoomed all the way out.
+        // It is made again once the point moves far enough that the view could reach the square's edge.
+        constexpr std::int32_t fogCells = 64;
+        constexpr std::int32_t fogMargin = 16;
+        const auto fogCellSize = static_cast<float>(Constants::CellSizeInUnits);
+        const std::pair<std::int32_t, std::int32_t> focusCell(
+            static_cast<std::int32_t>(std::floor(mMap3DFocus.x() / fogCellSize)),
+            static_cast<std::int32_t>(std::floor(mMap3DFocus.y() / fogCellSize)));
+        if (mMap3DFogCenter.has_value() && std::abs(focusCell.first - mMap3DFogCenter->first) <= fogMargin
+            && std::abs(focusCell.second - mMap3DFogCenter->second) <= fogMargin)
+            return;
+
+        mMap3DFogCenter = focusCell;
+        const std::int32_t westX = focusCell.first - fogCells / 2;
+        const std::int32_t southY = focusCell.second - fogCells / 2;
+        showFog(mLocalMapRender->makeExteriorFogImage(westX, southY, fogCells, cell.getCell()->getWorldSpace()));
+    }
+
+    void MapWindow::updateMap3D(float dt)
+    {
+        if (mMap3D == nullptr)
+            return;
+        MWBase::World* world = MWBase::Environment::get().getWorld();
+        const MWWorld::Ptr player = world->getPlayerPtr();
+
+        // Pushing the right stick up zooms in on the crosshair, and down zooms out.
+        const MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
+        const float zoom = stickResponse(input->getControllerAxisValue(SDL_GAMEPAD_AXIS_RIGHTY));
+        if (zoom != 0.f)
+            zoomMap3D(std::pow(sStickZoomPerSecond, zoom * -dt));
+
+        // The left stick moves the point the camera looks at, faster when the camera is farther away. Pushing the
+        // stick up moves north, which is the top of the view.
+        const float x = stickResponse(input->getControllerAxisValue(SDL_GAMEPAD_AXIS_LEFTX));
+        const float y = stickResponse(input->getControllerAxisValue(SDL_GAMEPAD_AXIS_LEFTY));
+        mMap3DFocus.x() += x * mMap3DDistance * dt;
+        mMap3DFocus.y() -= y * mMap3DDistance * dt;
+        if (x != 0.f || y != 0.f)
+            mMap3DPointer.reset();
+
+        // Outdoors, the camera looks at the ground under the point. Indoors, it stays at the height of the player's
+        // feet, or the floor the d-pad moved it to, and everything a little above head height is cut away, ceilings
+        // and upper floors included.
+        const MWWorld::CellStore& cell = *player.getCell();
+        if (&cell != mMap3DFloorCell)
+        {
+            mMap3DFloorCell = &cell;
+            mMap3DFloor = 0;
+        }
+        if (cell.isExterior())
+        {
+            mMap3DFocus.z() = world->getTerrainHeightAt(mMap3DFocus, cell.getCell()->getWorldSpace());
+            mMap3DCeiling.reset();
+        }
+        else
+        {
+            mMap3DFocus.z()
+                = player.getRefData().getPosition().pos[2] + static_cast<float>(mMap3DFloor) * sMap3DFloorHeight;
+            mMap3DCeiling = mMap3DFocus.z() + sMap3DHeadroom;
+        }
+        mMap3D->setIndoors(mMap3DCeiling);
+        updateMap3DFog(cell);
+        mMap3D->setView(mMap3DFocus, cell.isExterior() ? mMap3DDistance : mMap3DInteriorDistance);
+        mMap3D->update(dt);
+        addMap3DDoors();
+        placeMap3DMarkers();
+
+        // The player's arrow points the way the player faces. The view looks north, as the flat map does.
+        const ESM::Position& position = player.getRefData().getPosition();
+        osg::Vec2f picture;
+        const bool inView = mMap3D->worldToPicture(position.asVec3(), picture) && picture.x() >= 0.f
+            && picture.x() <= 1.f && picture.y() >= 0.f && picture.y() <= 1.f;
+        mMap3DPlayer->setVisible(inView);
+        if (inView)
+        {
+            const MyGUI::IntSize size = mMap3DImage->getSize();
+            const std::int32_t half = mMap3DPlayer->getWidth() / 2;
+            mMap3DPlayer->setPosition(static_cast<std::int32_t>(picture.x() * static_cast<float>(size.width)) - half,
+                static_cast<std::int32_t>(picture.y() * static_cast<float>(size.height)) - half);
+            auto* arrow = mMap3DPlayer->getSubWidgetMain()->castType<MyGUI::RotatingSkin>();
+            arrow->setCenter(MyGUI::IntPoint(half, half));
+            arrow->setAngle(position.rot[2]);
+        }
+        updateMap3DLabel();
+    }
+
+    const MapWindow::Map3DMarker* MapWindow::findMap3DMarker(
+        MyGUI::IntPoint point, std::int32_t reach, bool& isDoor) const
+    {
+        // A quest marker within reach is named before a door, since a door on the way to a quest's target has one.
+        // A door is named before a pin, since most pins have no note. Doors under the fog of war are hidden, so they
+        // aren't named.
+        for (const std::vector<Map3DMarker>* markers : { &mMap3DQuestMarkers, &mMap3DDoors, &mMap3DPins })
+        {
+            const Map3DMarker* found = nullptr;
+            std::int32_t nearest = reach * reach + 1;
+            for (const Map3DMarker& marker : *markers)
+            {
+                if (marker.mName.empty() || !marker.mWidget->getVisible())
+                    continue;
+                const MyGUI::IntCoord coord = marker.mWidget->getAbsoluteCoord();
+                const std::int32_t dx = coord.left + coord.width / 2 - point.left;
+                const std::int32_t dy = coord.top + coord.height / 2 - point.top;
+                if (dx * dx + dy * dy < nearest)
+                {
+                    nearest = dx * dx + dy * dy;
+                    found = &marker;
+                }
+            }
+            if (found != nullptr)
+            {
+                isDoor = markers == &mMap3DDoors;
+                return found;
+            }
+        }
+        return nullptr;
+    }
+
+    void MapWindow::updateMap3DLabel()
+    {
+        if (mMap3DLabel == nullptr)
+            return;
+
+        // A tap names the marker it was on until the view moves.
+        if (mMap3DTap.has_value()
+            && (mMap3DTap->mFocus != osg::Vec2f(mMap3DFocus.x(), mMap3DFocus.y())
+                || mMap3DTap->mDistance != mMap3DDistance || mMap3DTap->mInteriorDistance != mMap3DInteriorDistance))
+            mMap3DTap.reset();
+        // Otherwise, the marker nearest the mouse pointer, or else the one nearest the crosshair, within a short reach
+        // of it. A finger on a touch screen moves the pointer too, but it doesn't hover, and it covers what's under
+        // it, so with touch controls the crosshair picks the marker.
+        std::optional<MyGUI::IntPoint> point;
+        std::int32_t reach = getMap3DMarkerSize(12);
+        if (mMap3DTap.has_value())
+        {
+            point = mMap3DTap->mPoint;
+            reach = getMap3DMarkerSize(sMap3DTapReach);
+        }
+        else if (!Settings::input().mTouchControls)
+            point = mMap3DPointer;
+        if (!point.has_value() && mCrosshair != nullptr && mCrosshair->getVisible())
+        {
+            point = mMap3DImage->getAbsolutePosition()
+                + MyGUI::IntPoint(mMap3DImage->getWidth() / 2, mMap3DImage->getHeight() / 2);
+            reach = mCrosshair->getWidth() / 2;
+        }
+        bool isDoor = false;
+        const Map3DMarker* found = point.has_value() ? findMap3DMarker(*point, reach, isDoor) : nullptr;
+        if (found == nullptr)
+        {
+            mMap3DLabel->setVisible(false);
+            mMap3DLabelled = nullptr;
+            return;
+        }
+
+        if (found->mWidget != mMap3DLabelled)
+        {
+            mMap3DLabelled = found->mWidget;
+            // Morrowind names an interior after its town first, such as "Balmora, Guild of Mages", so a door's
+            // name leaves out everything up to the first comma. The rest says which building it is.
+            std::string_view name = found->mName;
+            constexpr std::string_view separator = ", ";
+            if (const std::size_t comma = name.find(separator);
+                isDoor && comma != std::string_view::npos && comma + separator.size() < name.size())
+                name.remove_prefix(comma + separator.size());
+            mMap3DLabelText->setCaption(MyGUI::TextIterator::toTagsString(MyGUI::UString(std::string(name))));
+            const MyGUI::IntSize textSize = mMap3DLabelText->getTextSize();
+            const std::int32_t padding = getMap3DMarkerSize(6);
+            mMap3DLabel->setSize(textSize.width + 2 * padding, textSize.height + padding);
+        }
+        // Below the marker, or above it at the bottom of the view, and always inside the view.
+        const MyGUI::IntCoord marker = found->mWidget->getCoord();
+        const MyGUI::IntSize view = mMap3DImage->getSize();
+        const MyGUI::IntSize label = mMap3DLabel->getSize();
+        const std::int32_t left
+            = std::clamp(marker.left + marker.width / 2 - label.width / 2, 0, std::max(0, view.width - label.width));
+        std::int32_t top = marker.top + marker.height + getMap3DMarkerSize(4);
+        if (top + label.height > view.height)
+            top = marker.top - getMap3DMarkerSize(4) - label.height;
+        mMap3DLabel->setPosition(left, top);
+        mMap3DLabel->setVisible(true);
+    }
+
+    void MapWindow::drawControllerTabs()
+    {
+        // The Local and World tabs sit on the same layer as the inventory screen's tabs, so they look the same. The
+        // current cell's name goes where the inventory shows the armour rating and gold.
+        MyGUI::ILayer* layer = MyGUI::LayerManager::getInstance().getByName("ControllerMenus", false);
+        if (layer == nullptr)
+            return;
+        const MyGUI::IntSize size = layer->getSize();
+        if (mControllerTabs == nullptr)
+            mControllerTabs = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>(
+                "", MyGUI::IntCoord(0, 0, size.width, sTabsBottom), MyGUI::Align::Default, "ControllerMenus");
+        mControllerTabs->setNeedMouseFocus(false);
+        mControllerTabs->setCoord(0, 0, size.width, sTabsBottom);
+        while (mControllerTabs->getChildCount() > 0)
+            MyGUI::Gui::getInstance().destroyWidget(mControllerTabs->getChildAt(0));
+
+        ControllerUi::addRect(mControllerTabs, 0, ControllerUi::sTabBarHeight, size.width,
+            sTabsBottom - ControllerUi::sTabBarHeight, MyGUI::Colour::Black);
+        const std::string cellName = mMainWidget->castType<MyGUI::Window>()->getCaption().asUTF8();
+        ControllerUi::drawTabRow(mControllerTabs, size.width, { "#{sLocal}", "#{sWorld}" },
+            Settings::map().mGlobal ? 1 : 0, ControllerUi::escaped(cellName));
+        mControllerTabs->setVisible(true);
+    }
+
+    void MapWindow::layoutControllerGuide()
+    {
+        // The button hints match the inventory screen's, which are sized for a canvas 720 units tall whatever the
+        // GUI scaling factor.
+        const float scale = static_cast<float>(MyGUI::RenderManager::getInstance().getViewSize().height) / 720.f;
+        const auto scaled = [&](std::int32_t units) {
+            return static_cast<std::int32_t>(std::round(static_cast<float>(units) * scale));
+        };
+        const std::int32_t glyphSize = scaled(26);
+        const std::int32_t rowHeight = scaled(34);
+
+        MyGUI::Widget* box = nullptr;
+        MyGUI::ImageBox* image = nullptr;
+        MyGUI::TextBox* text = nullptr;
+        getWidget(box, "GuideCenter");
+        getWidget(image, "GuideCenterImage");
+        getWidget(text, "GuideCenterText");
+        box->setProperty("Spacing", std::to_string(scaled(8)));
+        image->setSize(glyphSize, glyphSize);
+        text->setFontHeight(scaled(18));
+        text->setTextColour(MyGUI::Colour::parse("#dfc99f"));
+        box->setSize(box->getWidth(), rowHeight);
+
+        MyGUI::Widget* client = mMainWidget->getClientWidget();
+        mControllerGuide->setCoord(scaled(32), client->getHeight() - scaled(24) - rowHeight, scaled(400), rowHeight);
+        mControllerGuide->castType<Gui::VBox>()->notifyChildrenSizeChanged();
+
+        // The zoom hint goes above the center hint, and the pin hint above that, styled the same.
+        const auto layoutRow = [&](MyGUI::Widget* row, const std::string& imageName, const std::string& textName,
+                                   std::int32_t index) {
+            MyGUI::ImageBox* rowImage = nullptr;
+            MyGUI::TextBox* rowText = nullptr;
+            getWidget(rowImage, imageName);
+            getWidget(rowText, textName);
+            row->setProperty("Spacing", std::to_string(scaled(8)));
+            rowImage->setSize(glyphSize, glyphSize);
+            rowText->setFontHeight(scaled(18));
+            rowText->setTextColour(MyGUI::Colour::parse("#dfc99f"));
+            row->setCoord(scaled(32), client->getHeight() - scaled(24) - (index + 1) * rowHeight - index * scaled(4),
+                scaled(400), rowHeight);
+            row->castType<Gui::HBox>()->notifyChildrenSizeChanged();
+        };
+        // The quests hint shows whenever quest markers are on, so it goes below the pin hint.
+        layoutRow(mGuideZoom, "GuideZoomImage", "GuideZoomText", 1);
+        layoutRow(mGuideQuests, "GuideQuestsImage", "GuideQuestsText", 2);
+        mGuideQuests->setSize(mGuideQuestsText->getRight(), mGuideQuests->getHeight());
+        layoutRow(mGuideMark, "GuideMarkImage", "GuideMarkText", 3);
+        // The floor hint goes at the top, since it only shows indoors, so the other hints don't move.
+        layoutRow(mGuideFloor, "GuideFloorImage", "GuideFloorText", 4);
+
+        // The crosshair is four short arms around a gap, so a pin in the middle of it still shows.
+        if (mCrosshair != nullptr)
+        {
+            while (mCrosshair->getChildCount() > 0)
+                MyGUI::Gui::getInstance().destroyWidget(mCrosshair->getChildAt(0));
+            const std::int32_t size = scaled(28);
+            const std::int32_t arm = scaled(9);
+            const std::int32_t thickness = std::max(2, scaled(2));
+            const std::int32_t middle = (size - thickness) / 2;
+            mCrosshair->setSize(size, size);
+            const MyGUI::Colour colour = MyGUI::Colour::parse("#dfc99f");
+            ControllerUi::addRect(mCrosshair, 0, middle, arm, thickness, colour);
+            ControllerUi::addRect(mCrosshair, size - arm, middle, arm, thickness, colour);
+            ControllerUi::addRect(mCrosshair, middle, 0, thickness, arm, colour);
+            ControllerUi::addRect(mCrosshair, middle, size - arm, thickness, arm, colour);
+        }
     }
 
     // -------------------------------------------------------------------

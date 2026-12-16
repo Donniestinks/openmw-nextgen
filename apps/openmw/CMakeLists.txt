@@ -775,6 +775,8 @@ target_sources(
         mwrender/groundcover.cpp
         mwrender/landmanager.cpp
         mwrender/localmap.cpp
+        mwrender/linemeetsland.cpp
+        mwrender/map3d.cpp
         mwrender/luminancecalculator.cpp
         mwrender/navmesh.cpp
         mwrender/npcanimation.cpp
@@ -840,6 +842,7 @@ target_sources(
         mwrender/waterwakes.cpp
         mwrender/waterawaretransparentbin.cpp
         mwrender/weaponanimation.cpp
+        mwrender/worldmaptiles.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
@@ -884,6 +887,8 @@ target_sources(
                 mwrender/groundcoverdensity.hpp
                 mwrender/landmanager.hpp
                 mwrender/localmap.hpp
+                mwrender/linemeetsland.hpp
+                mwrender/map3d.hpp
                 mwrender/luminancecalculator.hpp
                 mwrender/mapoverlay.hpp
                 mwrender/navmesh.hpp
@@ -962,6 +967,7 @@ target_sources(
                 mwrender/waterwakes.hpp
                 mwrender/waterawaretransparentbin.hpp
                 mwrender/weaponanimation.hpp
+                mwrender/worldmaptiles.hpp
                 mwrender/worldchange.hpp
 )
 

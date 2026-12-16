@@ -207,11 +207,11 @@ set(BUILTIN_DATA_FILES
     mygui/openmw_journal.layout
     mygui/openmw_journal.skin.xml
     mygui/mm_layers.xml
+    mygui/mm_map_window.layout
     mygui/openmw_lua.xml
     mygui/openmw_list.skin.xml
     mygui/openmw_mainmenu.layout
     mygui/openmw_mainmenu.skin.xml
-    mygui/openmw_map_window.layout
     mygui/openmw_map_window.skin.xml
     mygui/openmw_messagebox.layout
     mygui/openmw_pointer.xml

@@ -94,6 +94,8 @@ target_sources(
         mwrender/viewschedule.cpp
         mwrender/waterstate.cpp
         mwrender/worldmirror.cpp
+        mwrender/testworldmaptiles.cpp
+        mwrender/testlinemeetsland.cpp
         mwscript/testscripts.cpp
         mwscript/visibilitygates.cpp
         mwsound/testheadcache.cpp

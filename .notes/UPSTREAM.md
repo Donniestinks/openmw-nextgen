@@ -805,5 +805,23 @@ Morrow's menus and its SDL3 port onto this tree). Merged from DurhamG/modern-mor
 `components/sdlutil/` (touch events) and `components/myguiplatform/` (the scaling layer's fixed height). The
 interface files it changes carry an `mm_` prefix, so `mm_layers.xml` is the layers file the font loader reads.
 Cost: a conflict with upstream edits to those windows and input managers, and with Modern Morrow's own later edits.
-Left out until the ray tracer can draw them: its 3D local map, world-map tiles and render scale; the map window stays
-this tree's.
+Its map came later, below.
+
+**OpenMW NextGen: Modern Morrow's map** (the user's yes, 2026-12-16, to Milestone 4: Modern Morrow's map on the ray
+tracer). Modern Morrow's map window replaces this tree's (`mwgui/mapwindow.*`, `mm_map_window.layout` in place of
+`openmw_map_window.layout`), merged three ways against the upstream base so this tree's own changes to it stay. What it
+asks of the map renderers, which upstream's do not have:
+
+- `mwrender/localmap.*`: the fog of war as one image over a square of cells or a whole interior
+  (`makeExteriorFogImage`, `makeInteriorFogImage`, `getInteriorBounds`), with the saved fog's decoding taken out of
+  `loadFogOfWar` into `readFogImage` so both read it one way.
+- `mwrender/globalmap.*`: the map's bounds, which cells show explored, the image-to-world conversion, and the sharp
+  pictures of explored cells (`WorldMapTiles`, Modern Morrow's, files on disk), taken from the copy of the local map's
+  tile that the overlay is painted from, scaled to 256 pixels.
+- `mwrender/map3d.*`: Modern Morrow's 3D view, rewritten over `Renderer::createWorldView`, made by
+  `RenderingManager::createMap3D`. Its header says where it differs from Modern Morrow's and why: it draws on a change
+  and a few times a second, looks straight down indoors, and works its fog out in main memory.
+- `mwrender/linemeetsland.*`, Modern Morrow's, unchanged.
+
+Cost: a conflict with upstream edits to the map window, the local map's fog and the global map, and with Modern
+Morrow's own later edits to its map. Render scale is not ported: the upscaler's modes are this tree's render scale.

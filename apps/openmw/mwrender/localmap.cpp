@@ -33,6 +33,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
+#include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/fogstate.hpp>
 #include <components/files/memorystream.hpp>
@@ -621,6 +622,128 @@ namespace MWRender
         return result;
     }
 
+    namespace
+    {
+        // A saved segment's fog, as 32 bit pixels with its fogginess in the alpha, the north edge first, or null when
+        // it can't be read.
+        osg::ref_ptr<osg::Image> readFogImage(const ESM::FogTexture& esm)
+        {
+            const std::vector<char>& data = esm.mImageData;
+
+            // Saves at or below ESM::MaxOldFogOfWarFormatVersion hold TGA here, newer ones PNG.
+            // Decoding the legacy format directly is why components/esm3 no longer has to
+            // transcode it to PNG on load, which cost a decode and a re-encode per tile.
+            const std::string extension = esm.mLegacyTgaImageData ? "tga" : "png";
+
+            osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension(extension);
+            if (!readerwriter)
+            {
+                Log(Debug::Error) << "Error: Unable to load fog, can't find a " << extension << " ReaderWriter";
+                return nullptr;
+            }
+
+            Files::IMemStream in(data.data(), data.size());
+
+            osgDB::ReaderWriter::ReadResult result = readerwriter->readImage(in);
+            if (!result.success())
+            {
+                Log(Debug::Error) << "Error: Failed to read fog: " << result.message() << " code " << result.status();
+                return nullptr;
+            }
+
+            osg::ref_ptr<osg::Image> image = asRgba(result.getImage());
+            image->flipVertical();
+            return image;
+        }
+
+        // Makes an image with one channel, unexplored everywhere, for a grid of segments.
+        osg::ref_ptr<osg::Image> makeUnexploredImage(std::int32_t columns, std::int32_t rows, std::int32_t resolution)
+        {
+            osg::ref_ptr<osg::Image> image = new osg::Image;
+            image->allocateImage(columns * resolution, rows * resolution, 1, GL_RED, GL_UNSIGNED_BYTE);
+            image->setInternalTextureFormat(GL_R8);
+            std::fill(image->data(), image->data() + image->getTotalSizeInBytes(), 255);
+            return image;
+        }
+
+        // Copies one segment's fog into its place in a grid image. A segment's own fog keeps its fogginess in the
+        // alpha of 32 bit pixels, with the north edge first, and the grid image's first row is at the south.
+        void copyFogSegment(
+            osg::Image& image, std::int32_t column, std::int32_t row, const osg::Image& fog, std::int32_t resolution)
+        {
+            if (column < 0 || row < 0 || (column + 1) * resolution > image.s() || (row + 1) * resolution > image.t())
+                return;
+            if (fog.s() != resolution || fog.t() != resolution || fog.getPixelSizeInBits() != 32)
+                return;
+            const auto* source = reinterpret_cast<const std::uint32_t*>(fog.data());
+            for (std::int32_t texV = 0; texV < resolution; ++texV)
+            {
+                std::uint8_t* target = image.data(static_cast<std::uint32_t>(column * resolution),
+                    static_cast<std::uint32_t>(row * resolution + resolution - 1 - texV));
+                for (std::int32_t texU = 0; texU < resolution; ++texU)
+                    target[texU]
+                        = static_cast<std::uint8_t>(source[static_cast<std::size_t>(texV * resolution + texU)] >> 24);
+            }
+        }
+    }
+
+    LocalMap::FogImage LocalMap::makeExteriorFogImage(
+        std::int32_t westX, std::int32_t southY, std::int32_t cells, ESM::RefId worldspace) const
+    {
+        osg::ref_ptr<osg::Image> image = makeUnexploredImage(cells, cells, sFogOfWarResolution);
+        const auto copyCell = [&](std::int32_t cellX, std::int32_t cellY, const osg::Image& fog) {
+            copyFogSegment(*image, cellX - westX, cellY - southY, fog, sFogOfWarResolution);
+        };
+
+        // The cells the player left keep their fog in their saved state.
+        MWBase::Environment::get().getWorldModel()->forEachLoadedCellStore([&](MWWorld::CellStore& cell) {
+            if (!cell.isExterior() || cell.getCell()->getWorldSpace() != worldspace)
+                return;
+            const ESM::FogState* fog = cell.getFog();
+            if (fog == nullptr || fog->mFogTextures.empty() || fog->mFogTextures.back().mImageData.empty())
+                return;
+            if (const osg::ref_ptr<osg::Image> fogImage = readFogImage(fog->mFogTextures.back()))
+                copyCell(cell.getCell()->getGridX(), cell.getCell()->getGridY(), *fogImage);
+        });
+
+        // The loaded cells' fog changes as the player explores, so it comes from the map itself, replacing the saved
+        // copy.
+        for (const auto& [position, segment] : mExteriorSegments)
+            if (segment.mFogOfWarImage != nullptr)
+                copyCell(position.first, position.second, *segment.mFogOfWarImage);
+
+        const auto size = static_cast<float>(cells * mMapWorldSize);
+        return { image, osg::Vec3f(1.f / size, 0.f, static_cast<float>(-westX * mMapWorldSize) / size),
+            osg::Vec3f(0.f, 1.f / size, static_cast<float>(-southY * mMapWorldSize) / size) };
+    }
+
+    std::optional<osg::BoundingBox> LocalMap::getInteriorBounds() const
+    {
+        if (!mInterior || !mBounds.valid())
+            return std::nullopt;
+        return mBounds;
+    }
+
+    LocalMap::FogImage LocalMap::makeInteriorFogImage() const
+    {
+        if (!mInterior || mInteriorSegments.empty())
+            return {};
+        const auto [columns, rows] = divideIntoSegments(mBounds, mMapWorldSize);
+        osg::ref_ptr<osg::Image> image = makeUnexploredImage(columns, rows, sFogOfWarResolution);
+        for (const auto& [position, segment] : mInteriorSegments)
+            if (segment.mFogOfWarImage != nullptr)
+                copyFogSegment(*image, position.first, position.second, *segment.mFogOfWarImage, sFogOfWarResolution);
+
+        // The grid turns about mCenter by mAngle, as in worldToInteriorMapPosition, and starts at the bounds' corner.
+        const float cos = std::cos(mAngle);
+        const float sin = std::sin(mAngle);
+        const auto width = static_cast<float>(columns * mMapWorldSize);
+        const auto height = static_cast<float>(rows * mMapWorldSize);
+        const float offsetX = -cos * mCenter.x() + sin * mCenter.y() + mCenter.x() - mBounds.xMin();
+        const float offsetY = -sin * mCenter.x() - cos * mCenter.y() + mCenter.y() - mBounds.yMin();
+        return { image, osg::Vec3f(cos, -sin, offsetX) / width, osg::Vec3f(sin, cos, offsetY) / height };
+    }
+
     MyGUI::IntRect LocalMap::getInteriorGrid() const
     {
         auto segments = divideIntoSegments(mBounds, mMapWorldSize);
@@ -655,36 +778,15 @@ namespace MWRender
 
     void LocalMap::MapSegment::loadFogOfWar(const ESM::FogTexture& esm)
     {
-        const std::vector<char>& data = esm.mImageData;
-        if (data.empty())
+        if (esm.mImageData.empty())
         {
             initFogOfWar();
             return;
         }
 
-        // Saves at or below ESM::MaxOldFogOfWarFormatVersion hold TGA here, newer ones PNG.
-        // Decoding the legacy format directly is why components/esm3 no longer has to
-        // transcode it to PNG on load, which cost a decode and a re-encode per tile.
-        const std::string extension = esm.mLegacyTgaImageData ? "tga" : "png";
-
-        osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension(extension);
-        if (!readerwriter)
-        {
-            Log(Debug::Error) << "Error: Unable to load fog, can't find a " << extension << " ReaderWriter";
+        osg::ref_ptr<osg::Image> image = readFogImage(esm);
+        if (image == nullptr)
             return;
-        }
-
-        Files::IMemStream in(data.data(), data.size());
-
-        osgDB::ReaderWriter::ReadResult result = readerwriter->readImage(in);
-        if (!result.success())
-        {
-            Log(Debug::Error) << "Error: Failed to read fog: " << result.message() << " code " << result.status();
-            return;
-        }
-
-        osg::ref_ptr<osg::Image> image = asRgba(result.getImage());
-        image->flipVertical();
 
         adoptFogOfWar(std::move(image));
         mHasFogState = true;
