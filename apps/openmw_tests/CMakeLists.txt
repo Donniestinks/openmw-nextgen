@@ -15,6 +15,7 @@ target_sources(
         mwlua/testobjectcache.cpp
         mwmechanics/testglancingblows.cpp
         mwmechanics/testlevelling.cpp
+        mwmechanics/testrunspeed.cpp
         mwphysics/object.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp

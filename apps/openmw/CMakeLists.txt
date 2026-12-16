@@ -571,6 +571,7 @@ target_sources(
                 mwmechanics/recharge.hpp
                 mwmechanics/repair.hpp
                 mwmechanics/runfatigue.hpp
+                mwmechanics/runspeed.hpp
                 mwmechanics/security.hpp
                 mwmechanics/setbaseaisetting.hpp
                 mwmechanics/spellcasting.hpp
