@@ -89,15 +89,18 @@ namespace MWState
         TEST(MWStateQuestListsTest, blankLinesShouldBeSkipped)
         {
             const std::filesystem::path dir = characterDir("Lendias");
+            // The reader only knows ids the game has already made, as the loaded content files make every quest's.
+            const std::vector<ESM::RefId> expected = ids({ "fg_rathunt", "ms_fargothring" });
             writeLines(questListPath(dir, sPinnedQuests), { "fg_rathunt", "", "ms_fargothring", "" });
-            EXPECT_EQ(readQuestList(dir, sPinnedQuests), ids({ "fg_rathunt", "ms_fargothring" }));
+            EXPECT_EQ(readQuestList(dir, sPinnedQuests), expected);
         }
 
         TEST(MWStateQuestListsTest, damagedLineShouldKeepTheIdsBeforeIt)
         {
             const std::filesystem::path dir = characterDir("Lendias");
+            const std::vector<ESM::RefId> expected = ids({ "fg_rathunt" });
             writeLines(questListPath(dir, sPinnedQuests), { "fg_rathunt", "Generated:not a number", "ms_fargothring" });
-            EXPECT_EQ(readQuestList(dir, sPinnedQuests), ids({ "fg_rathunt" }));
+            EXPECT_EQ(readQuestList(dir, sPinnedQuests), expected);
         }
 
         TEST(MWStateQuestListsTest, pinnedAndArchivedShouldBeSeparateFiles)
