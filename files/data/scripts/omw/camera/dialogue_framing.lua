@@ -3,10 +3,14 @@
 -- The third person camera sits behind and above the player, so it would look steeply down at the NPC, past the
 -- player's own head. The turn is an extra pitch and yaw on top of where the player looks, so the player's own view
 -- direction never changes.
+--
+-- A setting turns it off, and it stands aside where Dynamic Actors is loaded, which aims the camera at the NPC
+-- during conversations itself.
 
 local camera = require('openmw.camera')
 local core = require('openmw.core')
 local input = require('openmw.input')
+local storage = require('openmw.storage')
 local ui = require('openmw.ui')
 local util = require('openmw.util')
 
@@ -26,6 +30,13 @@ local panelFaceLeft = 0.2
 local panelModes = {
     Barter = true, SpellBuying = true, Travel = true, Training = true, MerchantRepair = true, Companion = true,
 }
+
+local dialogueSettings = storage.playerSection('SettingsOMWCameraDialogue')
+
+-- Whether this framing turns the camera, rather than nothing or another mod.
+local function framingWanted()
+    return dialogueSettings:get('dialogueFraming') ~= false and not core.contentFiles.has('dynamic actors.omwscripts')
+end
 
 local speaker = nil
 local besidePanel = false
@@ -60,7 +71,7 @@ end
 function M.onUiModeChanged(data)
     besidePanel = panelModes[data.newMode] == true
     if data.newMode == 'Dialogue' and data.arg and input._isControllerMenusEnabled()
-        and camera.getMode() == camera.MODE.FirstPerson then
+        and camera.getMode() == camera.MODE.FirstPerson and framingWanted() then
         speaker = data.arg
     elseif data.newMode ~= 'Dialogue' and data.newMode ~= 'Barter' and data.newMode ~= 'SpellBuying'
         and data.newMode ~= 'Travel' and data.newMode ~= 'Training' and data.newMode ~= 'MerchantRepair'
