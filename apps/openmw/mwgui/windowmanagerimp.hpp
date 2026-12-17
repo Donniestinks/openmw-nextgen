@@ -12,6 +12,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -193,6 +194,8 @@ namespace MWGui
         MWGui::TradeWindow* getTradeWindow() override;
         MWGui::HUD* getHud() override;
         MWGui::QuestMarkers* getQuestMarkers() override;
+        void setModLevelProgress(std::optional<ModLevelProgress> progress) override { mModLevelProgress = progress; }
+        std::optional<ModLevelProgress> getModLevelProgress() const override { return mModLevelProgress; }
         MWGui::PostProcessorHud* getPostProcessorHud() override;
         std::vector<MWGui::WindowBase*> getGuiModeWindows(GuiMode mode) override;
 
@@ -467,6 +470,7 @@ namespace MWGui
         // window).
         CustomMarkerCollection mCustomMarkers;
         std::unique_ptr<QuestMarkers> mQuestMarkers;
+        std::optional<ModLevelProgress> mModLevelProgress;
 
         HUD* mHud;
         MapWindow* mMap;

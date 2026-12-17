@@ -825,3 +825,10 @@ asks of the map renderers, which upstream's do not have:
 
 Cost: a conflict with upstream edits to the map window, the local map's fog and the global map, and with Modern
 Morrow's own later edits to its map. Render scale is not ported: the upscaler's modes are this tree's render scale.
+
+**OpenMW NextGen: a leveling mod's progress on the stats screen** (the user's yes, 2026-12-16, to showing Natural
+Character Growth's progress). A leveling mod that keeps its own level progress leaves Morrowind's counter at 0, which
+the stats screen showed. `MWBase::WindowManager::setModLevelProgress`, set from Lua by `openmw.ui._setModLevelProgress`,
+holds a mod's progress and requirement; `scripts/omw/levelprogress.lua` reads Natural Character Growth's
+(`I.NCG.levelProgress()` and its `skillPointsRequiredToLevelUp` setting) every frame and hands over a change. Cost: a
+conflict with upstream edits beside those lines in `windowmanager.hpp`, `windowmanagerimp.hpp` and `uibindings.cpp`.

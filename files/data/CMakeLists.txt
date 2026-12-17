@@ -154,6 +154,7 @@ set(BUILTIN_DATA_FILES
     scripts/omw/mwui/space.lua
     scripts/omw/mwui/init.lua
     scripts/omw/skillhandlers.lua
+    scripts/omw/levelprogress.lua
     scripts/omw/crimes.lua
     scripts/omw/ui.lua
     scripts/omw/cursors.lua

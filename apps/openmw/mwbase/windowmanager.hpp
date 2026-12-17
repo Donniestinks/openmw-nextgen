@@ -6,6 +6,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -167,6 +168,17 @@ namespace MWBase
         virtual MWGui::TradeWindow* getTradeWindow() = 0;
         virtual MWGui::HUD* getHud() = 0;
         virtual MWGui::QuestMarkers* getQuestMarkers() = 0;
+
+        /// Progress toward the next level as a leveling mod keeps it, in place of Morrowind's counter, which such a mod
+        /// leaves alone: what the player has and what a level takes, in the mod's own units. Empty where no mod gave
+        /// one, and the stats screen then shows Morrowind's.
+        struct ModLevelProgress
+        {
+            float mProgress = 0.f;
+            float mRequired = 0.f;
+        };
+        virtual void setModLevelProgress(std::optional<ModLevelProgress> progress) = 0;
+        virtual std::optional<ModLevelProgress> getModLevelProgress() const = 0;
         virtual MWGui::PostProcessorHud* getPostProcessorHud() = 0;
         virtual std::vector<MWGui::WindowBase*> getGuiModeWindows(MWGui::GuiMode mode) = 0;
 
