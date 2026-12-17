@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <format>
 #include <numbers>
+#include <optional>
 #include <stdexcept>
 #include <unordered_map>
 #include <utility>
@@ -130,6 +131,16 @@ namespace MWLua
                 luaManager->addAction(
                     [state] { MWBase::Environment::get().getWindowManager()->setHudVisibility(state); });
             };
+            // A leveling mod's progress toward the next level, for the stats screen, or nothing for Morrowind's
+            // counter: scripts/omw/levelprogress.lua.
+            api["_setModLevelProgress"]
+                = [luaManager = context.mLuaManager](sol::optional<float> progress, sol::optional<float> required) {
+                      std::optional<MWBase::WindowManager::ModLevelProgress> value;
+                      if (progress.has_value() && required.has_value() && *required > 0.f)
+                          value = MWBase::WindowManager::ModLevelProgress{ *progress, *required };
+                      luaManager->addAction(
+                          [value] { MWBase::Environment::get().getWindowManager()->setModLevelProgress(value); });
+                  };
             api["_isHudVisible"]
                 = []() -> bool { return MWBase::Environment::get().getWindowManager()->isHudVisible(); };
             api["_getDefaultFontSize"]

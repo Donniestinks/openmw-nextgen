@@ -807,3 +807,10 @@ interface files it changes carry an `mm_` prefix, so `mm_layers.xml` is the laye
 Cost: a conflict with upstream edits to those windows and input managers, and with Modern Morrow's own later edits.
 Left out until the ray tracer can draw them: its 3D local map, world-map tiles and render scale; the map window stays
 this tree's.
+
+**OpenMW NextGen: a leveling mod's progress on the stats screen** (the user's yes, 2026-12-16, to showing Natural
+Character Growth's progress). A leveling mod that keeps its own level progress leaves Morrowind's counter at 0, which
+the stats screen showed. `MWBase::WindowManager::setModLevelProgress`, set from Lua by `openmw.ui._setModLevelProgress`,
+holds a mod's progress and requirement; `scripts/omw/levelprogress.lua` reads Natural Character Growth's
+(`I.NCG.levelProgress()` and its `skillPointsRequiredToLevelUp` setting) every frame and hands over a change. Cost: a
+conflict with upstream edits beside those lines in `windowmanager.hpp`, `windowmanagerimp.hpp` and `uibindings.cpp`.

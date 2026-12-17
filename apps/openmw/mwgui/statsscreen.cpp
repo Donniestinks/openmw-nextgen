@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <iterator>
 #include <limits>
+#include <optional>
+#include <string>
 #include <utility>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -176,6 +178,32 @@ namespace MWGui
         std::int32_t levelUpTotal()
         {
             return store().get<ESM::GameSetting>().find("iLevelUpTotal")->mValue.getInteger();
+        }
+
+        // Progress toward the next level and what a level takes: a leveling mod's, such as Natural Character Growth's,
+        // where one keeps its own in place of Morrowind's counter, or else Morrowind's skill increases.
+        struct LevelProgress
+        {
+            float mProgress = 0.f;
+            float mRequired = 0.f;
+            // Whether a mod's, whose units are its own rather than Morrowind's skill increases.
+            bool mFromMod = false;
+
+            float fraction() const { return mRequired > 0.f ? mProgress / mRequired : 0.f; }
+
+            // As a mod shows its own: whole numbers.
+            std::string text() const
+            {
+                return std::to_string(std::lround(mProgress)) + " / " + std::to_string(std::lround(mRequired));
+            }
+        };
+
+        LevelProgress levelProgress()
+        {
+            if (const std::optional<MWBase::WindowManager::ModLevelProgress> mod
+                = MWBase::Environment::get().getWindowManager()->getModLevelProgress())
+                return { mod->mProgress, mod->mRequired, true };
+            return { static_cast<float>(stats().getLevelProgress()), static_cast<float>(levelUpTotal()), false };
         }
 
         std::string spellTypeLabel(const ESM::Spell& spell)
@@ -361,7 +389,7 @@ namespace MWGui
         if (actor.isEmpty())
             return {};
         const MWMechanics::NpcStats& npcStats = stats();
-        std::string state = std::to_string(npcStats.getLevel()) + "/" + std::to_string(npcStats.getLevelProgress());
+        std::string state = std::to_string(npcStats.getLevel()) + "/" + levelProgress().text();
         for (const auto* dynamic : { &npcStats.getHealth(), &npcStats.getMagicka(), &npcStats.getFatigue() })
             state += "/" + std::to_string(static_cast<std::int32_t>(dynamic->getCurrent())) + ","
                 + std::to_string(static_cast<std::int32_t>(dynamic->getModified()));
@@ -550,20 +578,19 @@ namespace MWGui
             {
                 addText(mContent, x + 14, y + 6, 120, 22, "#{sLevel}", sFontSmall, sDimColour);
                 addText(mContent, x + 14, y + 26, 120, 36, std::to_string(npcStats.getLevel()), sFontTitle, nameColour);
-                // Progress toward the next level, in skill increases.
+                // Progress toward the next level, in skill increases, or in a leveling mod's own units.
                 const std::int32_t barX = x + 140;
                 const std::int32_t barW = w - 140 - 16;
-                const std::int32_t total = levelUpTotal();
-                const std::string progress
-                    = std::to_string(npcStats.getLevelProgress()) + " / " + std::to_string(total);
+                const LevelProgress level = levelProgress();
+                const std::string progress = level.text();
                 MyGUI::TextBox* text = addText(mContent, barX, y + 10, barW, 24,
-                    progress + "  " + "#{Interface:StatsSkillIncreases}", sFontSmall, sTextColour);
+                    progress + "  "
+                        + (level.mFromMod ? "#{Interface:StatsToNextLevel}" : "#{Interface:StatsSkillIncreases}"),
+                    sFontSmall, sTextColour);
                 // On a narrow screen, where the tile is too narrow for the words, only the numbers show.
                 if (text->getTextSize().width > barW)
                     text->setCaption(progress);
-                drawBar(barX, y + 40, barW, 10,
-                    total > 0 ? static_cast<float>(npcStats.getLevelProgress()) / static_cast<float>(total) : 0.f,
-                    sAccentColour);
+                drawBar(barX, y + 40, barW, 10, level.fraction(), sAccentColour);
                 break;
             }
             case Kind::Quests:
@@ -916,9 +943,10 @@ namespace MWGui
             case Kind::Level:
             {
                 title("#{sLevel} " + std::to_string(npcStats.getLevel()), escaped(playerRecord().mName), {});
-                ty = drawValueRow(innerX, ty, innerW, "#{Interface:StatsLevelProgress}",
-                    std::to_string(npcStats.getLevelProgress()) + " / " + std::to_string(levelUpTotal()),
-                    sBrightColour);
+                const LevelProgress level = levelProgress();
+                ty = drawValueRow(innerX, ty, innerW,
+                    level.mFromMod ? "#{Interface:StatsModLevelProgress}" : "#{Interface:StatsLevelProgress}",
+                    level.text(), sBrightColour);
                 heading("#{Interface:StatsNextLevelBonus}");
                 for (const ESM::Attribute& attribute : store().get<ESM::Attribute>())
                 {
