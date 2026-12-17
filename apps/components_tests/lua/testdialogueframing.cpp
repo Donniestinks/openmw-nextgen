@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iterator>
 #include <numbers>
+#include <string_view>
 
 #include <gtest/gtest.h>
 
@@ -47,6 +48,9 @@ namespace
         float mExtraPitch = 0;
         glm::vec3 mFace{ 100, 100, 0 };
         bool mSpeakerValid = true;
+        // The framing setting, and whether Dynamic Actors is among the content files.
+        bool mFramingSetting = true;
+        bool mDynamicActors = false;
 
         LuaDialogueFramingTest()
         {
@@ -67,7 +71,19 @@ namespace
 
             sol::table core(lua, sol::create);
             core["getRealFrameDuration"] = [this] { return mFrameDuration; };
+            sol::table contentFiles(lua, sol::create);
+            contentFiles["has"]
+                = [this](std::string_view file) { return mDynamicActors && file == "dynamic actors.omwscripts"; };
+            core["contentFiles"] = contentFiles;
             mLua.addCommonPackage("openmw.core", core);
+
+            sol::table section(lua, sol::create);
+            section["get"] = [this](const sol::table&, std::string_view key) {
+                return key == "dialogueFraming" ? mFramingSetting : false;
+            };
+            sol::table storage(lua, sol::create);
+            storage["playerSection"] = [section](std::string_view) { return section; };
+            mLua.addCommonPackage("openmw.storage", storage);
 
             sol::table input(lua, sol::create);
             input["_isControllerMenusEnabled"] = [this] { return mControllerMenus; };
@@ -192,5 +208,25 @@ namespace
         update(200);
         EXPECT_NEAR(mExtraYaw, 0, 1e-3f);
         EXPECT_NEAR(mExtraPitch, 0, 1e-3f);
+    }
+
+    TEST_F(LuaDialogueFramingTest, shouldNotFrameWhenTheSettingIsOff)
+    {
+        mFramingSetting = false;
+        changeMode("Dialogue", true);
+        update(10);
+        EXPECT_FALSE(active());
+        EXPECT_FLOAT_EQ(mExtraYaw, 0);
+        EXPECT_FLOAT_EQ(mExtraPitch, 0);
+    }
+
+    TEST_F(LuaDialogueFramingTest, shouldStandAsideForDynamicActors)
+    {
+        mDynamicActors = true;
+        changeMode("Dialogue", true);
+        update(10);
+        EXPECT_FALSE(active());
+        EXPECT_FLOAT_EQ(mExtraYaw, 0);
+        EXPECT_FLOAT_EQ(mExtraPitch, 0);
     }
 }
