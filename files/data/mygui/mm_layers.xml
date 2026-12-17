@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<MyGUI type="Layer" version="1.0">
+    <Layer name="Scene" overlapped="false" pick="false"/>
+    <Layer name="FadeToBlack" overlapped="false" pick="false"/>
+    <Layer name="HitOverlay" type="AdditiveLayer" pick="false"/>
+    <!-- The HUD keeps a constant size relative to the screen height. The HUD sets the height from the
+         "HUD size" setting. -->
+    <Layer name="HUD" type="ScalingLayer" pick="true">
+        <Property key="Height" value="720"/>
+    </Layer>
+    <Layer name="JournalBooks" type="ScalingLayer" pick="true">
+        <Property key="Size" value="600 520"/>
+    </Layer>
+    <Layer name="Windows" overlapped="true" pick="true"/>
+    <!-- The screens built for controller menus mode, such as the inventory. Like the HUD, they keep a constant size
+         relative to the screen height. -->
+    <Layer name="ControllerMenus" type="ScalingLayer" pick="true">
+        <Property key="Height" value="720"/>
+    </Layer>
+    <Layer name="DragAndDrop" overlapped="false" pick="false"/>
+    <Layer name="DrowningBar" overlapped="false" pick="false"/>
+    <Layer name="MainMenuBackground" overlapped="true" pick="true"/>
+    <Layer name="MainMenu" overlapped="true" pick="true"/>
+    <Layer name="Settings" overlapped="true" pick="true"/>
+    <Layer name="LoadingScreenBackground" overlapped="false" pick="true"/>
+    <Layer name="LoadingScreen" overlapped="false" pick="true"/>
+    <!-- The loading and jail progress in controller menus mode, over the loading screen. Like the HUD, it keeps a
+         constant size relative to the screen height. -->
+    <Layer name="ControllerLoading" type="ScalingLayer" pick="false">
+        <Property key="Height" value="720"/>
+    </Layer>
+    <Layer name="Debug" overlapped="true" pick="true"/>
+    <Layer name="Console" overlapped="true" pick="true"/>
+    <Layer name="Modal" overlapped="true" pick="true"/>
+    <!-- Questions such as message boxes and confirmations in controller menus mode, over the screens that ask them.
+         Like the HUD, they keep a constant size relative to the screen height. -->
+    <Layer name="ControllerModal" type="ScalingLayer" pick="true">
+        <Property key="Height" value="720"/>
+    </Layer>
+    <Layer name="Popup" overlapped="true" pick="true"/>
+    <!-- For UI mock-ups that the automation harness loads. Like the HUD, it keeps a constant size relative to the
+         screen height. -->
+    <Layer name="Mockup" type="ScalingLayer" pick="false">
+        <Property key="Height" value="720"/>
+    </Layer>
+    <Layer name="Notification" overlapped="false" pick="false"/>
+    <!-- Messages such as "Your spell failed" in controller menus mode. Like the HUD, they keep a constant size
+         relative to the screen height. -->
+    <Layer name="ControllerNotification" type="ScalingLayer" pick="false">
+        <Property key="Height" value="720"/>
+    </Layer>
+    <Layer name="Video" overlapped="false" pick="true"/>
+    <Layer name="InputBlocker" overlapped="false" pick="true"/>
+    <Layer name="Pointer" overlapped="false" pick="false"/>
+</MyGUI>

@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <format>
 
+#include <MyGUI_Gui.h>
 #include <MyGUI_ProgressBar.h>
 #include <MyGUI_ScrollBar.h>
 
@@ -26,17 +27,51 @@
 
 namespace MWGui
 {
+    namespace
+    {
+        using namespace ControllerUi;
+
+        const MyGUI::Colour sPanelBackColour = MyGUI::Colour::parse("#0d0b08");
+
+        // A time of day, such as "6 pm".
+        std::string hourText(std::int32_t hour)
+        {
+            const bool pm = hour >= 12;
+            hour %= 12;
+            if (hour == 0)
+                hour = 12;
+            return std::to_string(hour) + " " + (pm ? "#{Calendar:pm}" : "#{Calendar:am}");
+        }
+    }
 
     WaitDialogProgressBar::WaitDialogProgressBar()
         : WindowBase("openmw_wait_dialog_progressbar.layout")
     {
         getWidget(mProgressBar, "ProgressBar");
         getWidget(mProgressText, "ProgressText");
+        mPanel = createPanelRoot("ControllerMenus");
+    }
+
+    WaitDialogProgressBar::~WaitDialogProgressBar()
+    {
+        if (mPanel != nullptr)
+            MyGUI::Gui::getInstance().destroyWidget(mPanel);
     }
 
     void WaitDialogProgressBar::onOpen()
     {
         center();
+        if (mPanel == nullptr)
+            return;
+        hideForPanel();
+        mPanel->setVisible(true);
+        drawPanel();
+    }
+
+    void WaitDialogProgressBar::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->setVisible(false);
     }
 
     void WaitDialogProgressBar::setProgress(std::int32_t cur, std::int32_t total)
@@ -44,6 +79,16 @@ namespace MWGui
         mProgressBar->setProgressRange(static_cast<std::size_t>(total));
         mProgressBar->setProgressPosition(static_cast<std::size_t>(cur));
         mProgressText->setCaption(std::format("{}/{}", cur, total));
+        mCurrent = cur;
+        mTotal = total;
+        if (mPanel != nullptr && mPanel->getVisible())
+            drawPanel();
+    }
+
+    void WaitDialogProgressBar::drawPanel()
+    {
+        drawProgressPanel(mPanel, std::to_string(mCurrent) + " / " + std::to_string(mTotal) + " #{Interface:RestHours}",
+            mTotal > 0 ? static_cast<float>(mCurrent) / static_cast<float>(mTotal) : 0.f);
     }
 
     // ---------------------------------------------------------------------------------------------------------
@@ -80,6 +125,111 @@ namespace MWGui
 
         mControllerButtons.mB = "#{Interface:Cancel}";
         mDisableGamepadCursor = Settings::gui().mControllerMenus;
+        mPanel = createPanelRoot("ControllerMenus");
+    }
+
+    WaitDialog::~WaitDialog()
+    {
+        if (mPanel != nullptr)
+            MyGUI::Gui::getInstance().destroyWidget(mPanel);
+    }
+
+    void WaitDialog::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->setVisible(false);
+    }
+
+    void WaitDialog::changeHours(std::int32_t delta)
+    {
+        const auto range = static_cast<std::int32_t>(mHourSlider->getScrollRange());
+        const std::int32_t position
+            = std::clamp(static_cast<std::int32_t>(mHourSlider->getScrollPosition()) + delta, 0, range - 1);
+        mHourSlider->setScrollPosition(static_cast<std::size_t>(position));
+        onHourSliderChangedPosition(mHourSlider, static_cast<std::size_t>(position));
+        drawPanel();
+    }
+
+    void WaitDialog::drawPanel()
+    {
+        if (mPanel == nullptr || !mPanel->getVisible())
+            return;
+        clearPanel(mPanel);
+        const MyGUI::IntSize size = mPanel->getSize();
+        constexpr std::int32_t w = 560;
+        constexpr std::int32_t h = 330;
+        const std::int32_t x = (size.width - w) / 2;
+        const std::int32_t y = (size.height - h) / 2;
+        addRect(mPanel, 0, 0, size.width, size.height, MyGUI::Colour::Black, 0.4f);
+        addRect(mPanel, x, y, w, h, sPanelBackColour);
+        addRect(mPanel, x, y, w, 1, sAccentColour, 0.6f);
+        const std::int32_t innerX = x + 28;
+        const std::int32_t innerW = w - 56;
+
+        // What kind of rest this is, and the time now.
+        addText(mPanel, innerX, y + 16, innerW, 36, mSleeping ? "#{sRest}" : "#{sWait}", sFontTitle, sBrightColour);
+        addText(mPanel, innerX, y + 16, innerW, 36, mDateTimeText->getCaption().asUTF8(), sFontSmall, sDimColour,
+            MyGUI::Align::Right | MyGUI::Align::VCenter);
+        std::int32_t ty = y + 58;
+        if (!mSleeping)
+            for (const std::string& line :
+                wrapText(mPanel, localised(mRestText->getCaption().asUTF8()), innerW, sFontNormal, 2))
+            {
+                addText(mPanel, innerX, ty, innerW, 26, escaped(line), sFontNormal, sTextColour);
+                ty += 26;
+            }
+
+        // The hours, with arrows for the d-pad, and when the rest ends.
+        ty = y + 128;
+        const auto range = static_cast<std::int32_t>(mHourSlider->getScrollRange());
+        addGlyph(mPanel, innerX, ty + 10, 26, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+        addGlyph(mPanel, innerX + innerW - 26, ty + 10, 26, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+        // Clicking an arrow changes the hours by one, as pressing that way on the d-pad does.
+        addPointerTarget(mPanel, innerX - 4, ty + 6, 34, 34, nullptr, [this] { changeHours(-1); });
+        addPointerTarget(mPanel, innerX + innerW - 30, ty + 6, 34, 34, nullptr, [this] { changeHours(1); });
+        addText(mPanel, innerX, ty, innerW, 46,
+            std::to_string(mManualHours) + " "
+                + (mManualHours == 1 ? "#{Interface:RestHour}" : "#{Interface:RestHours}"),
+            sFontTitle, sActiveColour, MyGUI::Align::Center);
+        ty += 54;
+        addRect(mPanel, innerX, ty, innerW, 8, MyGUI::Colour::Black, 0.6f);
+        if (range > 1)
+            addRect(mPanel, innerX, ty, innerW * mManualHours / range, 8, sAccentColour);
+        ty += 18;
+        const MWWorld::DateTimeManager& timeManager = *MWBase::Environment::get().getWorld()->getTimeManager();
+        const std::int32_t endHour = static_cast<std::int32_t>(timeManager.getTimeStamp().getHour()) + mManualHours;
+        std::string ends = "#{Interface:RestUntil} " + hourText(endHour % 24);
+        if (endHour >= 24)
+            ends += ", " + std::string(endHour >= 48 ? "#{Interface:RestInTwoDays}" : "#{Interface:RestTomorrow}");
+        addText(mPanel, innerX, ty, innerW, 26, ends, sFontNormal, sTextColour, MyGUI::Align::Center);
+
+        // Resting until healed, when the player is hurt and can sleep here.
+        ty += 36;
+        if (mUntilHealedButton->getVisible())
+        {
+            const std::int32_t hours = MWBase::Environment::get().getMechanicsManager()->getHoursToRest();
+            addText(mPanel, innerX, ty, innerW, 26,
+                "#{Interface:RestHealedIn} " + std::to_string(hours) + " "
+                    + (hours == 1 ? "#{Interface:RestHour}" : "#{Interface:RestHours}"),
+                sFontSmall, sDimColour, MyGUI::Align::Center);
+        }
+
+        // The button hints along the bottom.
+        std::int32_t hx = innerX;
+        const std::int32_t hintY = y + h - 44;
+        const auto hint = [&](SDL_GamepadButton button, const std::string& label) {
+            addGlyph(mPanel, hx, hintY + 4, 22, button);
+            MyGUI::TextBox* text = addText(mPanel, hx + 30, hintY, 220, 30, label, sFontNormal, sBrightColour);
+            // Clicking a hint presses its button.
+            addPointerTarget(
+                mPanel, hx, hintY, 30 + text->getTextSize().width, 30, nullptr, [button] { pressButton(button); });
+            hx += 30 + text->getTextSize().width + 22;
+        };
+        hint(SDL_GAMEPAD_BUTTON_SOUTH, mSleeping ? "#{sRest}" : "#{sWait}");
+        if (mUntilHealedButton->getVisible())
+            hint(SDL_GAMEPAD_BUTTON_WEST, "#{sUntilHealed}");
+        hint(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, "#{Interface:RestOneHour}");
+        hint(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, "#{Interface:RestAllDay}");
     }
 
     void WaitDialog::setPtr(const MWWorld::Ptr& ptr)
@@ -162,6 +312,14 @@ namespace MWGui
         std::string dateTimeText = std::format(
             "{} {} (#{{Calendar:day}} {}) {}", currentDate.mDay, month, timeManager.getTimeStamp().getDay(), timeOfDay);
         mDateTimeText->setCaptionWithReplacing(dateTimeText);
+
+        if (mPanel != nullptr)
+        {
+            hideForPanel();
+            mHeldDirection.reset();
+            mPanel->setVisible(true);
+            drawPanel();
+        }
     }
 
     void WaitDialog::onUntilHealedButtonClicked(MyGUI::Widget* /*sender*/)
@@ -185,6 +343,8 @@ namespace MWGui
         MWBase::Environment::get().getWindowManager()->fadeScreenOut(0.2f);
         mFadeTimeRemaining = 0.4f;
         setVisible(false);
+        if (mPanel != nullptr)
+            mPanel->setVisible(false);
 
         mHours = hoursToWait;
 
@@ -302,11 +462,18 @@ namespace MWGui
             throw std::runtime_error("main widget must be a box");
         box->notifyChildrenSizeChanged();
         center();
+        drawPanel();
     }
 
     void WaitDialog::onFrame(float dt)
     {
         mTimeAdvancer.onFrame(dt);
+
+        // The d-pad and the left stick change the hours, repeating while held.
+        std::int32_t dx = 0;
+        std::int32_t dy = 0;
+        if (mPanel != nullptr && mPanel->getVisible() && mHeldDirection.update(dt, dx, dy) && dx != 0)
+            changeHours(dx);
 
         if (mFadeTimeRemaining <= 0)
             return;
@@ -350,6 +517,11 @@ namespace MWGui
             onUntilHealedButtonClicked(mUntilHealedButton);
             MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
         }
+        else if (mPanel != nullptr
+            && (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT || arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT))
+        {
+            // The panel reads the d-pad every frame in onFrame, so it can repeat while held.
+        }
         else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT)
             MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::ArrowDown, 0, false);
         else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
@@ -358,11 +530,13 @@ namespace MWGui
         {
             mHourSlider->setScrollPosition(0);
             onHourSliderChangedPosition(mHourSlider, mHourSlider->getScrollPosition());
+            drawPanel();
         }
         else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
         {
             mHourSlider->setScrollPosition(mHourSlider->getScrollRange() - 1);
             onHourSliderChangedPosition(mHourSlider, mHourSlider->getScrollPosition());
+            drawPanel();
         }
 
         return true;

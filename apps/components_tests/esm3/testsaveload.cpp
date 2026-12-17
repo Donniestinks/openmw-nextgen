@@ -19,6 +19,7 @@
 #include <components/esm3/effectlist.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
+#include <components/esm3/journalentry.hpp>
 #include <components/esm3/loadbook.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadclas.hpp>
@@ -35,7 +36,9 @@
 #include <components/esm3/loadscpt.hpp>
 #include <components/esm3/loadweap.hpp>
 #include <components/esm3/player.hpp>
+#include <components/esm3/queststate.hpp>
 #include <components/esm3/quickkeys.hpp>
+#include <components/esm3/uistate.hpp>
 
 namespace ESM
 {
@@ -115,7 +118,8 @@ namespace ESM
                 MaxLimitedSizeStringsFormatVersion,
                 MaxStringRefIdFormatVersion,
             });
-            for (ESM::FormatVersion v = result.back() + 1; v <= ESM::CurrentSaveGameFormatVersion; ++v)
+            // Modern Morrow's own formats, 42 and 43, still load.
+            for (ESM::FormatVersion v = result.back() + 1; v <= ESM::MaxModernMorrowSaveGameFormatVersion; ++v)
                 result.push_back(v);
             return result;
         }
@@ -342,6 +346,178 @@ namespace ESM
             EXPECT_THAT(record.mMarkedPosition.rot, ElementsAreArray(result.mMarkedPosition.rot));
             EXPECT_EQ(record.mCurrentCrimeId, result.mCurrentCrimeId);
             EXPECT_EQ(record.mPaidCrimeId, result.mPaidCrimeId);
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, playerShouldKeepRecentItemsInModernMorrowFormats)
+        {
+            if (GetParam() == CurrentContentFormatVersion)
+                return;
+            Player record{};
+            record.mObject.blank();
+            record.mObject.mRef.mRefID = generateRandomRefId();
+            record.mCellId = ESM::RefId::esm3ExteriorCell(0, 0);
+            record.mRecentItems = { { generateRandomRefId(), true }, { generateRandomRefId(), false } };
+            record.mRecentSpells = { generateRandomRefId(), generateRandomRefId() };
+            Player result;
+            saveAndLoadRecord(record, GetParam(), result);
+            // Only Modern Morrow's formats 42 and 43 keep them in the player record. Other saves keep them in UiState.
+            if (GetParam() > MaxNoRecentItemsFormatVersion)
+            {
+                ASSERT_EQ(result.mRecentItems.size(), 2);
+                EXPECT_EQ(result.mRecentItems[0].mItem, record.mRecentItems[0].mItem);
+                EXPECT_TRUE(result.mRecentItems[0].mSeen);
+                EXPECT_EQ(result.mRecentItems[1].mItem, record.mRecentItems[1].mItem);
+                EXPECT_FALSE(result.mRecentItems[1].mSeen);
+            }
+            else
+                EXPECT_TRUE(result.mRecentItems.empty());
+            if (GetParam() > MaxNoRecentSpellsFormatVersion)
+                EXPECT_EQ(result.mRecentSpells, record.mRecentSpells);
+            else
+                EXPECT_TRUE(result.mRecentSpells.empty());
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, journalEntryShouldNotChange)
+        {
+            // Journal entries are not saved to vanilla ESM format.
+            if (GetParam() == CurrentContentFormatVersion)
+                return;
+            JournalEntry record{};
+            record.mType = JournalEntry::Type_Journal;
+            record.mTopic = generateRandomRefId();
+            record.mInfo = generateRandomRefId();
+            record.mText = generateRandomString(42);
+            record.mDay = 3;
+            record.mMonth = 7;
+            record.mDayOfMonth = 16;
+            record.mActor = generateRandomRefId();
+            record.mCell = generateRandomRefId();
+            JournalEntry result;
+            saveAndLoadRecord(record, GetParam(), result);
+            EXPECT_EQ(record.mTopic, result.mTopic);
+            EXPECT_EQ(record.mInfo, result.mInfo);
+            EXPECT_EQ(record.mText, result.mText);
+            EXPECT_EQ(record.mDay, result.mDay);
+            EXPECT_EQ(record.mMonth, result.mMonth);
+            EXPECT_EQ(record.mDayOfMonth, result.mDayOfMonth);
+            // Only Modern Morrow's own formats keep the actor and cell in the entry. Other saves keep them in UiState.
+            if (GetParam() > MaxNoJournalSourceFormatVersion)
+            {
+                EXPECT_EQ(record.mActor, result.mActor);
+                EXPECT_EQ(record.mCell, result.mCell);
+            }
+            else
+            {
+                EXPECT_TRUE(result.mActor.empty());
+                EXPECT_TRUE(result.mCell.empty());
+            }
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, questStateShouldNotChange)
+        {
+            // Quest states are not saved to vanilla ESM format.
+            if (GetParam() == CurrentContentFormatVersion)
+                return;
+            for (const bool pinned : { false, true })
+            {
+                QuestState record;
+                record.mTopic = generateRandomRefId();
+                record.mState = 42;
+                record.mFinished = 1;
+                record.mPinned = pinned;
+                QuestState result;
+                saveAndLoadRecord(record, GetParam(), result);
+                EXPECT_EQ(record.mTopic, result.mTopic);
+                EXPECT_EQ(record.mState, result.mState);
+                EXPECT_EQ(record.mFinished, result.mFinished);
+                // Only Modern Morrow's format 43 keeps the pin in the quest's state. Other saves keep it in UiState.
+                if (GetParam() > MaxNoPinnedQuestsFormatVersion)
+                    EXPECT_EQ(record.mPinned, result.mPinned);
+                else
+                    EXPECT_FALSE(result.mPinned);
+            }
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, uiStateShouldNotChange)
+        {
+            // The controller menus' record is only in saved games.
+            if (GetParam() == CurrentContentFormatVersion)
+                return;
+            UiState record;
+            record.mRecentItems
+                = { RecentItem{ generateRandomRefId(), true }, RecentItem{ generateRandomRefId(), false } };
+            record.mRecentSpells = { generateRandomRefId(), generateRandomRefId() };
+            record.mJournalSources = {
+                UiState::JournalSource{
+                    generateRandomRefId(), generateRandomRefId(), 12, generateRandomRefId(), generateRandomRefId() },
+                UiState::JournalSource{ generateRandomRefId(), generateRandomRefId(), 30, {}, generateRandomRefId() },
+            };
+            record.mPinnedQuests = { generateRandomRefId(), generateRandomRefId() };
+            record.mArchivedQuests = { generateRandomRefId() };
+            record.mMorrowindHealth = 87.5f;
+            record.mTrackedQuests = std::vector<ESM::RefId>{ generateRandomRefId(), generateRandomRefId() };
+            UiState result;
+            saveAndLoadRecord(record, GetParam(), result);
+            EXPECT_EQ(record.mMorrowindHealth, result.mMorrowindHealth);
+            EXPECT_EQ(record.mTrackedQuests, result.mTrackedQuests);
+            ASSERT_EQ(record.mRecentItems.size(), result.mRecentItems.size());
+            for (std::size_t i = 0; i < record.mRecentItems.size(); ++i)
+            {
+                EXPECT_EQ(record.mRecentItems[i].mItem, result.mRecentItems[i].mItem);
+                EXPECT_EQ(record.mRecentItems[i].mSeen, result.mRecentItems[i].mSeen);
+            }
+            EXPECT_EQ(record.mRecentSpells, result.mRecentSpells);
+            ASSERT_EQ(record.mJournalSources.size(), result.mJournalSources.size());
+            for (std::size_t i = 0; i < record.mJournalSources.size(); ++i)
+            {
+                EXPECT_EQ(record.mJournalSources[i].mQuest, result.mJournalSources[i].mQuest);
+                EXPECT_EQ(record.mJournalSources[i].mInfo, result.mJournalSources[i].mInfo);
+                EXPECT_EQ(record.mJournalSources[i].mDay, result.mJournalSources[i].mDay);
+                EXPECT_EQ(record.mJournalSources[i].mActor, result.mJournalSources[i].mActor);
+                EXPECT_EQ(record.mJournalSources[i].mCell, result.mJournalSources[i].mCell);
+            }
+            EXPECT_EQ(record.mPinnedQuests, result.mPinnedQuests);
+            EXPECT_EQ(record.mArchivedQuests, result.mArchivedQuests);
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, uiStateWithoutMorrowindHealthShouldLoadWithoutIt)
+        {
+            if (GetParam() == CurrentContentFormatVersion)
+                return;
+            UiState record;
+            record.mPinnedQuests = { generateRandomRefId() };
+            UiState result;
+            result.mMorrowindHealth = 50.f;
+            saveAndLoadRecord(record, GetParam(), result);
+            EXPECT_EQ(result.mMorrowindHealth, std::nullopt);
+            EXPECT_EQ(record.mPinnedQuests, result.mPinnedQuests);
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, uiStateWithoutTrackedQuestsShouldLoadWithoutThem)
+        {
+            if (GetParam() == CurrentContentFormatVersion)
+                return;
+            UiState record;
+            record.mPinnedQuests = { generateRandomRefId() };
+            UiState result;
+            result.mTrackedQuests = std::vector<ESM::RefId>{ generateRandomRefId() };
+            saveAndLoadRecord(record, GetParam(), result);
+            EXPECT_EQ(result.mTrackedQuests, std::nullopt);
+            EXPECT_EQ(record.mPinnedQuests, result.mPinnedQuests);
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, uiStateWithNoTrackedQuestsShouldKeepTheEmptyList)
+        {
+            if (GetParam() == CurrentContentFormatVersion)
+                return;
+            UiState record;
+            record.mTrackedQuests = std::vector<ESM::RefId>{};
+            record.mMorrowindHealth = 40.f;
+            UiState result;
+            saveAndLoadRecord(record, GetParam(), result);
+            ASSERT_TRUE(result.mTrackedQuests.has_value());
+            EXPECT_TRUE(result.mTrackedQuests->empty());
+            EXPECT_EQ(record.mMorrowindHealth, result.mMorrowindHealth);
         }
 
         TEST_P(Esm3SaveLoadRecordTest, cellRefShouldNotChange)

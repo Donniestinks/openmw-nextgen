@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 
+#include "controllerdialog.hpp"
 #include "windowbase.hpp"
 
 namespace MyGUI
@@ -62,12 +63,20 @@ namespace MWGui
         const std::vector<std::unique_ptr<MessageBox>>& getActiveMessageBoxes() const;
 
     private:
+        void drawPanel();
+
         std::vector<std::unique_ptr<MessageBox>> mMessageBoxes;
         std::unique_ptr<InteractiveMessageBox> mInterMessageBoxe;
         MessageBox* mStaticMessageBox;
         float mMessageBoxSpeed;
         std::int32_t mLastButtonPressed;
         bool mVisible = true;
+
+        // In controller menus mode, the messages are drawn together on a panel that scales with the screen, in place
+        // of their own small boxes. Each message has a box on the panel, in the order of mMessageBoxes.
+        MyGUI::Widget* mPanel = nullptr;
+        std::vector<MyGUI::Widget*> mPanelBoxes;
+        bool mPanelChanged = false;
     };
 
     class MessageBox : public Layout
@@ -95,6 +104,7 @@ namespace MWGui
     public:
         InteractiveMessageBox(MessageBoxManager& parMessageBoxManager, const std::string& message,
             const std::vector<std::string>& buttons, bool immediate, std::size_t defaultFocus);
+        ~InteractiveMessageBox() override;
         void mousePressed(MyGUI::Widget* widget);
         std::int32_t readPressedButton();
 
@@ -118,6 +128,9 @@ namespace MWGui
         std::size_t mDefaultFocus;
         bool mImmediate;
         std::size_t mControllerFocus = 0;
+
+        // In controller menus mode, the question shows in a dialog instead of this window.
+        std::unique_ptr<ControllerDialog> mDialog;
     };
 
 }

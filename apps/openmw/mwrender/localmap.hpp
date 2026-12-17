@@ -11,7 +11,10 @@
 #include <osg/BoundingBox>
 #include <osg/BoundingSphere>
 #include <osg/Quat>
+#include <osg/Vec3f>
 #include <osg/ref_ptr>
+
+#include <components/esm/refid.hpp>
 
 namespace MyGUI
 {
@@ -104,6 +107,27 @@ namespace MWRender
 
         /// The fog of war over this segment, for a widget to show, or null where it has none.
         std::unique_ptr<MyGUI::ITexture> makeFogOfWarGuiTexture(std::int32_t x, std::int32_t y);
+
+        /// An image of which places the player has explored, with one channel: 255 where unexplored and 0 where
+        /// explored. A place's texture coordinates come from its world position x, y as dot(mToU, (x, y, 1)) and
+        /// dot(mToV, (x, y, 1)). The image is null when there is nothing to show.
+        struct FogImage
+        {
+            osg::ref_ptr<osg::Image> mImage;
+            osg::Vec3f mToU;
+            osg::Vec3f mToV;
+        };
+
+        /// Makes the fog image of a square of exterior cells, with the cell at westX, southY in its south west corner.
+        FogImage makeExteriorFogImage(
+            std::int32_t westX, std::int32_t southY, std::int32_t cells, ESM::RefId worldspace) const;
+
+        /// Makes the fog image of the interior the map was last drawn for. Its grid turns with the cell's north marker,
+        /// as the flat map does.
+        FogImage makeInteriorFogImage() const;
+
+        /// The bounds of the interior the map was last drawn for, or nothing when it was last drawn for the exterior.
+        std::optional<osg::BoundingBox> getInteriorBounds() const;
 
         /// The renderer the tiles are drawn by, which the world map's overlay is made by too
         Renderer& getRenderer() { return mRenderer; }

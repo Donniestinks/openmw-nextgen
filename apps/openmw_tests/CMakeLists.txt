@@ -3,16 +3,55 @@ target_sources(
     openmw-tests
     PRIVATE
         main.cpp
+        mwautomation/testjson.cpp
         mwclass/preloadmodels.cpp
+        mwdialogue/testjournal.cpp
         mwdialogue/testkeywordsearch.cpp
+        mwdialogue/testlockouts.cpp
         mwgui/bookpage.cpp
         mwgui/fontsize.cpp
+        mwgui/testbarterquantity.cpp
+        mwgui/testbreathmeter.cpp
+        mwgui/testconsumablegroups.cpp
+        mwgui/testdialoguelinks.cpp
+        mwgui/testjournallayout.cpp
+        mwgui/testjournallinks.cpp
+        mwgui/testlayouts.cpp
+        mwgui/testlistscroll.cpp
+        mwgui/testloothints.cpp
+        mwgui/testloottabs.cpp
+        mwgui/testmainmenubuttons.cpp
+        mwgui/testmap3dfloors.cpp
+        mwgui/testmenutabs.cpp
+        mwgui/testplacingrules.cpp
+        mwgui/testquestcompass.cpp
+        mwgui/testquestcompletion.cpp
+        mwgui/testquestcorrections.cpp
+        mwgui/testquestlog.cpp
+        mwgui/testquestmarkerlabels.cpp
+        mwgui/testquestreview.cpp
+        mwgui/testqueststarts.cpp
+        mwgui/testquesttargets.cpp
+        mwgui/testquesttracking.cpp
+        mwgui/testquickkeyslots.cpp
+        mwgui/testrunfatiguechoices.cpp
+        mwgui/testtextfit.cpp
+        mwgui/testtextpacking.cpp
+        mwgui/testtopiclearning.cpp
         mwgui/tooltips.cpp
         mwgui/weightedsearch.cpp
         mwinput/bindingsmanager.cpp
+        mwinput/testmenupointer.cpp
+        mwinput/testtouchgestures.cpp
+        mwinput/testtouchtutorial.cpp
         mwlua/surfacelight.cpp
         mwlua/testmwscriptbindings.cpp
         mwlua/testobjectcache.cpp
+        mwmechanics/testglancingblows.cpp
+        mwmechanics/testlevelling.cpp
+        mwmechanics/testmakeway.cpp
+        mwmechanics/testrunfatigue.cpp
+        mwmechanics/testrunspeed.cpp
         mwphysics/object.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp
@@ -55,17 +94,29 @@ target_sources(
         mwrender/viewschedule.cpp
         mwrender/waterstate.cpp
         mwrender/worldmirror.cpp
+        mwrender/testworldmaptiles.cpp
+        mwrender/testlinemeetsland.cpp
         mwscript/testscripts.cpp
         mwscript/visibilitygates.cpp
         mwsound/testheadcache.cpp
         mwsound/testsound.cpp
         mwsound/testwarmqueue.cpp
+        mwstate/testautosave.cpp
+        mwstate/testcharactermanager.cpp
+        mwstate/testcloudrequests.cpp
+        mwstate/testcloudsaves.cpp
+        mwstate/testcloudtransport.cpp
+        mwstate/testquestlists.cpp
+        mwstate/testquicksavemanager.cpp
+        mwstate/testsavefolders.cpp
         mwworld/testcellpreloader.cpp
         mwworld/testdatetimemanager.cpp
+        mwworld/testdoorroute.cpp
         mwworld/testduration.cpp
         mwworld/testlocalscripts.cpp
         mwworld/testlowestpoints.cpp
         mwworld/testnavigatorplacement.cpp
+        mwworld/testplayerrecent.cpp
         mwworld/testpositioncellgrid.cpp
         mwworld/testptr.cpp
         mwworld/testrefdata.cpp
@@ -82,6 +133,7 @@ target_sources(
             BASE_DIRS
                 "${PROJECT_SOURCE_DIR}"
             FILES
+                mwdialogue/journalfixture.hpp
                 mwphysics/farroom.hpp
                 mwrender/shore.hpp
                 mwscript/testutils.hpp

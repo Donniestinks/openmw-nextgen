@@ -21,11 +21,26 @@
 
 #include "backgroundimage.hpp"
 #include "confirmationdialog.hpp"
+#include "gameoptionsdialog.hpp"
+#include "mainmenubuttons.hpp"
+#include "pausemenu.hpp"
 #include "savegamedialog.hpp"
 #include "videowidget.hpp"
 
 namespace MWGui
 {
+    namespace
+    {
+        // Whether there's a save to load. The load screen also shows the saves of an OpenMW install.
+        bool hasSaves()
+        {
+            MWBase::StateManager* stateManager = MWBase::Environment::get().getStateManager();
+            using SaveFolder = MWBase::StateManager::SaveFolder;
+            return stateManager->characterBegin(SaveFolder::Own) != stateManager->characterEnd(SaveFolder::Own)
+                || stateManager->characterBegin(SaveFolder::OpenMW) != stateManager->characterEnd(SaveFolder::OpenMW);
+        }
+    }
+
     void MenuVideo::run()
     {
         Misc::FrameRateLimiter frameRateLimiter
@@ -113,8 +128,18 @@ namespace MWGui
 
         mHasAnimatedMenu = mVFS->exists(menuBackgroundVideo);
         mDisableGamepadCursor = Settings::gui().mControllerMenus;
+        if (Settings::gui().mControllerMenus)
+            mPauseMenu = std::make_unique<PauseMenu>();
 
         updateMenu();
+    }
+
+    MainMenu::~MainMenu() = default;
+
+    bool MainMenu::usePauseMenu() const
+    {
+        return mPauseMenu != nullptr
+            && MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_Running;
     }
 
     void MainMenu::onResChange(std::int32_t w, std::int32_t h)
@@ -137,15 +162,14 @@ namespace MWGui
 
         showBackground(isMainMenu);
 
+        if (mPauseMenu != nullptr && !(visible && usePauseMenu()))
+            mPauseMenu->hide();
+
         if (visible)
         {
             if (isMainMenu)
-            {
-                if (mButtons["loadgame"]->getVisible())
-                    MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mButtons["loadgame"]);
-                else
-                    MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mButtons["newgame"]);
-            }
+                MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(
+                    mButtons.find(mainMenuFirstButton(hasSaves()))->second);
             else
                 MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mButtons["return"]);
         }
@@ -153,10 +177,32 @@ namespace MWGui
         // Calls past its parent's override on purpose.
         // NOLINTNEXTLINE(bugprone-parent-virtual-call)
         Layout::setVisible(visible);
+
+        // The pause menu shows once the main menu is visible.
+        if (visible && usePauseMenu())
+            updateMenu();
     }
 
     void MainMenu::onNewGameConfirmed()
     {
+        // The options screen is drawn as a controller screen, so it only shows in controller menus mode.
+        if (Settings::gui().mControllerMenus)
+        {
+            if (!mGameOptionsDialog)
+            {
+                mGameOptionsDialog = std::make_unique<GameOptionsDialog>();
+                mGameOptionsDialog->eventBegin += MyGUI::newDelegate(this, &MainMenu::onGameOptionsBegin);
+            }
+            mGameOptionsDialog->setVisible(true);
+            return;
+        }
+        onGameOptionsBegin();
+    }
+
+    void MainMenu::onGameOptionsBegin()
+    {
+        if (mGameOptionsDialog)
+            mGameOptionsDialog->setVisible(false);
         MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_MainMenu);
         MWBase::Environment::get().getStateManager()->newGame();
     }
@@ -218,6 +264,14 @@ namespace MWGui
 
     bool MainMenu::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPauseMenu != nullptr && mPauseMenu->isVisible())
+        {
+            const std::string item = mPauseMenu->onControllerButtonEvent(arg);
+            if (!item.empty())
+                onButtonClicked(mButtons[item]);
+            return true;
+        }
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Space, 0, false);
@@ -281,10 +335,12 @@ namespace MWGui
         }
     }
 
-    void MainMenu::onFrame(float)
+    void MainMenu::onFrame(float duration)
     {
         if (mVideo)
             mVideo->commitFrame();
+        if (mPauseMenu != nullptr && MWBase::Environment::get().getWindowManager()->getActiveControllerWindow() == this)
+            mPauseMenu->onFrame(duration);
     }
 
     bool MainMenu::exit()
@@ -314,19 +370,26 @@ namespace MWGui
 
         std::vector<std::string> buttons;
 
-        if (state == MWBase::StateManager::State_Running)
+        // The pause menu in controller menus mode has no Return, since B returns to the game. It has New after Load,
+        // because the game can start straight into a save, without the main menu.
+        const bool pauseMenu = usePauseMenu();
+        if (state == MWBase::StateManager::State_Running && !pauseMenu)
             buttons.emplace_back("return");
 
-        buttons.emplace_back("newgame");
+        if (!pauseMenu)
+            buttons.emplace_back("newgame");
 
         if (state == MWBase::StateManager::State_Running
             && MWBase::Environment::get().getWorld()->getGlobalInt(MWWorld::Globals::sCharGenState) == -1
             && MWBase::Environment::get().getWindowManager()->isSavingAllowed())
             buttons.emplace_back("savegame");
 
-        if (MWBase::Environment::get().getStateManager()->characterBegin()
-            != MWBase::Environment::get().getStateManager()->characterEnd())
+        // In controller menus mode, Load always shows, since its Cloud tab can load a game on a device with no saves.
+        if (Settings::gui().mControllerMenus || hasSaves())
             buttons.emplace_back("loadgame");
+
+        if (pauseMenu)
+            buttons.emplace_back("newgame");
 
         buttons.emplace_back("options");
 
@@ -340,8 +403,9 @@ namespace MWGui
         {
             if (!mButtons.contains(id))
             {
+                // The name lets UI automation find the button, since it shows an image instead of text.
                 auto* button = mButtonBox->createWidget<Gui::ImageButton>(
-                    "ImageBox", MyGUI::IntCoord(0, curH, 0, 0), MyGUI::Align::Default);
+                    "ImageBox", MyGUI::IntCoord(0, curH, 0, 0), MyGUI::Align::Default, "MainMenu_" + std::string(id));
                 const std::string& buttonId = mButtons.emplace(id, button).first->first;
                 button->setProperty("ImageHighlighted", "textures\\menu_" + buttonId + "_over.dds");
                 button->setProperty("ImageNormal", "textures\\menu_" + buttonId + ".dds");
@@ -359,6 +423,9 @@ namespace MWGui
             MyGUI::IntSize requested = buttonPair.second->getRequestedSize();
             maxwidth = std::max(requested.width, maxwidth);
         }
+
+        const float buttonScale = mainMenuButtonScale(Settings::gui().mControllerMenus, mHeight);
+        maxwidth = static_cast<std::int32_t>(static_cast<float>(maxwidth) * buttonScale);
 
         // Now show and position the ones we want
         for (const std::string& buttonId : buttons)
@@ -379,17 +446,28 @@ namespace MWGui
             std::int32_t height = requested.height;
             button->setImageTile(MyGUI::IntSize(
                 requested.width, static_cast<std::int32_t>(static_cast<float>(requested.height) - 16 * scale)));
-            button->setCoord(static_cast<std::int32_t>(
-                                 (static_cast<float>(maxwidth) - static_cast<float>(requested.width) / scale) / 2),
-                curH, static_cast<std::int32_t>(static_cast<float>(requested.width) / scale),
-                static_cast<std::int32_t>(static_cast<float>(height) / scale - 16));
-            curH += static_cast<std::int32_t>(static_cast<float>(height) / scale - 16);
+            const auto width = static_cast<std::int32_t>(static_cast<float>(requested.width) / scale * buttonScale);
+            const auto drawnHeight = static_cast<std::int32_t>((static_cast<float>(height) / scale - 16) * buttonScale);
+            button->setCoord((maxwidth - width) / 2, curH, width, drawnHeight);
+            curH += drawnHeight;
         }
+
+        // The main menu covers the screen, on a layer above the pause menu's, so it lets the mouse through to the pause
+        // menu while that shows.
+        mMainWidget->setNeedMouseFocus(!pauseMenu);
+        if (pauseMenu)
+        {
+            mButtonBox->setVisible(false);
+            if (isVisible())
+                mPauseMenu->show(buttons);
+            return;
+        }
+        mButtonBox->setVisible(true);
 
         if (state == MWBase::StateManager::State_NoGame)
         {
             // Align with the background image
-            std::int32_t bottomPadding = 24;
+            const auto bottomPadding = static_cast<std::int32_t>(24 * buttonScale);
             mButtonBox->setCoord(mWidth / 2 - maxwidth / 2, mHeight - curH - bottomPadding, maxwidth, curH);
         }
         else

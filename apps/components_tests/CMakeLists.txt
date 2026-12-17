@@ -53,6 +53,7 @@ target_sources(
         fx/technique.cpp
         lua/testasync.cpp
         lua/testconfiguration.cpp
+        lua/testdialogueframing.cpp
         lua/testinputactions.cpp
         lua/testl10n.cpp
         lua/testlua.cpp
@@ -80,6 +81,8 @@ target_sources(
         misc/testresourcehelpers.cpp
         misc/teststringops.cpp
         misc/worldposition.cpp
+        mwiniimporter/testimporter.cpp
+        myguiplatform/testscalinglayer.cpp
         nif/testphysics.cpp
         nifloader/testbulletnifloader.cpp
         nifosg/testcontroller.cpp
@@ -157,6 +160,7 @@ endif()
 target_link_libraries(
     components-tests
     PRIVATE
+        openmw-iniimporter-lib
         openmw-test-platform
         openmw-test-options
 )

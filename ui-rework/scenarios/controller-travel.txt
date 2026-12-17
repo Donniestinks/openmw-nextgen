@@ -1,0 +1,26 @@
+# Travelling by silt strider from Seyda Neen with Darvame Hleran, in controller menus mode.
+launch --start "Seyda Neen" --set "GUI.controller menus=true"
+console "command=player->additem gold_001 500"
+console "command=\"darvame hleran\"->forcegreeting"
+wait frames=20
+pad button=rightshoulder
+wait frames=5
+wait-mode Dialogue
+shot services
+expect-mode Dialogue
+pad button=dpdown
+pad button=a
+wait frames=20
+wait-mode Travel
+shot travel
+expect-mode Travel
+pad button=dpdown
+wait frames=5
+wait-mode Travel
+shot travel-moved
+expect-mode Travel
+pad button=a
+wait frames=120
+wait-no-mode
+shot arrived
+expect-no-mode

@@ -149,6 +149,7 @@ namespace
         engine.setActivationDistanceOverride(variables["activate-dist"].as<std::int32_t>());
         engine.enableFontExport(variables["export-fonts"].as<bool>());
         engine.setRandomSeed(variables["random-seed"].as<std::uint32_t>());
+        engine.setAutomationPort(variables["automation-port"].as<std::uint32_t>());
 
         return true;
     }

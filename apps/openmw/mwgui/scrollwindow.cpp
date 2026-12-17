@@ -15,6 +15,7 @@
 #include <components/settings/values.hpp>
 #include <components/widgets/imagebutton.hpp>
 
+#include "controllerscreen.hpp"
 #include "formatting.hpp"
 
 namespace MWGui
@@ -44,6 +45,33 @@ namespace MWGui
         mControllerButtons.mDpad = "#{Interface:ScrollDown}";
 
         center();
+        if (Settings::gui().mControllerMenus)
+            mPanel = std::make_unique<ReadingPanel>();
+    }
+
+    ScrollWindow::~ScrollWindow() = default;
+
+    void ScrollWindow::onOpen()
+    {
+        if (mPanel != nullptr)
+            showPanel();
+    }
+
+    void ScrollWindow::onFrame(float duration)
+    {
+        if (mPanel != nullptr)
+            mPanel->onFrame(duration);
+    }
+
+    void ScrollWindow::showPanel()
+    {
+        if (mScroll.isEmpty())
+            return;
+        hideForPanel();
+        const bool esm3 = mScroll.getType() == ESM::REC_BOOK;
+        mPanel->show(std::string(mScroll.getClass().getName(mScroll)),
+            esm3 ? mScroll.get<ESM::Book>()->mBase->mText : mScroll.get<ESM4::Book>()->mBase->mText, esm3,
+            mTakeButton->getVisible());
     }
 
     void ScrollWindow::setPtr(const MWWorld::Ptr& scroll)
@@ -80,6 +108,9 @@ namespace MWGui
         setTakeButtonShow(showTakeButton);
 
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mCloseButton);
+
+        if (mPanel != nullptr && isVisible())
+            showPanel();
     }
 
     void ScrollWindow::onKeyButtonPressed(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, MyGUI::Char character)
@@ -102,8 +133,14 @@ namespace MWGui
 
     void ScrollWindow::setInventoryAllowed(bool allowed)
     {
+        const bool couldTake = mTakeButton->getVisible();
         mTakeButtonAllowed = allowed;
         mTakeButton->setVisible(mTakeButtonShow && mTakeButtonAllowed);
+
+        // A script can unlock the inventory while the text is open, as Morrowind's release papers do. Draw the panel
+        // again, so that its hints offer Take.
+        if (mPanel != nullptr && isVisible() && mTakeButton->getVisible() != couldTake)
+            showPanel();
     }
 
     void ScrollWindow::onCloseButtonClicked(MyGUI::Widget* /*sender*/)
@@ -123,8 +160,15 @@ namespace MWGui
 
     void ScrollWindow::onClose()
     {
+        if (mPanel != nullptr)
+            mPanel->hide();
         if (Settings::gui().mControllerMenus)
             MWBase::Environment::get().getInputManager()->setGamepadGuiCursorEnabled(true);
+        // Once the window is closed, rather than hidden under another window, it forgets the scroll, as the
+        // container and barter windows do. The scroll may be gone by the time the window opens again, and the
+        // window opens before it is given its next one.
+        if (!MWBase::Environment::get().getWindowManager()->containsMode(GM_Scroll))
+            mScroll = MWWorld::Ptr();
         BookWindowBase::onClose();
     }
 
@@ -146,7 +190,8 @@ namespace MWGui
         }
         else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
             onCloseButtonClicked(mCloseButton);
-        else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP || arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+        else if (mPanel == nullptr
+            && (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP || arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN))
             return false; // Fall through to keyboard
 
         return true;

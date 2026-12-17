@@ -22,6 +22,8 @@ namespace Gui
 
 namespace MWGui
 {
+    class DialoguePanel;
+    class ControllerDialog;
     class DialogueWindow;
 
     class ResponseCallback : public MWBase::DialogueManager::ResponseCallback
@@ -39,14 +41,18 @@ namespace MWGui
         void addResponse(std::string_view title, std::string_view text) override;
 
         void updateTopics() const;
+
+        DialogueWindow* getWindow() const { return mWindow; }
     };
 
     class PersuasionDialog : public WindowModal
     {
     public:
         explicit PersuasionDialog(std::unique_ptr<ResponseCallback> callback);
+        ~PersuasionDialog() override;
 
         void onOpen() override;
+        void onClose() override;
 
         MyGUI::Widget* getDefaultKeyFocus() override;
 
@@ -76,6 +82,11 @@ namespace MWGui
 
         void onCancel(MyGUI::Widget* sender);
         void onPersuade(MyGUI::Widget* sender);
+
+        // In controller menus mode, the choices show in a question dialog instead of this window, which stays
+        // hidden. Each answer stands for one of the buttons.
+        std::unique_ptr<ControllerDialog> mPanel;
+        std::vector<MyGUI::Button*> mPanelButtons;
     };
 
     struct Link
@@ -141,6 +152,10 @@ namespace MWGui
     public:
         DialogueWindow();
 
+        /// The actor the player is talking to.
+        const MWWorld::Ptr& getActor() const { return mPtr; }
+        ~DialogueWindow() override;
+
         void onTradeComplete();
 
         bool exit() override;
@@ -159,8 +174,12 @@ namespace MWGui
         void onFrame(float dt) override;
         void clear() override { resetReference(); }
 
+        /// The services this NPC offers, by name, such as Barter and Spells.
+        std::vector<std::string> getServiceNames();
+
         void updateTopics();
 
+        void onOpen() override;
         void onClose() override;
 
         std::string_view getWindowIdForLua() const override { return "Dialogue"; }
@@ -185,6 +204,7 @@ namespace MWGui
         void onReferenceUnavailable() override;
 
         bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
+        bool onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg) override;
 
     private:
         void updateDisposition();
@@ -222,6 +242,11 @@ namespace MWGui
         std::unique_ptr<ResponseCallback> mGreetingCallback;
 
         void setControllerFocus(std::size_t index, bool focused);
+
+        // In controller menus mode, a panel along the bottom of the screen shows the conversation instead of this
+        // window. It reads the conversation from here.
+        friend class DialoguePanel;
+        std::unique_ptr<DialoguePanel> mPanel;
         std::size_t mControllerFocus = 0;
         std::int32_t mControllerChoice = -1;
 

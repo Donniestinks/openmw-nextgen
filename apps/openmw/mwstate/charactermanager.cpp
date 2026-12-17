@@ -6,6 +6,8 @@
 #include <sstream>
 #include <utility>
 
+#include <components/files/conversion.hpp>
+#include <components/misc/strings/algorithm.hpp>
 #include <components/misc/utf8stream.hpp>
 
 MWState::CharacterManager::CharacterManager(std::filesystem::path saves, const std::vector<std::string>& contentFiles)
@@ -55,7 +57,7 @@ void MWState::CharacterManager::deleteSlot(const MWState::Slot* slot, const MWSt
     }
 }
 
-MWState::Character* MWState::CharacterManager::createCharacter(const std::string& name)
+std::string MWState::characterFolderName(std::string_view name)
 {
     std::ostringstream stream;
 
@@ -71,20 +73,60 @@ MWState::Character* MWState::CharacterManager::createCharacter(const std::string
         else
             stream << '_';
     }
+    return stream.str();
+}
 
-    std::filesystem::path path = mPath / stream.str();
+MWState::Character* MWState::CharacterManager::createCharacter(
+    const std::string& name, const std::filesystem::path& alsoUnusedIn)
+{
+    const std::string folderName = characterFolderName(name);
+    std::filesystem::path path = mPath / folderName;
 
     // Append an index if necessary to ensure a unique directory
     std::int32_t i = 0;
-    while (std::filesystem::exists(path))
+    while (std::filesystem::exists(path)
+        || (!alsoUnusedIn.empty() && std::filesystem::exists(alsoUnusedIn / path.filename())))
     {
         std::ostringstream test;
-        test << stream.str();
+        test << folderName;
         test << " - " << ++i;
         path = mPath / test.str();
     }
 
     return &mCharacters.emplace_front(path, mGame);
+}
+
+MWState::Character* MWState::CharacterManager::findCharacter(const std::filesystem::path& folderName)
+{
+    const std::string name = Files::pathToUnicodeString(folderName);
+    Character* ignoringCase = nullptr;
+    for (Character& character : mCharacters)
+    {
+        const std::string folder = Files::pathToUnicodeString(character.getPath().filename());
+        if (folder == name)
+            return &character;
+        if (ignoringCase == nullptr && Misc::StringUtils::ciEqual(folder, name))
+            ignoringCase = &character;
+    }
+    return ignoringCase;
+}
+
+MWState::Character* MWState::CharacterManager::findOrCreateCharacter(const std::filesystem::path& folderName)
+{
+    if (Character* character = findCharacter(folderName))
+        return character;
+    return &mCharacters.emplace_front(mPath / folderName, mGame);
+}
+
+MWState::Character* MWState::CharacterManager::addSave(const std::filesystem::path& file)
+{
+    Character* character = findOrCreateCharacter(file.parent_path().filename());
+    // A character made just now has already read the file from its folder.
+    for (const Slot& slot : *character)
+        if (slot.mPath == file)
+            return character;
+    character->addSlot(file, mGame);
+    return character;
 }
 
 std::list<MWState::Character>::iterator MWState::CharacterManager::findCharacter(const MWState::Character* character)

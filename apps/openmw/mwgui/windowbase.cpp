@@ -11,6 +11,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <components/widgets/imagebutton.hpp>
 
+#include "controllerscreen.hpp"
 #include "draganddrop.hpp"
 #include "exposedwindow.hpp"
 
@@ -70,6 +71,12 @@ void WindowBase::onTitleDoubleClicked()
 {
     if (MyGUI::InputManager::getInstance().isShiftPressed())
         MWBase::Environment::get().getWindowManager()->toggleMaximized(this);
+}
+
+void WindowBase::hideForPanel()
+{
+    ControllerUi::hideWindow(mMainWidget);
+    mDisableGamepadCursor = true;
 }
 
 void WindowBase::onDoubleClick(MyGUI::Widget* /*sender*/)

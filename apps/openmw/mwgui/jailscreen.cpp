@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include <MyGUI_Delegate.h>
+#include <MyGUI_Gui.h>
 #include <MyGUI_ScrollBar.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -14,6 +15,7 @@
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 
+#include "controllerscreen.hpp"
 #include "mode.hpp"
 
 namespace MWGui
@@ -29,6 +31,34 @@ namespace MWGui
         mTimeAdvancer.eventFinished += MyGUI::newDelegate(this, &JailScreen::onJailFinished);
 
         center();
+        mPanel = ControllerUi::createPanelRoot("ControllerLoading");
+    }
+
+    JailScreen::~JailScreen()
+    {
+        if (mPanel != nullptr)
+            MyGUI::Gui::getInstance().destroyWidget(mPanel);
+    }
+
+    void JailScreen::onOpen()
+    {
+        if (mPanel == nullptr)
+            return;
+        hideForPanel();
+        mProgress = 0.f;
+        mPanel->setVisible(true);
+        drawPanel();
+    }
+
+    void JailScreen::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->setVisible(false);
+    }
+
+    void JailScreen::drawPanel()
+    {
+        ControllerUi::drawProgressPanel(mPanel, "#{sInPrisonTitle}", mProgress);
     }
 
     void JailScreen::goToJail(std::int32_t days)
@@ -66,8 +96,13 @@ namespace MWGui
         }
     }
 
-    void JailScreen::onJailProgressChanged(std::int32_t cur, std::int32_t /*total*/)
+    void JailScreen::onJailProgressChanged(std::int32_t cur, std::int32_t total)
     {
+        if (mPanel != nullptr && total > 0)
+        {
+            mProgress = static_cast<float>(cur) / static_cast<float>(total);
+            drawPanel();
+        }
         mProgressBar->setScrollPosition(0);
         mProgressBar->setTrackSize(static_cast<std::int32_t>(static_cast<float>(cur)
             / static_cast<float>(mProgressBar->getScrollRange()) * static_cast<float>(mProgressBar->getLineSize())));

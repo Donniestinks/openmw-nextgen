@@ -52,12 +52,19 @@ namespace Settings
         SettingValue<float> mProjectilesEnchantMultiplier{ mIndex, "Game", "projectiles enchant multiplier",
             makeClampSanitizerFloat(0, 1) };
         SettingValue<bool> mUncappedDamageFatigue{ mIndex, "Game", "uncapped damage fatigue" };
+        SettingValue<float> mRunFatigue{ mIndex, "Game", "run fatigue", makeClampSanitizerFloat(0, 1) };
+        SettingValue<bool> mRetroactiveHealth{ mIndex, "Game", "retroactive health" };
+        SettingValue<bool> mKeepLevelUpProgress{ mIndex, "Game", "keep level up progress" };
+        SettingValue<bool> mGlancingBlows{ mIndex, "Game", "glancing blows" };
+        SettingValue<bool> mMinimumRunSpeed{ mIndex, "Game", "minimum run speed" };
+        SettingValue<bool> mWarnBeforeExclusiveChoices{ mIndex, "Game", "warn before exclusive choices" };
         SettingValue<bool> mTurnToMovementDirection{ mIndex, "Game", "turn to movement direction" };
         SettingValue<bool> mSmoothMovement{ mIndex, "Game", "smooth movement" };
         SettingValue<float> mSmoothMovementPlayerTurningDelay{ mIndex, "Game", "smooth movement player turning delay",
             makeMaxSanitizerFloat(0.01f) };
         SettingValue<bool> mNPCsAvoidCollisions{ mIndex, "Game", "NPCs avoid collisions" };
         SettingValue<bool> mNPCsGiveWay{ mIndex, "Game", "NPCs give way" };
+        SettingValue<bool> mNPCsMakeWay{ mIndex, "Game", "NPCs make way for player" };
         SettingValue<bool> mSwimUpwardCorrection{ mIndex, "Game", "swim upward correction" };
         SettingValue<float> mSwimUpwardCoef{ mIndex, "Game", "swim upward coef", makeClampSanitizerFloat(-1, 1) };
         SettingValue<bool> mTrainersTrainingSkillsBasedOnBaseSkill{ mIndex, "Game",

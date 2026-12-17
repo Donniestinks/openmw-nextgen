@@ -116,6 +116,7 @@ target_sources(
         mwdialogue/journalentry.cpp
         mwdialogue/journalimp.cpp
         mwdialogue/keywordsearch.cpp
+        mwdialogue/lockouts.cpp
         mwdialogue/quest.cpp
         mwdialogue/scripttest.cpp
         mwdialogue/selectwrapper.cpp
@@ -128,6 +129,7 @@ target_sources(
                 mwdialogue/journalentry.hpp
                 mwdialogue/journalimp.hpp
                 mwdialogue/keywordsearch.hpp
+                mwdialogue/lockouts.hpp
                 mwdialogue/quest.hpp
                 mwdialogue/scripttest.hpp
                 mwdialogue/selectwrapper.hpp
@@ -137,54 +139,89 @@ target_sources(
 target_sources(
     openmw-lib
     PRIVATE
+        mwgui/alchemypanel.cpp
         mwgui/alchemywindow.cpp
         mwgui/backgroundimage.cpp
+        mwgui/barterpanel.cpp
+        mwgui/barterquantity.cpp
         mwgui/birth.cpp
         mwgui/bookpage.cpp
         mwgui/bookwindow.cpp
+        mwgui/breathmeter.cpp
         mwgui/charactercreation.cpp
+        mwgui/choicescreen.cpp
         mwgui/class.cpp
+        mwgui/cloudtab.cpp
         mwgui/companionitemmodel.cpp
+        mwgui/companionpanel.cpp
         mwgui/companionwindow.cpp
         mwgui/confirmationdialog.cpp
         mwgui/console.cpp
         mwgui/container.cpp
         mwgui/containeritemmodel.cpp
-        mwgui/controllerbuttonsoverlay.cpp
+        mwgui/controllerdialog.cpp
         mwgui/controllers.cpp
+        mwgui/controllerscreen.cpp
         mwgui/countdialog.cpp
+        mwgui/createclasspanel.cpp
         mwgui/cursor.cpp
         mwgui/debugwindow.cpp
         mwgui/dialogue.cpp
+        mwgui/dialoguepanel.cpp
         mwgui/draganddrop.cpp
+        mwgui/effectcraftpanel.cpp
         mwgui/enchantingdialog.cpp
         mwgui/exposedwindow.cpp
         mwgui/formatting.cpp
+        mwgui/gameoptionsdialog.cpp
         mwgui/hud.cpp
         mwgui/inventoryitemmodel.cpp
+        mwgui/inventoryscreen.cpp
         mwgui/inventorytabsoverlay.cpp
         mwgui/inventorywindow.cpp
         mwgui/itemchargeview.cpp
+        mwgui/itemdetails.cpp
         mwgui/itemmodel.cpp
         mwgui/itemselection.cpp
         mwgui/itemview.cpp
         mwgui/itemwidget.cpp
         mwgui/jailscreen.cpp
         mwgui/journalbooks.cpp
+        mwgui/journallayout.cpp
+        mwgui/journallinks.cpp
+        mwgui/journalscreen.cpp
         mwgui/journalviewmodel.cpp
         mwgui/journalwindow.cpp
         mwgui/keyboardnavigation.cpp
         mwgui/layout.cpp
         mwgui/levelupdialog.cpp
+        mwgui/listscroll.cpp
         mwgui/loadingscreen.cpp
+        mwgui/lootpanel.cpp
+        mwgui/magicscreen.cpp
         mwgui/mainmenu.cpp
+        mwgui/mainmenubuttons.cpp
         mwgui/mapwindow.cpp
         mwgui/merchantrepair.cpp
         mwgui/messagebox.cpp
+        mwgui/pausemenu.cpp
         mwgui/pickpocketitemmodel.cpp
+        mwgui/placemode.cpp
+        mwgui/placingrules.cpp
         mwgui/postprocessorhud.cpp
+        mwgui/questcompass.cpp
+        mwgui/questcompletion.cpp
+        mwgui/questcorrections.cpp
+        mwgui/questlog.cpp
+        mwgui/questmarkerlabels.cpp
+        mwgui/questmarkers.cpp
+        mwgui/questreview.cpp
+        mwgui/queststarts.cpp
+        mwgui/questtargets.cpp
+        mwgui/quickkeyassigner.cpp
         mwgui/quickkeysmenu.cpp
         mwgui/race.cpp
+        mwgui/readingpanel.cpp
         mwgui/recharge.cpp
         mwgui/referenceinterface.cpp
         mwgui/repair.cpp
@@ -193,6 +230,7 @@ target_sources(
         mwgui/savegamedialog.cpp
         mwgui/screenfader.cpp
         mwgui/scrollwindow.cpp
+        mwgui/servicepanel.cpp
         mwgui/settings.cpp
         mwgui/settingswindow.cpp
         mwgui/sortfilteritemmodel.cpp
@@ -203,12 +241,19 @@ target_sources(
         mwgui/spellmodel.cpp
         mwgui/spellview.cpp
         mwgui/spellwindow.cpp
+        mwgui/statsscreen.cpp
         mwgui/statswatcher.cpp
         mwgui/statswindow.cpp
         mwgui/textcolours.cpp
+        mwgui/textfit.cpp
         mwgui/textinput.cpp
+        mwgui/textpacking.cpp
         mwgui/timeadvancer.cpp
+        mwgui/toolpanel.cpp
         mwgui/tooltips.cpp
+        mwgui/topiclearning.cpp
+        mwgui/touchoverlay.cpp
+        mwgui/touchtrace.cpp
         mwgui/tradeitemmodel.cpp
         mwgui/tradewindow.cpp
         mwgui/trainingwindow.cpp
@@ -222,34 +267,50 @@ target_sources(
     PUBLIC
         FILE_SET HEADERS
             FILES
+                mwgui/alchemypanel.hpp
                 mwgui/alchemywindow.hpp
                 mwgui/backgroundimage.hpp
+                mwgui/barterpanel.hpp
+                mwgui/barterquantity.hpp
                 mwgui/birth.hpp
                 mwgui/bookpage.hpp
                 mwgui/bookwindow.hpp
+                mwgui/breathmeter.hpp
                 mwgui/charactercreation.hpp
+                mwgui/choicescreen.hpp
                 mwgui/class.hpp
+                mwgui/cloudtab.hpp
                 mwgui/companionitemmodel.hpp
+                mwgui/companionpanel.hpp
                 mwgui/companionwindow.hpp
                 mwgui/confirmationdialog.hpp
                 mwgui/console.hpp
+                mwgui/consumablegroups.hpp
                 mwgui/container.hpp
                 mwgui/containeritemmodel.hpp
-                mwgui/controllerbuttonsoverlay.hpp
+                mwgui/controllerdialog.hpp
                 mwgui/controllers.hpp
+                mwgui/controllerscreen.hpp
                 mwgui/countdialog.hpp
+                mwgui/createclasspanel.hpp
                 mwgui/cursor.hpp
                 mwgui/debugwindow.hpp
                 mwgui/dialogue.hpp
+                mwgui/dialoguelinks.hpp
+                mwgui/dialoguepanel.hpp
                 mwgui/draganddrop.hpp
+                mwgui/effectcraftpanel.hpp
                 mwgui/enchantingdialog.hpp
                 mwgui/exposedwindow.hpp
                 mwgui/formatting.hpp
+                mwgui/gameoptionsdialog.hpp
                 mwgui/hud.hpp
                 mwgui/inventoryitemmodel.hpp
+                mwgui/inventoryscreen.hpp
                 mwgui/inventorytabsoverlay.hpp
                 mwgui/inventorywindow.hpp
                 mwgui/itemchargeview.hpp
+                mwgui/itemdetails.hpp
                 mwgui/itemmodel.hpp
                 mwgui/itemselection.hpp
                 mwgui/itemtransfer.hpp
@@ -257,29 +318,58 @@ target_sources(
                 mwgui/itemwidget.hpp
                 mwgui/jailscreen.hpp
                 mwgui/journalbooks.hpp
+                mwgui/journallayout.hpp
+                mwgui/journallinks.hpp
+                mwgui/journalscreen.hpp
                 mwgui/journalviewmodel.hpp
                 mwgui/journalwindow.hpp
                 mwgui/keyboardnavigation.hpp
                 mwgui/layout.hpp
                 mwgui/levelupdialog.hpp
+                mwgui/listscroll.hpp
                 mwgui/loadingscreen.hpp
+                mwgui/loothints.hpp
+                mwgui/lootpanel.hpp
+                mwgui/loottabs.hpp
+                mwgui/magicscreen.hpp
                 mwgui/mainmenu.hpp
+                mwgui/mainmenubuttons.hpp
+                mwgui/map3dfloors.hpp
                 mwgui/mapwindow.hpp
+                mwgui/menutabs.hpp
                 mwgui/merchantrepair.hpp
                 mwgui/messagebox.hpp
                 mwgui/mode.hpp
+                mwgui/pausemenu.hpp
                 mwgui/pickpocketitemmodel.hpp
+                mwgui/placemode.hpp
+                mwgui/placingrules.hpp
                 mwgui/postprocessorhud.hpp
+                mwgui/questcompass.hpp
+                mwgui/questcompletion.hpp
+                mwgui/questcorrections.hpp
+                mwgui/questlog.hpp
+                mwgui/questmarkerlabels.hpp
+                mwgui/questmarkers.hpp
+                mwgui/questreview.hpp
+                mwgui/queststarts.hpp
+                mwgui/questtargets.hpp
+                mwgui/questtracking.hpp
+                mwgui/quickkeyassigner.hpp
+                mwgui/quickkeyslots.hpp
                 mwgui/quickkeysmenu.hpp
                 mwgui/race.hpp
+                mwgui/readingpanel.hpp
                 mwgui/recharge.hpp
                 mwgui/referenceinterface.hpp
                 mwgui/repair.hpp
                 mwgui/resourceskin.hpp
                 mwgui/review.hpp
+                mwgui/runfatiguechoices.hpp
                 mwgui/savegamedialog.hpp
                 mwgui/screenfader.hpp
                 mwgui/scrollwindow.hpp
+                mwgui/servicepanel.hpp
                 mwgui/settings.hpp
                 mwgui/settingswindow.hpp
                 mwgui/sortfilteritemmodel.hpp
@@ -290,12 +380,19 @@ target_sources(
                 mwgui/spellmodel.hpp
                 mwgui/spellview.hpp
                 mwgui/spellwindow.hpp
+                mwgui/statsscreen.hpp
                 mwgui/statswatcher.hpp
                 mwgui/statswindow.hpp
                 mwgui/textcolours.hpp
+                mwgui/textfit.hpp
                 mwgui/textinput.hpp
+                mwgui/textpacking.hpp
                 mwgui/timeadvancer.hpp
+                mwgui/toolpanel.hpp
                 mwgui/tooltips.hpp
+                mwgui/topiclearning.hpp
+                mwgui/touchoverlay.hpp
+                mwgui/touchtrace.hpp
                 mwgui/tradeitemmodel.hpp
                 mwgui/tradewindow.hpp
                 mwgui/trainingwindow.hpp
@@ -323,6 +420,9 @@ target_sources(
         mwinput/mousemanager.cpp
         mwinput/rendererkeys.cpp
         mwinput/sensormanager.cpp
+        mwinput/touchgestures.cpp
+        mwinput/touchmanager.cpp
+        mwinput/touchtutorial.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
@@ -334,8 +434,12 @@ target_sources(
                 mwinput/gyromanager.hpp
                 mwinput/inputmanagerimp.hpp
                 mwinput/keyboardmanager.hpp
+                mwinput/menupointer.hpp
                 mwinput/mousemanager.hpp
                 mwinput/sensormanager.hpp
+                mwinput/touchgestures.hpp
+                mwinput/touchmanager.hpp
+                mwinput/touchtutorial.hpp
 )
 
 target_sources(
@@ -492,6 +596,7 @@ target_sources(
         mwmechanics/enchanting.cpp
         mwmechanics/levelledlist.cpp
         mwmechanics/magiceffects.cpp
+        mwmechanics/makeway.cpp
         mwmechanics/mechanicsmanagerimp.cpp
         mwmechanics/npcstats.cpp
         mwmechanics/objects.cpp
@@ -553,10 +658,13 @@ target_sources(
                 mwmechanics/disease.hpp
                 mwmechanics/drawstate.hpp
                 mwmechanics/enchanting.hpp
+                mwmechanics/glancingblows.hpp
                 mwmechanics/greetingstate.hpp
                 mwmechanics/inventory.hpp
                 mwmechanics/levelledlist.hpp
+                mwmechanics/levelling.hpp
                 mwmechanics/magiceffects.hpp
+                mwmechanics/makeway.hpp
                 mwmechanics/mechanicsmanagerimp.hpp
                 mwmechanics/movement.hpp
                 mwmechanics/movingtarget.hpp
@@ -568,6 +676,8 @@ target_sources(
                 mwmechanics/pickpocket.hpp
                 mwmechanics/recharge.hpp
                 mwmechanics/repair.hpp
+                mwmechanics/runfatigue.hpp
+                mwmechanics/runspeed.hpp
                 mwmechanics/security.hpp
                 mwmechanics/setbaseaisetting.hpp
                 mwmechanics/spellcasting.hpp
@@ -629,6 +739,14 @@ target_sources(
 target_sources(
     openmw-lib
     PRIVATE
+        mwautomation/automation.cpp
+        mwautomation/gamepad.cpp
+        mwautomation/input.cpp
+        mwautomation/json.cpp
+        mwautomation/questsheets.cpp
+        mwautomation/screenshot.cpp
+        mwautomation/server.cpp
+        mwautomation/uidump.cpp
         mwrender/actoranimation.cpp
         mwrender/actorspaths.cpp
         mwrender/actorutil.cpp
@@ -657,6 +775,8 @@ target_sources(
         mwrender/groundcover.cpp
         mwrender/landmanager.cpp
         mwrender/localmap.cpp
+        mwrender/linemeetsland.cpp
+        mwrender/map3d.cpp
         mwrender/luminancecalculator.cpp
         mwrender/navmesh.cpp
         mwrender/npcanimation.cpp
@@ -667,6 +787,7 @@ target_sources(
         mwrender/pingpongcanvas.cpp
         mwrender/pingpongcull.cpp
         mwrender/pixels.cpp
+        mwrender/placingpreview.cpp
         mwrender/postprocessor.cpp
         mwrender/precipitationocclusion.cpp
         mwrender/recastmesh.cpp
@@ -721,9 +842,18 @@ target_sources(
         mwrender/waterwakes.cpp
         mwrender/waterawaretransparentbin.cpp
         mwrender/weaponanimation.cpp
+        mwrender/worldmaptiles.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
+                mwautomation/automation.hpp
+                mwautomation/gamepad.hpp
+                mwautomation/input.hpp
+                mwautomation/json.hpp
+                mwautomation/questsheets.hpp
+                mwautomation/screenshot.hpp
+                mwautomation/server.hpp
+                mwautomation/uidump.hpp
                 mwrender/actoranimation.hpp
                 mwrender/actorspaths.hpp
                 mwrender/actorutil.hpp
@@ -757,6 +887,8 @@ target_sources(
                 mwrender/groundcoverdensity.hpp
                 mwrender/landmanager.hpp
                 mwrender/localmap.hpp
+                mwrender/linemeetsland.hpp
+                mwrender/map3d.hpp
                 mwrender/luminancecalculator.hpp
                 mwrender/mapoverlay.hpp
                 mwrender/navmesh.hpp
@@ -770,6 +902,7 @@ target_sources(
                 mwrender/pingpongcanvas.hpp
                 mwrender/pingpongcull.hpp
                 mwrender/pixels.hpp
+                mwrender/placingpreview.hpp
                 mwrender/postprocessor.hpp
                 mwrender/precipitationocclusion.hpp
                 mwrender/recastmesh.hpp
@@ -834,6 +967,7 @@ target_sources(
                 mwrender/waterwakes.hpp
                 mwrender/waterawaretransparentbin.hpp
                 mwrender/weaponanimation.hpp
+                mwrender/worldmaptiles.hpp
                 mwrender/worldchange.hpp
 )
 
@@ -928,14 +1062,23 @@ target_sources(
     PRIVATE
         mwstate/character.cpp
         mwstate/charactermanager.cpp
+        mwstate/cloudrequests.cpp
+        mwstate/cloudsaves.cpp
+        mwstate/questlists.cpp
         mwstate/quicksavemanager.cpp
+        mwstate/savefolders.cpp
         mwstate/statemanagerimp.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
+                mwstate/autosave.hpp
                 mwstate/character.hpp
                 mwstate/charactermanager.hpp
+                mwstate/cloudrequests.hpp
+                mwstate/cloudsaves.hpp
+                mwstate/questlists.hpp
                 mwstate/quicksavemanager.hpp
+                mwstate/savefolders.hpp
                 mwstate/statemanagerimp.hpp
 )
 
@@ -965,6 +1108,7 @@ target_sources(
         mwworld/containerstore.cpp
         mwworld/customdata.cpp
         mwworld/datetimemanager.cpp
+        mwworld/doorroute.cpp
         mwworld/esmloader.cpp
         mwworld/esmstore.cpp
         mwworld/failedaction.cpp
@@ -1017,6 +1161,7 @@ target_sources(
                 mwworld/contentloader.hpp
                 mwworld/customdata.hpp
                 mwworld/datetimemanager.hpp
+                mwworld/doorroute.hpp
                 mwworld/doorstate.hpp
                 mwworld/duration.hpp
                 mwworld/esmloader.hpp
@@ -1074,6 +1219,22 @@ target_link_libraries(
         openmw-myguirtx
         Threads::Threads
 )
+
+# **Cloud saves' requests, each system its own way** (Modern Morrow): WinHTTP on Windows, and on Linux the system's
+# libcurl, which `cloudtransportposix.cpp` loads with `dlopen` when a request is first made, so no build links it.
+# The automation server's sockets are Winsock's on Windows.
+if(WIN32)
+    target_sources(openmw-lib PRIVATE mwstate/cloudtransportwin32.cpp)
+    target_link_libraries(
+        openmw-lib
+        PUBLIC
+            ws2_32
+            winhttp
+    )
+else()
+    target_sources(openmw-lib PRIVATE mwstate/cloudtransportposix.cpp)
+    target_link_libraries(openmw-lib PUBLIC ${CMAKE_DL_LIBS})
+endif()
 add_executable(openmw main.cpp)
 target_sources(openmw PRIVATE FILE_SET HEADERS FILES entry.hpp)
 if(WIN32)

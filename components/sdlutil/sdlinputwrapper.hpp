@@ -22,6 +22,9 @@ namespace SDLUtil
         void setKeyboardEventCallback(KeyListener* listen) { mKeyboardListener = listen; }
         void setWindowEventCallback(WindowListener* listen) { mWindowListener = listen; }
         void setControllerEventCallback(ControllerListener* listen) { mConListener = listen; }
+        /// While a touch listener is set, it gets the fingers, and the mouse events SDL makes from touches are
+        /// dropped.
+        void setTouchEventCallback(TouchListener* listen) { mTouchListener = listen; }
 
         void capture(bool windowEventsOnly);
         bool isModifierHeld(std::int32_t mod);
@@ -34,6 +37,9 @@ namespace SDLUtil
 
         /// Moves the pointer to a point in the window's pixels, the space the motion events report.
         void warpMouse(float x, float y);
+        /// Whether warpMouse moves the system's pointer. A game that the automation harness runs, beside someone
+        /// working at the same computer, leaves it alone. The game keeps its own pointer position either way.
+        void setPointerWarpAllowed(bool allowed) { mPointerWarpAllowed = allowed; }
 
         void updateMouseSettings();
 
@@ -54,10 +60,12 @@ namespace SDLUtil
         KeyListener* mKeyboardListener;
         WindowListener* mWindowListener;
         ControllerListener* mConListener;
+        TouchListener* mTouchListener;
 
         float mWarpX;
         float mWarpY;
         bool mWarpCompensate;
+        bool mPointerWarpAllowed = true;
         bool mWrapPointer;
 
         /// Whether a warp moves the system's pointer, which wrapping it stands on. False on Wayland,

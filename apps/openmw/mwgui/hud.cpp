@@ -1,10 +1,12 @@
 #include "hud.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
 #include <MyGUI_Button.h>
+#include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_ProgressBar.h>
@@ -12,27 +14,70 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
+#include <apps/openmw/mwbase/statemanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwmechanics/npcstats.hpp>
+#include <apps/openmw/mwrender/camera.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <apps/openmw/mwworld/player.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/misc/resourcehelpers.hpp>
+#include <components/myguiplatform/scalinglayer.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 
+#include "breathmeter.hpp"
+#include "controllerscreen.hpp"
 #include "draganddrop.hpp"
 #include "inventorywindow.hpp"
 #include "itemwidget.hpp"
+#include "questcompass.hpp"
+#include "questmarkers.hpp"
 #include "spellicons.hpp"
 #include "worlditemmodel.hpp"
 
 namespace MWGui
 {
+    namespace
+    {
+        // At a HUD size of 1, the HUD is laid out as if the screen were this many pixels tall.
+        constexpr float sDesignHeight = 720.f;
+
+        // How long HUD elements take to fade in or out, in seconds.
+        constexpr float sFadeTime = 0.4f;
+
+        // How long the weapon or spell box stays on screen after the selection changes.
+        constexpr float sShowAfterChangeTime = 5.f;
+
+        // How long the cell name stays on screen after entering a cell.
+        constexpr float sCellNameTime = 5.f;
+
+        // How long a quick key's name stays on screen after the player uses it.
+        constexpr float sQuickKeyTime = 2.f;
+
+        // How often to check whether the player is in combat, in seconds.
+        constexpr float sCombatCheckInterval = 0.5f;
+
+        // The opacity of something that is shown for a limited time: it fades in when the time starts and fades
+        // out as the time runs out.
+        float timedAlpha(float timeLeft, float totalTime)
+        {
+            return std::clamp(std::min(timeLeft, totalTime - timeLeft) / sFadeTime, 0.f, 1.f);
+        }
+    }
+
+    void HUD::Fader::update(bool shown, float dt)
+    {
+        const float step = dt / sFadeTime;
+        mAlpha = shown ? std::min(1.f, mAlpha + step) : std::max(0.f, mAlpha - step);
+        mWidget->setAlpha(mAlpha);
+    }
+
     HUD::HUD(CustomMarkerCollection& customMarkers, DragAndDrop* dragAndDrop, MWRender::LocalMap* localMapRender)
         : WindowBase("openmw_hud.layout")
         , LocalMapBase(customMarkers, localMapRender, Settings::map().mLocalMapHudFogOfWar)
@@ -54,15 +99,6 @@ namespace MWGui
         magickaFrame->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onHMSClicked);
         fatigueFrame->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onHMSClicked);
 
-        // Drowning bar
-        getWidget(mDrowningBar, "DrowningBar");
-        getWidget(mDrowningFrame, "DrowningFrame");
-        getWidget(mDrowning, "Drowning");
-        getWidget(mDrowningFlash, "Flash");
-        mDrowning->setProgressRange(200);
-
-        const MyGUI::IntSize& viewSize = MyGUI::RenderManager::getInstance().getViewSize();
-
         // Item and spell images and status bars
         getWidget(mWeapBox, "WeapBox");
         getWidget(mWeapImage, "WeapImage");
@@ -76,21 +112,27 @@ namespace MWGui
         mSpellBoxBaseLeft = mSpellBox->getLeft();
         mSpellBox->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onMagicClicked);
 
+        mHealthFader.mWidget = healthFrame;
+        mMagickaFader.mWidget = magickaFrame;
+        mFatigueFader.mWidget = fatigueFrame;
+        mWeaponFader.mWidget = mWeapBox;
+        mSpellFader.mWidget = mSpellBox;
+
         getWidget(mSneakBox, "SneakBox");
         mSneakBoxBaseLeft = mSneakBox->getLeft();
 
         getWidget(mEffectBox, "EffectBox");
-        mEffectBoxBaseRight = viewSize.width - mEffectBox->getRight();
 
+        // The minimap is still updated, because the HUD shares the local map code with the map window, but
+        // it is never shown.
         getWidget(mMinimapBox, "MiniMapBox");
-        mMinimapBoxBaseRight = viewSize.width - mMinimapBox->getRight();
+        mMinimapBox->setVisible(false);
         getWidget(mMinimap, "MiniMap");
         getWidget(mCompass, "Compass");
         getWidget(mMinimapButton, "MiniMapButton");
         mMinimapButton->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onMapClicked);
 
         getWidget(mCellNameBox, "CellName");
-        getWidget(mWeaponSpellBox, "WeaponSpellName");
 
         getWidget(mCrosshair, "Crosshair");
         getWidget(mMouseEmulationCursor, "MouseEmulationCursor");
@@ -99,11 +141,18 @@ namespace MWGui
 
         LocalMapBase::init(mMinimap, mCompass);
 
+        mQuestCompass = std::make_unique<QuestCompass>(mMainWidget);
+        mBreathMeter = std::make_unique<BreathMeter>(mMainWidget);
+
         mMainWidget->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onWorldClicked);
         mMainWidget->eventMouseMove += MyGUI::newDelegate(this, &HUD::onWorldMouseOver);
         mMainWidget->eventMouseLostFocus += MyGUI::newDelegate(this, &HUD::onWorldMouseLostFocus);
 
-        mSpellIcons = std::make_unique<SpellIcons>();
+        // The HUD shows effects that will run out, and diseases and curses, but not the effects that last for good,
+        // which would keep the effect box on screen all the time.
+        mSpellIcons = std::make_unique<SpellIcons>(true);
+
+        updateSize();
     }
 
     HUD::~HUD()
@@ -123,8 +172,11 @@ namespace MWGui
 
         MyGUI::Widget* w = nullptr;
         std::string valStr = MyGUI::utility::toString(current) + " / " + MyGUI::utility::toString(modified);
+        // A full bar has nothing to tell the player, so it fades out.
+        const bool full = current >= modified;
         if (id == "HBar")
         {
+            mHealthFull = full;
             mHealth->setProgressRange(static_cast<std::size_t>(std::max(0, modified)));
             mHealth->setProgressPosition(static_cast<std::size_t>(std::max(0, current)));
             getWidget(w, "HealthFrame");
@@ -132,6 +184,7 @@ namespace MWGui
         }
         else if (id == "MBar")
         {
+            mMagickaFull = full;
             mMagicka->setProgressRange(static_cast<std::size_t>(std::max(0, modified)));
             mMagicka->setProgressPosition(static_cast<std::size_t>(std::max(0, current)));
             getWidget(w, "MagickaFrame");
@@ -139,6 +192,7 @@ namespace MWGui
         }
         else if (id == "FBar")
         {
+            mFatigueFull = full;
             mStamina->setProgressRange(static_cast<std::size_t>(std::max(0, modified)));
             mStamina->setProgressPosition(static_cast<std::size_t>(std::max(0, current)));
             getWidget(w, "FatigueFrame");
@@ -148,20 +202,12 @@ namespace MWGui
 
     void HUD::setDrowningTimeLeft(float time, float maxTime)
     {
-        auto progress = static_cast<std::size_t>(time / maxTime * 200);
-        mDrowning->setProgressPosition(progress);
-
-        bool isDrowning = (progress == 0);
-        if (isDrowning && !mIsDrowning) // Just started drowning
-            mDrowningFlashTheta = 0.0f; // Start out on bright red every time.
-
-        mDrowningFlash->setVisible(isDrowning);
-        mIsDrowning = isDrowning;
+        mBreathMeter->setTimeLeft(time, maxTime);
     }
 
     void HUD::setDrowningBarVisible(bool visible)
     {
-        mDrowningBar->setVisible(visible);
+        mBreathMeter->setVisible(visible);
     }
 
     void HUD::dropDraggedItem(float mouseX, float mouseY)
@@ -286,31 +332,113 @@ namespace MWGui
     {
         if (mCellName != cellName)
         {
-            mCellNameTimer = 5.0f;
+            mCellNameTimer = sCellNameTime;
             mCellName = cellName;
 
             mCellNameBox->setCaptionWithReplacing("#{sCell=" + mCellName + "}");
-            mCellNameBox->setVisible(mMapVisible);
+            mCellNameBox->setVisible(true);
         }
+    }
+
+    void HUD::showQuickKey(const MWWorld::Ptr& item, const std::string& icon, const std::string& name)
+    {
+        using namespace ControllerUi;
+        if (mQuickKeyBox != nullptr)
+            MyGUI::Gui::getInstance().destroyWidget(mQuickKeyBox);
+
+        // The box sits just above the weapon and spell boxes, and fits the name.
+        constexpr std::int32_t height = 40;
+        constexpr std::int32_t iconSize = height - 8;
+        mQuickKeyBox = mMainWidget->createWidget<MyGUI::Widget>({},
+            MyGUI::IntCoord(mWeapBox->getLeft(), mWeapBox->getTop() - height - 8, 400, height),
+            MyGUI::Align::Left | MyGUI::Align::Bottom);
+        mQuickKeyBox->setNeedMouseFocus(false);
+        MyGUI::ImageBox* back = addRect(mQuickKeyBox, 0, 0, 400, height, sPanelColour, 0.8f);
+        if (!item.isEmpty())
+            addIcon(mQuickKeyBox, 4, 4, iconSize, item, false);
+        else
+            addImage(mQuickKeyBox, 4, 4, iconSize, icon);
+        MyGUI::TextBox* text
+            = addText(mQuickKeyBox, iconSize + 14, 0, 360, height, escaped(name), sFontNormal, sBrightColour);
+        const std::int32_t width = iconSize + 14 + text->getTextSize().width + 12;
+        mQuickKeyBox->setSize(width, height);
+        back->setSize(width, height);
+        mQuickKeyTimer = sQuickKeyTime;
     }
 
     void HUD::onFrame(float dt)
     {
         LocalMapBase::onFrame(dt);
 
+        // The compass follows the camera, and shows the tracked quests' markers here.
+        MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+        const bool compass = Settings::gui().mQuestCompass && !winMgr->isGuiMode()
+            && MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_Running;
+        mQuestCompass->setVisible(compass);
+        if (compass)
+        {
+            const MWWorld::Ptr player = MWMechanics::getPlayer();
+            const float heading = osg::RadiansToDegrees(-MWBase::Environment::get().getWorld()->getCamera()->getYaw());
+            // New quests' markers go first, so the tracked quests' markers are drawn over them.
+            std::vector<QuestCompass::Target> targets;
+            if (const QuestMarkers* quests = winMgr->getQuestMarkers())
+                for (const bool newQuest : { true, false })
+                    for (const QuestMarkers::Marker& marker : quests->getLocalMarkers())
+                        if (!marker.mOptional && marker.mNewQuest == newQuest)
+                            targets.push_back(QuestCompass::Target{ marker.mPos, marker.mNewQuest });
+            mQuestCompass->update(heading, player.getRefData().getPosition().asVec3(), targets);
+        }
+
+        if (mQuickKeyBox != nullptr)
+        {
+            // The box shows at once, and fades out at the end of its time.
+            mQuickKeyTimer -= dt;
+            if (mQuickKeyTimer <= 0)
+            {
+                MyGUI::Gui::getInstance().destroyWidget(mQuickKeyBox);
+                mQuickKeyBox = nullptr;
+            }
+            else
+                mQuickKeyBox->setAlpha(std::min(1.f, mQuickKeyTimer / sFadeTime));
+        }
+
         mCellNameTimer -= dt;
-        mWeaponSpellTimer -= dt;
         if (mCellNameTimer < 0)
             mCellNameBox->setVisible(false);
-        if (mWeaponSpellTimer < 0)
-            mWeaponSpellBox->setVisible(false);
+        mCellNameBox->setAlpha(timedAlpha(mCellNameTimer, sCellNameTime));
+
+        // The weapon and spell boxes show while the weapon or spell is ready, and for a while after it changes.
+        mWeaponShowTimer -= dt;
+        mSpellShowTimer -= dt;
+        MWMechanics::DrawState drawState = MWMechanics::DrawState::Nothing;
+        if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_Running)
+        {
+            const MWWorld::Ptr player = MWMechanics::getPlayer();
+            drawState = player.getClass().getCreatureStats(player).getDrawState();
+
+            // Finding who is fighting the player means looking at every nearby actor, so don't do it every frame.
+            mCombatCheckTimer -= dt;
+            if (mCombatCheckTimer <= 0)
+            {
+                mCombatCheckTimer = sCombatCheckInterval;
+                mInCombat = MWBase::Environment::get().getWorld()->getPlayer().isInCombat();
+            }
+        }
+        else
+            mInCombat = false;
+
+        // During combat everything stays on screen, including an enemy the player attacked first.
+        const bool showAll = mInCombat || mEnemyHealth->getVisible();
+        mWeaponFader.update(showAll || drawState == MWMechanics::DrawState::Weapon || mWeaponShowTimer > 0, dt);
+        mSpellFader.update(showAll || drawState == MWMechanics::DrawState::Spell || mSpellShowTimer > 0, dt);
+
+        mHealthFader.update(showAll || !mHealthFull, dt);
+        mMagickaFader.update(showAll || !mMagickaFull, dt);
+        mFatigueFader.update(showAll || !mFatigueFull, dt);
 
         mEnemyHealthTimer -= dt;
         if (mEnemyHealth->getVisible() && mEnemyHealthTimer < 0)
-        {
             mEnemyHealth->setVisible(false);
-            mWeaponSpellBox->setPosition(mWeaponSpellBox->getPosition() + MyGUI::IntPoint(0, 20));
-        }
 
         mSpellIcons->updateWidgets(mEffectBox, true);
 
@@ -319,18 +447,7 @@ namespace MWGui
             updateEnemyHealthBar();
         }
 
-        if (mDrowningBar->getVisible())
-            mDrowningBar->setPosition(
-                mMainWidget->getWidth() / 2 - mDrowningFrame->getWidth() / 2, mMainWidget->getTop());
-
-        if (mIsDrowning)
-        {
-            mDrowningFlashTheta += dt * osg::PIf * 2;
-
-            float intensity = (std::cos(mDrowningFlashTheta) + 2.0f) / 3.0f;
-
-            mDrowningFlash->setAlpha(intensity);
-        }
+        mBreathMeter->update(dt, mQuestCompass->isVisible());
     }
 
     void HUD::setSelectedSpell(const ESM::RefId& spellId, std::int32_t successChancePercent)
@@ -340,10 +457,8 @@ namespace MWGui
         const std::string& spellName = spell->mName;
         if (spellName != mSpellName && mSpellVisible)
         {
-            mWeaponSpellTimer = 5.0f;
+            mSpellShowTimer = sShowAfterChangeTime;
             mSpellName = spellName;
-            mWeaponSpellBox->setCaption(mSpellName);
-            mWeaponSpellBox->setVisible(true);
         }
 
         mSpellStatus->setProgressRange(100);
@@ -371,10 +486,8 @@ namespace MWGui
         std::string_view itemName = item.getClass().getName(item);
         if (itemName != mSpellName && mSpellVisible)
         {
-            mWeaponSpellTimer = 5.0f;
+            mSpellShowTimer = sShowAfterChangeTime;
             mSpellName = itemName;
-            mWeaponSpellBox->setCaption(mSpellName);
-            mWeaponSpellBox->setVisible(true);
         }
 
         mSpellStatus->setProgressRange(100);
@@ -391,10 +504,8 @@ namespace MWGui
         std::string_view itemName = item.getClass().getName(item);
         if (itemName != mWeaponName && mWeaponVisible)
         {
-            mWeaponSpellTimer = 5.0f;
+            mWeaponShowTimer = sShowAfterChangeTime;
             mWeaponName = itemName;
-            mWeaponSpellBox->setCaption(mWeaponName);
-            mWeaponSpellBox->setVisible(true);
         }
 
         mWeapBox->clearUserStrings();
@@ -412,10 +523,8 @@ namespace MWGui
         std::string_view spellName = "#{Interface:None}";
         if (spellName != mSpellName && mSpellVisible)
         {
-            mWeaponSpellTimer = 5.0f;
+            mSpellShowTimer = sShowAfterChangeTime;
             mSpellName = spellName;
-            mWeaponSpellBox->setCaptionWithReplacing(mSpellName);
-            mWeaponSpellBox->setVisible(true);
         }
 
         mSpellStatus->setProgressRange(100);
@@ -430,10 +539,8 @@ namespace MWGui
         std::string itemName = "#{sSkillHandtohand}";
         if (itemName != mWeaponName && mWeaponVisible)
         {
-            mWeaponSpellTimer = 5.0f;
+            mWeaponShowTimer = sShowAfterChangeTime;
             mWeaponName = itemName;
-            mWeaponSpellBox->setCaptionWithReplacing(mWeaponName);
-            mWeaponSpellBox->setVisible(true);
         }
 
         mWeapStatus->setProgressRange(100);
@@ -520,12 +627,6 @@ namespace MWGui
         updatePositions();
     }
 
-    void HUD::setMinimapVisible(bool visible)
-    {
-        mMinimapBox->setVisible(visible);
-        updatePositions();
-    }
-
     void HUD::updatePositions()
     {
         std::int32_t weapDx = 0, spellDx = 0, sneakDx = 0;
@@ -543,26 +644,23 @@ namespace MWGui
 
         mWeaponVisible = mWeapBox->getVisible();
         mSpellVisible = mSpellBox->getVisible();
-        if (!mWeaponVisible && !mSpellVisible)
-            mWeaponSpellBox->setVisible(false);
 
         mWeapBox->setPosition(mWeapBoxBaseLeft - weapDx, mWeapBox->getTop());
         mSpellBox->setPosition(mSpellBoxBaseLeft - spellDx, mSpellBox->getTop());
         mSneakBox->setPosition(mSneakBoxBaseLeft - sneakDx, mSneakBox->getTop());
+    }
 
-        const MyGUI::IntSize& viewSize = MyGUI::RenderManager::getInstance().getViewSize();
+    void HUD::onResChange(std::int32_t /*width*/, std::int32_t /*height*/)
+    {
+        // The HUD layer scales its contents, so the HUD fills the layer's own size rather than the screen's.
+        mMainWidget->setCoord(MyGUI::IntCoord(MyGUI::IntPoint(), mMainWidget->getLayer()->getSize()));
+    }
 
-        // effect box can have variable width -> variable left coordinate
-        std::int32_t effectsDx = 0;
-        if (!mMinimapBox->getVisible())
-            effectsDx = mEffectBoxBaseRight - mMinimapBoxBaseRight;
-
-        mMapVisible = mMinimapBox->getVisible();
-        if (!mMapVisible)
-            mCellNameBox->setVisible(false);
-
-        mEffectBox->setPosition(
-            (viewSize.width - mEffectBoxBaseRight) - mEffectBox->getWidth() + effectsDx, mEffectBox->getTop());
+    void HUD::updateSize()
+    {
+        if (auto* layer = dynamic_cast<MyGUIPlatform::ScalingLayer*>(mMainWidget->getLayer()))
+            layer->setFixedHeight(static_cast<std::int32_t>(std::lround(sDesignHeight / Settings::hud().mSize.get())));
+        onResChange(0, 0);
     }
 
     void HUD::updateEnemyHealthBar()
@@ -593,21 +691,22 @@ namespace MWGui
                                 ->get<ESM::GameSetting>()
                                 .find("fNPCHealthBarTime")
                                 ->mValue.getFloat();
-        if (!mEnemyHealth->getVisible())
-            mWeaponSpellBox->setPosition(mWeaponSpellBox->getPosition() - MyGUI::IntPoint(0, 20));
         mEnemyHealth->setVisible(true);
         updateEnemyHealthBar();
     }
 
     void HUD::clear()
     {
+        if (mQuickKeyBox != nullptr)
+        {
+            MyGUI::Gui::getInstance().destroyWidget(mQuickKeyBox);
+            mQuickKeyBox = nullptr;
+        }
         mEnemyActor = {};
         mEnemyHealthTimer = -1;
 
-        mWeaponSpellTimer = 0.f;
         mWeaponName.clear();
         mSpellName.clear();
-        mWeaponSpellBox->setVisible(false);
 
         mWeapStatus->setProgressRange(100);
         mWeapStatus->setProgressPosition(0);

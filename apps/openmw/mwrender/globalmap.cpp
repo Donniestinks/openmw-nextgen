@@ -36,7 +36,9 @@
 
 #include "localmap.hpp"
 #include "mapoverlay.hpp"
+#include "offscreenview.hpp"
 #include "renderer.hpp"
+#include "worldmaptiles.hpp"
 
 namespace
 {
@@ -174,6 +176,7 @@ namespace MWRender
         , mMaxX(0)
         , mMinY(0)
         , mMaxY(0)
+        , mTiles(std::make_unique<WorldMapTiles>(workQueue))
     {
     }
 
@@ -246,7 +249,85 @@ namespace MWRender
         if (cellX > mMaxX || cellX < mMinX || cellY > mMaxY || cellY < mMinY)
             return;
 
+        // The sharp picture for the zoomed in map comes from the same drawing, once its copy arrives.
+        tile->keepCopy();
+        mTileViews[{ cellX, cellY }] = tile;
         mOverlay->paintTile(SceneUtil::ImageRegion{ originX, originY, cellSize, cellSize }, std::move(tile));
+    }
+
+    void GlobalMap::collectTiles()
+    {
+        for (auto it = mTileViews.begin(); it != mTileViews.end();)
+        {
+            OffscreenView& view = *it->second;
+            if (view.isAbandoned())
+            {
+                it = mTileViews.erase(it);
+                continue;
+            }
+            const osg::Image* copy = view.getCopy();
+            if (copy == nullptr)
+            {
+                ++it;
+                continue;
+            }
+            mTiles->store(it->first.first, it->first.second, WorldMapTile::fit(*copy, WorldMapTile::sSize));
+            it = mTileViews.erase(it);
+        }
+    }
+
+    void globalMapImageToWorld(float imageX, float imageY, const GlobalMapBounds& bounds, float& worldX, float& worldY)
+    {
+        const auto cells = static_cast<float>(Constants::CellSizeInUnits);
+        worldX = (imageX / static_cast<float>(bounds.mWidth) * static_cast<float>(bounds.mMaxX - bounds.mMinX + 1)
+                     + static_cast<float>(bounds.mMinX))
+            * cells;
+        worldY
+            = ((1.f - imageY / static_cast<float>(bounds.mHeight)) * static_cast<float>(bounds.mMaxY - bounds.mMinY + 1)
+                  + static_cast<float>(bounds.mMinY))
+            * cells;
+    }
+
+    void GlobalMap::imageSpaceToWorldPos(float imageX, float imageY, float& x, float& z) const
+    {
+        globalMapImageToWorld(imageX, imageY, getBounds(), x, z);
+    }
+
+    bool GlobalMap::isExplored(std::int32_t cellX, std::int32_t cellY)
+    {
+        ensureLoaded();
+        if (cellX < mMinX || cellX > mMaxX || cellY < mMinY || cellY > mMaxY)
+            return false;
+        const std::int32_t columns = mMaxX - mMinX + 1;
+        const std::int32_t rows = mMaxY - mMinY + 1;
+        const osg::Image& overlay = mOverlay->getImage();
+        if (mExploredCount != overlay.getModifiedCount())
+        {
+            mExploredCount = overlay.getModifiedCount();
+            mExplored.assign(static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows), 0);
+            const std::int32_t cellSize = overlay.s() / columns;
+            if (cellSize > 0 && overlay.getPixelFormat() == GL_RGBA && overlay.getDataType() == GL_UNSIGNED_BYTE)
+            {
+                // The overlay's rows run from the south up, and a cell is explored where any of its land is.
+                for (std::int32_t row = 0; row < rows; ++row)
+                    for (std::int32_t column = 0; column < columns; ++column)
+                    {
+                        bool explored = false;
+                        for (std::int32_t t = row * cellSize; t < (row + 1) * cellSize && !explored; ++t)
+                        {
+                            const std::uint8_t* pixels = overlay.data(
+                                static_cast<std::uint32_t>(column * cellSize), static_cast<std::uint32_t>(t));
+                            for (std::int32_t s = 0; s < cellSize && !explored; ++s)
+                                explored = pixels[s * 4 + 3] != 0;
+                        }
+                        mExplored[static_cast<std::size_t>(row) * static_cast<std::size_t>(columns)
+                            + static_cast<std::size_t>(column)] = explored ? 1 : 0;
+                    }
+            }
+        }
+        return mExplored[static_cast<std::size_t>(cellY - mMinY) * static_cast<std::size_t>(columns)
+                   + static_cast<std::size_t>(cellX - mMinX)]
+            != 0;
     }
 
     void GlobalMap::clear()
@@ -254,6 +335,7 @@ namespace MWRender
         ensureLoaded();
 
         mOverlay->clear();
+        mTileViews.clear();
     }
 
     void GlobalMap::write(ESM::GlobalMap& map)

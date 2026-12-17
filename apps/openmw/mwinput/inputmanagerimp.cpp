@@ -21,12 +21,14 @@
 #include "keyboardmanager.hpp"
 #include "mousemanager.hpp"
 #include "sensormanager.hpp"
+#include "touchmanager.hpp"
 
 namespace MWInput
 {
     InputManager::InputManager(MWRender::Renderer& renderer, std::unique_ptr<SDLUtil::InputWrapper> inputWrapper,
         const std::filesystem::path& userFile, bool userFileExists,
-        const std::filesystem::path& userControllerBindingsFile, const std::filesystem::path& controllerBindingsFile)
+        const std::filesystem::path& userControllerBindingsFile, const std::filesystem::path& controllerBindingsFile,
+        const std::filesystem::path& touchTutorialFile)
         : mControlsDisabled(false)
         , mInputWrapper(std::move(inputWrapper))
         , mBindingsManager(std::make_unique<BindingsManager>(userFile, userFileExists))
@@ -38,18 +40,35 @@ namespace MWInput
               renderer.getWindow(), userControllerBindingsFile, controllerBindingsFile))
         , mSensorManager(std::make_unique<SensorManager>(renderer.getWindow()))
         , mGyroManager(std::make_unique<GyroManager>())
+        , mTouchManager(std::make_unique<TouchManager>(
+              mBindingsManager.get(), mMouseManager.get(), renderer.getWindow(), touchTutorialFile))
     {
         mInputWrapper->setWindowEventCallback(MWBase::Environment::get().getWindowManager());
         mInputWrapper->setKeyboardEventCallback(mKeyboardManager.get());
         mInputWrapper->setMouseEventCallback(mMouseManager.get());
         mInputWrapper->setControllerEventCallback(mControllerManager.get());
+        mKeyboardManager->setControllerManager(mControllerManager.get());
+        mControllerManager->setTouchManager(mTouchManager.get());
         mInputWrapper->setSensorEventCallback(mSensorManager.get());
+        updateTouchControls();
+    }
+
+    void InputManager::updateTouchControls()
+    {
+        if (Settings::input().mTouchControls)
+            mInputWrapper->setTouchEventCallback(mTouchManager.get());
+        else
+        {
+            mInputWrapper->setTouchEventCallback(nullptr);
+            mTouchManager->reset();
+        }
     }
 
     void InputManager::clear()
     {
         // Enable all controls
         mControlSwitch->clear();
+        mTouchManager->reset();
     }
 
     InputManager::~InputManager() {}
@@ -58,9 +77,23 @@ namespace MWInput
     {
         mControlsDisabled = disableControls;
 
-        mInputWrapper->setMouseVisible(MWBase::Environment::get().getWindowManager()->getCursorVisible());
+        // In the controller menus, the pointer shows for a while after the mouse was used, whatever else would hide
+        // it, such as a controller's buttons. A menu that lets a stick move the pointer shows it while the stick is
+        // in use.
+        const bool cursorVisible = MWBase::Environment::get().getWindowManager()->getCursorVisible();
+        if (mMouseManager->usesControllerMenus())
+            mMousePointerShown = mMouseManager->menuPointerShown()
+                || (cursorVisible && mControllerManager->joystickLastUsed()
+                    && mControllerManager->gamepadGuiCursorEnabled());
+        else
+            mMousePointerShown = cursorVisible;
+        mInputWrapper->setMouseVisible(mMousePointerShown);
+        // The buttons the mouse pressed count as held for one frame, the last one.
+        mControllerManager->clearPressedMenuButtons();
         mInputWrapper->capture(disableEvents);
         mMouseManager->takeFrameMotion();
+        if (Settings::input().mTouchControls)
+            mTouchManager->drawTouches();
 
         if (disableControls)
         {
@@ -76,6 +109,7 @@ namespace MWInput
         mMouseManager->update(dt);
         mSensorManager->update(dt);
         mActionManager->update(dt);
+        mTouchManager->update(dt);
 
         if (Settings::input().mEnableGyroscope)
         {
@@ -109,8 +143,9 @@ namespace MWInput
         if (guiMode)
             MWBase::Environment::get().getWindowManager()->showCrosshair(false);
 
-        bool isCursorVisible
-            = guiMode && (!mControllerManager->joystickLastUsed() || mControllerManager->gamepadGuiCursorEnabled());
+        // Touch controls tap where they act, so they have no cursor.
+        bool isCursorVisible = guiMode && !Settings::input().mTouchControls
+            && (!mControllerManager->joystickLastUsed() || mControllerManager->gamepadGuiCursorEnabled());
         MWBase::Environment::get().getWindowManager()->setCursorVisible(isCursorVisible);
 
         // What a stick did while a menu kept its events, once the menu is gone; nothing where the controller's input
@@ -158,6 +193,7 @@ namespace MWInput
     void InputManager::processChangedSettings(const Settings::CategorySettingVector& changed)
     {
         mSensorManager->processChangedSettings(changed);
+        updateTouchControls();
     }
 
     bool InputManager::getControlSwitch(std::string_view sw)
@@ -208,6 +244,11 @@ namespace MWInput
     bool InputManager::isControllerButtonPressed(SDL_GamepadButton button) const
     {
         return mControllerManager->isButtonPressed(button);
+    }
+
+    void InputManager::pressControllerMenuButton(SDL_GamepadButton button)
+    {
+        mControllerManager->pressMenuButton(button);
     }
 
     float InputManager::getControllerAxisValue(SDL_GamepadAxis axis) const

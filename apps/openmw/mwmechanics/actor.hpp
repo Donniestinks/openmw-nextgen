@@ -2,6 +2,9 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
+
+#include <osg/Vec3f>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
@@ -23,6 +26,23 @@ namespace MWWorld
 
 namespace MWMechanics
 {
+    /// What an actor is doing to make way for the player, who walks into them. See MakeWay.
+    struct MakeWayState
+    {
+        /// How long the player has been walking into the actor, in seconds.
+        float mPushedTime = 0.f;
+        /// How long the actor has been stepping aside while the player still walks into them, in seconds.
+        float mSteppingTime = 0.f;
+        /// The actor stepped aside since the player last moved away from them.
+        bool mStepped = false;
+        /// Where the actor stood before stepping aside, for someone who stands in one place to walk back to.
+        std::optional<osg::Vec3f> mHome;
+        /// The player is passing through the actor, as there was no room for them to step aside.
+        bool mPlayerSlipsPast = false;
+        /// Whether the physics was last told that the actor and the player pass through each other.
+        bool mPassesPlayer = false;
+    };
+
     /// @brief Holds temporary state for an actor that will be discarded when the actor leaves the scene.
     class Actor
     {
@@ -58,6 +78,8 @@ namespace MWMechanics
             return mEngageCombat.update(duration, MWBase::Environment::get().getWorld()->getPrng());
         }
 
+        MakeWayState& getMakeWay() { return mMakeWay; }
+
         void setPositionAdjusted(bool adjusted) { mPositionAdjusted = adjusted; }
         bool getPositionAdjusted() const { return mPositionAdjusted; }
 
@@ -78,6 +100,7 @@ namespace MWMechanics
         bool mIsTurningToPlayer{ false };
         bool mInvalid{ false };
         bool mPositionAdjusted;
+        MakeWayState mMakeWay;
     };
 
 }

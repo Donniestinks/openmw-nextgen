@@ -1,0 +1,50 @@
+#pragma once
+
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <SDL3/SDL_gamepad.h>
+
+namespace MWGui
+{
+    /// What the loot panel's button hints depend on.
+    struct LootHintState
+    {
+        /// The panel shows the player's own items, to put one into the container.
+        bool mYourItems = false;
+        /// An item is focused. An empty list has none, and then only the hints that don't act on an item show.
+        bool mHasItem = false;
+        /// Taking from this container is stealing, such as from an owned chest or an NPC's pockets.
+        bool mStealing = false;
+        bool mPickpocketing = false;
+        /// The focused item fits a slot, so X can take it and equip it.
+        bool mCanTakeAndEquip = false;
+        /// The container is a dead body, which Back disposes of.
+        bool mCanDisposeCorpse = false;
+        /// The player may put items into the container, which the left stick button switches to.
+        bool mCanPutIn = false;
+    };
+
+    /// The buttons the loot panel hints at, in the order it shows them, each with its label.
+    inline std::vector<std::pair<SDL_GamepadButton, std::string>> lootHints(const LootHintState& state)
+    {
+        std::vector<std::pair<SDL_GamepadButton, std::string>> hints;
+        if (state.mYourItems && state.mHasItem)
+            hints.emplace_back(SDL_GAMEPAD_BUTTON_SOUTH, "#{Interface:LootPutInAction}");
+        else if (state.mHasItem)
+            hints.emplace_back(
+                SDL_GAMEPAD_BUTTON_SOUTH, state.mStealing ? "#{Interface:LootSteal}" : "#{Interface:LootTake}");
+        if (!state.mYourItems && state.mHasItem && !state.mPickpocketing)
+            hints.emplace_back(
+                SDL_GAMEPAD_BUTTON_NORTH, state.mStealing ? "#{Interface:LootStealAll}" : "#{Interface:LootTakeAll}");
+        if (!state.mYourItems && state.mHasItem && state.mCanTakeAndEquip)
+            hints.emplace_back(SDL_GAMEPAD_BUTTON_WEST,
+                state.mStealing ? "#{Interface:LootStealAndEquip}" : "#{Interface:LootTakeAndEquip}");
+        if (!state.mYourItems && state.mCanDisposeCorpse)
+            hints.emplace_back(SDL_GAMEPAD_BUTTON_BACK, "#{Interface:DisposeOfCorpse}");
+        if (!state.mYourItems && state.mCanPutIn)
+            hints.emplace_back(SDL_GAMEPAD_BUTTON_LEFT_STICK, "#{Interface:LootYourItems}");
+        return hints;
+    }
+}

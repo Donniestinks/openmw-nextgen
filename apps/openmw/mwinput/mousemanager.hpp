@@ -56,6 +56,10 @@ namespace MWInput
         bool injectMouseButtonRelease(Uint8 button);
 
         /// By `xMove` and `yMove` in the interface's units.
+        /// Whether the mouse works a controller menu now: controller menus mode is on and one of its menus shows.
+        bool usesControllerMenus() const;
+        /// Whether the controller menus show the mouse pointer: only for a while after the mouse was used in them.
+        bool menuPointerShown() const;
         void injectMouseMove(float xMove, float yMove, float mouseWheelMove);
         void warpMouse();
         void warpMouseToWidget(MyGUI::Widget* widget);
@@ -67,6 +71,24 @@ namespace MWInput
         float getMouseMoveY() const { return mMouseMoveY; }
 
     private:
+        // A left press in controller menus on a target that takes a hold, such as an item in the inventory. It waits
+        // to see whether it becomes a hold before it clicks, since a click acts at once, such as equipping the
+        // selected item, and the hold could no longer start. Positions are in window points.
+        struct HeldPress
+        {
+            std::uint32_t mDownTime = 0;
+            osg::Vec2f mStart;
+            float mFarthest = 0.f;
+            bool mHolding = false;
+        };
+
+        /// The pointer in window points.
+        osg::Vec2f cursorInWindow() const;
+        /// The pointer on the screen, from 0 to 1 with (0, 0) the top left corner.
+        osg::Vec2f cursorOnScreen() const;
+        float pointsPerMm() const;
+        void updateHeldPress();
+
         /// The cursor in the interface's units, which the scale of the moment divides it into.
         osg::Vec2f cursorInInterface() const;
         MyGUI::IntPoint cursorPoint() const;
@@ -77,6 +99,7 @@ namespace MWInput
         BindingsManager* mBindingsManager;
         SDLUtil::InputWrapper* mInputWrapper;
         const MWRender::Renderer& mRenderer;
+        std::optional<HeldPress> mHeldPress;
 
         /// **In the frame's pixels, which no scale moves**: a cursor kept in the interface's units
         /// would point at another widget after the interface is laid out at another scale, until
@@ -92,5 +115,10 @@ namespace MWInput
 
         float mMouseMoveX;
         float mMouseMoveY;
+
+        // How long ago the mouse was moved, clicked or turned in the controller menus, in seconds, or none since they
+        // opened.
+        std::optional<float> mMenuMouseIdle;
+        void menuMouseUsed();
     };
 }

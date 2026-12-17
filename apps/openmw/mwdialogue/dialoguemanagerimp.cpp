@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <list>
 #include <optional>
 #include <sstream>
@@ -39,7 +40,10 @@
 #include <components/interpreter/defines.hpp>
 #include <components/interpreter/interpreter.hpp>
 #include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
+#include <components/vfs/manager.hpp>
+#include <components/vfs/pathutil.hpp>
 
 #include "filter.hpp"
 #include "keywordsearch.hpp"
@@ -65,12 +69,14 @@ namespace MWDialogue
     void DialogueManager::clear()
     {
         mKnownTopics.clear();
+        mHeardAnswers.clear();
         mTalkedTo = false;
         mOriginalDisposition = 0;
         mCurrentDisposition = 0;
         mPermanentDispositionChange = 0;
         mKeywordSearch.clear();
         mKeywordSearchInitialized = false;
+        mPendingLockout.reset();
     }
 
     void DialogueManager::addTopic(const ESM::RefId& topic)
@@ -147,6 +153,7 @@ namespace MWDialogue
         mIsInChoice = false;
         mGoodbye = false;
         mChoices.clear();
+        mPendingLockout.reset();
 
         mActor = actor;
 
@@ -286,6 +293,12 @@ namespace MWDialogue
 
         if (info)
         {
+            if (std::optional<std::string> warning = lockoutWarning(*info))
+            {
+                askBeforeLockout(PendingLockout{ topic, std::nullopt, callback, std::move(*warning) });
+                return;
+            }
+
             std::string_view title;
             if (dialogue.mType == ESM::Dialogue::Persuasion)
             {
@@ -313,7 +326,10 @@ namespace MWDialogue
                 // Make sure the returned DialInfo is from the Dialogue we supplied. If could also be from the Info
                 // refusal group, in which case it should not be added to the journal.
                 if (responseTopic == &dialogue)
+                {
                     MWBase::Environment::get().getJournal()->addTopic(topic, info->mId, mActor);
+                    mHeardAnswers.emplace(dialogue.mId, info->mId);
+                }
             }
 
             mLastTopic = topic;
@@ -354,7 +370,7 @@ namespace MWDialogue
                 if (answer != nullptr)
                 {
                     std::int32_t topicFlags = 0;
-                    if (!inJournal(topicId, answer->mId))
+                    if (!inJournal(topicId, answer->mId) && !mHeardAnswers.contains({ topicId, answer->mId }))
                     {
                         // Does this dialogue contains some actor-specific answer?
                         if (answer->mActor == mActor.getCellRef().getRefId())
@@ -431,6 +447,82 @@ namespace MWDialogue
         return mIsInChoice;
     }
 
+    namespace
+    {
+        Lockouts::Data loadLockouts()
+        {
+            constexpr VFS::Path::NormalizedView path("lockouts.yaml");
+            const VFS::Manager* vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
+            if (!vfs->exists(path))
+                return {};
+            try
+            {
+                const std::string text(std::istreambuf_iterator<char>(*vfs->get(path)), {});
+                return Lockouts::parse(text);
+            }
+            catch (const std::exception& e)
+            {
+                Log(Debug::Error) << "Can't read " << path << ": " << e.what();
+                return {};
+            }
+        }
+    }
+
+    std::optional<std::string> DialogueManager::lockoutWarning(const ESM::DialInfo& info)
+    {
+        if (mLockoutConfirmed || !Settings::game().mWarnBeforeExclusiveChoices || info.mResultScript.empty())
+            return std::nullopt;
+        if (!mLockouts)
+            mLockouts = loadLockouts();
+        const MWWorld::Ptr player = MWMechanics::getPlayer();
+        const MWMechanics::NpcStats& stats = player.getClass().getNpcStats(player);
+        const MWBase::Journal* journal = MWBase::Environment::get().getJournal();
+        return Lockouts::warning(
+            *mLockouts, Lockouts::readEffects(info.mResultScript), mActor.getClass().getPrimaryFaction(mActor),
+            [&](const ESM::RefId& faction) { return stats.isInFaction(faction); },
+            [&](const ESM::RefId& quest) { return journal->getJournalIndex(quest); });
+    }
+
+    void DialogueManager::askBeforeLockout(PendingLockout pending)
+    {
+        MWBase::WindowManager* windowManager = MWBase::Environment::get().getWindowManager();
+        if (pending.mExplained)
+            windowManager->interactiveMessageBox(
+                "#{Interface:" + pending.mWarning + "}\n\n#{Interface:LockoutQuestion}",
+                { "#{Interface:LockoutContinue}", "#{Interface:LockoutNotNow}" });
+        else
+            windowManager->interactiveMessageBox("#{Interface:LockoutMajorChoice}\n\n#{Interface:LockoutQuestion}",
+                { "#{Interface:LockoutContinue}", "#{Interface:LockoutNotNow}", "#{Interface:LockoutExplain}" });
+        mPendingLockout = std::move(pending);
+    }
+
+    bool DialogueManager::isAskingBeforeLockout() const
+    {
+        return mPendingLockout.has_value();
+    }
+
+    void DialogueManager::answerLockout(std::int32_t button)
+    {
+        if (!mPendingLockout)
+            return;
+        PendingLockout pending = std::move(*mPendingLockout);
+        mPendingLockout.reset();
+        if (button == 2 && !pending.mExplained)
+        {
+            pending.mExplained = true;
+            askBeforeLockout(std::move(pending));
+            return;
+        }
+        if (button != 0)
+            return;
+        mLockoutConfirmed = true;
+        if (pending.mAnswer)
+            questionAnswered(*pending.mAnswer, pending.mCallback);
+        else
+            executeTopic(pending.mTopic, pending.mCallback);
+        mLockoutConfirmed = false;
+    }
+
     void DialogueManager::goodbyeSelected()
     {
         // Apply disposition change to NPC's base disposition if we **think** we need to change something
@@ -470,6 +562,14 @@ namespace MWDialogue
                 const auto [responseTopic, info] = filter.search(*dialogue, true);
                 if (info)
                 {
+                    // Declining leaves the choice open.
+                    if (std::optional<std::string> warning = lockoutWarning(*info))
+                    {
+                        askBeforeLockout(PendingLockout{ ESM::RefId(), answer, callback, std::move(*warning) });
+                        mChoice = -1;
+                        return;
+                    }
+
                     const std::string& text = info->mResponse;
                     addTopicsFromText(text);
 

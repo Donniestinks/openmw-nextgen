@@ -30,6 +30,10 @@ namespace ESM
         std::int32_t mDay{}; // time stamp
         std::int32_t mMonth{};
         std::int32_t mDayOfMonth{};
+        // For quest entries: the actor the player was talking to when the entry was added, if any, and the cell the
+        // player was in. Only saves at formats 42 and 43 have them here. Newer saves keep them in ESM::UiState.
+        ESM::RefId mActor;
+        ESM::RefId mCell;
 
         void load(ESMReader& esm);
         void save(ESMWriter& esm) const;

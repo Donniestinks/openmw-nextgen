@@ -28,6 +28,8 @@
 #include <components/widgets/list.hpp>
 
 #include "class.hpp"
+#include "controllerscreen.hpp"
+#include "effectcraftpanel.hpp"
 #include "textcolours.hpp"
 #include "tooltips.hpp"
 
@@ -110,6 +112,8 @@ namespace MWGui
     {
         WindowModal::onOpen();
         center();
+        if (mControllerHandler)
+            hideForPanel();
     }
 
     bool EditEffectDialog::exit()
@@ -383,6 +387,9 @@ namespace MWGui
 
     bool EditEffectDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mControllerHandler)
+            return mControllerHandler(arg);
+
         std::int32_t prevFocus = mControllerFocus;
         mControllerFocus = std::clamp(mControllerFocus, 0, static_cast<std::int32_t>(mButtons.size()) - 1);
         MyGUI::TextBox* button = mButtons[static_cast<std::size_t>(mControllerFocus)];
@@ -604,8 +611,14 @@ namespace MWGui
             mControllerButtons.mB = "#{Interface:Cancel}";
             mControllerButtons.mX = "#{Interface:Buy}";
             mControllerButtons.mR3 = "#{Interface:Info}";
+
+            mPanel = std::make_unique<EffectCraftPanel>(*this);
+            mAddEffectDialog.setControllerHandler(
+                [this](const SDL_GamepadButtonEvent& arg) { return mPanel->onEditorButton(arg); });
         }
     }
+
+    SpellCreationDialog::~SpellCreationDialog() = default;
 
     void SpellCreationDialog::setPtr(const MWWorld::Ptr& actor)
     {
@@ -620,6 +633,10 @@ namespace MWGui
         mPlayerGold->setCaptionWithReplacing(MyGUI::utility::toString(playerGold));
 
         startEditing();
+
+        // The window can open before it learns who makes the spell, so the panel starts over with what it knows now.
+        if (mPanel != nullptr && isVisible())
+            mPanel->show();
     }
 
     void SpellCreationDialog::onCancelButtonClicked(MyGUI::Widget* /*sender*/)
@@ -688,6 +705,29 @@ namespace MWGui
     {
         center();
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mNameEdit);
+        if (mPanel != nullptr)
+        {
+            hideForPanel();
+            mPanel->show();
+        }
+    }
+
+    void SpellCreationDialog::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->hide();
+        // Once the window is closed, rather than hidden under another window, it forgets the spellmaker, as the
+        // container and barter windows do. The spellmaker may be gone by the time the window opens again, and the
+        // window opens before it is given its next one.
+        if (!MWBase::Environment::get().getWindowManager()->containsMode(GM_SpellCreation))
+            resetReference();
+    }
+
+    void SpellCreationDialog::onFrame(float dt)
+    {
+        checkReferenceAvailable();
+        if (mPanel != nullptr)
+            mPanel->onFrame(dt);
     }
 
     void SpellCreationDialog::onReferenceUnavailable()
@@ -742,6 +782,9 @@ namespace MWGui
 
     bool SpellCreationDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+            return mPanel->onControllerButtonEvent(arg);
+
         if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
         {
             onCancelButtonClicked(mCancelButton);

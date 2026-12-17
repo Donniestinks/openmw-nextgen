@@ -25,9 +25,11 @@
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwmechanics/difficultyscaling.hpp>
 #include <apps/openmw/mwmechanics/disease.hpp>
+#include <apps/openmw/mwmechanics/glancingblows.hpp>
 #include <apps/openmw/mwmechanics/inventory.hpp>
 #include <apps/openmw/mwmechanics/movement.hpp>
 #include <apps/openmw/mwmechanics/npcstats.hpp>
+#include <apps/openmw/mwmechanics/runspeed.hpp>
 #include <apps/openmw/mwmechanics/setbaseaisetting.hpp>
 #include <apps/openmw/mwmechanics/spellcasting.hpp>
 #include <apps/openmw/mwmechanics/weapontype.hpp>
@@ -582,7 +584,11 @@ namespace MWClass
             MWBase::Environment::get().getWindowManager()->setEnemy(victim);
 
         float damage = 0.0f;
-        if (!success)
+        // A glancing blow does a small share of a hit's damage, without the skill progress, critical strike or
+        // enchantment of a hit.
+        const bool glancing
+            = MWMechanics::isGlancingBlow(success, ptr == MWMechanics::getPlayer(), Settings::game().mGlancingBlows);
+        if (!success && !glancing)
         {
             MWBase::Environment::get().getLuaManager()->onHit(ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength,
                 attackWindUp, damage, false, hitPosition, false, MWMechanics::DamageSourceType::Melee);
@@ -606,6 +612,8 @@ namespace MWClass
                 damage = static_cast<float>(attack[0]) + (static_cast<float>((attack[1] - attack[0])) * attackStrength);
             }
             MWMechanics::adjustWeaponDamage(damage, weapon, ptr);
+            if (glancing)
+                damage *= MWMechanics::sGlancingBlowDamageShare;
             MWMechanics::reduceWeaponCondition(damage, true, weapon, ptr);
             MWMechanics::resistNormalWeapon(victim, ptr, weapon, damage);
             MWMechanics::applyWerewolfDamageMult(victim, weapon, damage);
@@ -614,12 +622,14 @@ namespace MWClass
         else
         {
             MWMechanics::getHandToHandDamage(ptr, victim, damage, healthdmg, attackStrength);
+            if (glancing)
+                damage *= MWMechanics::sGlancingBlowDamageShare;
         }
 
         MWBase::World* world = MWBase::Environment::get().getWorld();
         const MWWorld::Store<ESM::GameSetting>& store = world->getStore().get<ESM::GameSetting>();
 
-        if (ptr == MWMechanics::getPlayer())
+        if (ptr == MWMechanics::getPlayer() && !glancing)
         {
             ESM::RefId weapskill = ESM::Skill::HandToHand;
             if (!weapon.isEmpty())
@@ -645,10 +655,13 @@ namespace MWClass
         if (othercls.getCreatureStats(victim).getKnockedDown())
             damage *= store.find("fCombatKODamageMult")->mValue.getFloat();
 
-        // Apply "On hit" enchanted weapons
-        MWMechanics::applyOnStrikeEnchantment(ptr, victim, weapon, hitPosition);
+        if (!glancing)
+        {
+            // Apply "On hit" enchanted weapons
+            MWMechanics::applyOnStrikeEnchantment(ptr, victim, weapon, hitPosition);
 
-        MWMechanics::applyElementalShields(ptr, victim);
+            MWMechanics::applyElementalShields(ptr, victim);
+        }
 
         if (MWMechanics::blockMeleeAttack(ptr, victim, weapon, damage, attackStrength))
             damage = 0;
@@ -1352,16 +1365,22 @@ namespace MWClass
         MWMechanics::modifyBaseInventory<ESM::NPC>(actorId, itemId, amount);
     }
 
-    float Npc::getWalkSpeed(const MWWorld::Ptr& ptr) const
+    float Npc::getUnloadedWalkSpeed(const MWWorld::Ptr& ptr) const
     {
         const GMST& gmst = getGmst();
         const MWMechanics::NpcStats& stats = getNpcStats(ptr);
+        return gmst.fMinWalkSpeed->mValue.getFloat()
+            + 0.01f * stats.getAttribute(ESM::Attribute::Speed).getModified()
+            * (gmst.fMaxWalkSpeed->mValue.getFloat() - gmst.fMinWalkSpeed->mValue.getFloat());
+    }
+
+    float Npc::getWalkSpeed(const MWWorld::Ptr& ptr) const
+    {
+        const GMST& gmst = getGmst();
         const float normalizedEncumbrance = getNormalizedEncumbrance(ptr);
         const bool sneaking = MWBase::Environment::get().getMechanicsManager()->isSneaking(ptr);
 
-        float walkSpeed = gmst.fMinWalkSpeed->mValue.getFloat()
-            + 0.01f * stats.getAttribute(ESM::Attribute::Speed).getModified()
-                * (gmst.fMaxWalkSpeed->mValue.getFloat() - gmst.fMinWalkSpeed->mValue.getFloat());
+        float walkSpeed = getUnloadedWalkSpeed(ptr);
         walkSpeed *= 1.0f - gmst.fEncumberedMoveEffect->mValue.getFloat() * normalizedEncumbrance;
         walkSpeed = std::max(0.0f, walkSpeed);
         if (sneaking)
@@ -1373,9 +1392,16 @@ namespace MWClass
     float Npc::getRunSpeed(const MWWorld::Ptr& ptr) const
     {
         const GMST& gmst = getGmst();
-        return getWalkSpeed(ptr)
-            * (0.01f * getSkill(ptr, ESM::Skill::Athletics) * gmst.fAthleticsRunBonus->mValue.getFloat()
-                + gmst.fBaseRunMultiplier->mValue.getFloat());
+        const float runMultiplier
+            = 0.01f * getSkill(ptr, ESM::Skill::Athletics) * gmst.fAthleticsRunBonus->mValue.getFloat()
+            + gmst.fBaseRunMultiplier->mValue.getFloat();
+        if (!Settings::game().mMinimumRunSpeed || ptr != MWMechanics::getPlayer()
+            || MWBase::Environment::get().getMechanicsManager()->isSneaking(ptr))
+            return getWalkSpeed(ptr) * runMultiplier;
+        const float loadFactor
+            = std::max(0.0f, 1.0f - gmst.fEncumberedMoveEffect->mValue.getFloat() * getNormalizedEncumbrance(ptr));
+        return MWMechanics::runSpeedWithMinimum(getUnloadedWalkSpeed(ptr) * runMultiplier, loadFactor,
+            gmst.fMinWalkSpeed->mValue.getFloat(), gmst.fBaseRunMultiplier->mValue.getFloat());
     }
 
     float Npc::getSwimSpeed(const MWWorld::Ptr& ptr) const

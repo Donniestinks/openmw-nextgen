@@ -466,6 +466,9 @@ namespace MWWorld
         /// @param cursor Y (relative 0-1)
         /// @param number of objects to place
 
+        MWWorld::Ptr placeObjectAt(
+            const MWWorld::Ptr& object, const ESM::Position& pos, std::int32_t amount, bool copy = true) override;
+
         MWWorld::Ptr dropObjectOnGround(
             const MWWorld::Ptr& actor, const MWWorld::Ptr& object, std::int32_t amount, bool copy = true) override;
         ///< copy and place an object into the gameworld at the given actor's position
@@ -548,6 +551,8 @@ namespace MWWorld
             const osg::Vec3f& from, const osg::Vec3f& dir, float maxDist, bool includeWater = false) override;
 
         void enableActorCollision(const MWWorld::Ptr& actor, bool enable) override;
+
+        void setActorPassesPlayer(const MWWorld::Ptr& actor, bool passes) override;
 
         std::int32_t canRest() const override;
         ///< check if the player is allowed to rest

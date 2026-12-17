@@ -75,3 +75,9 @@ headBobbing_heightDescription: "The amplitude of the head bobbing (default: 3.0)
 headBobbing_roll: "Max Roll Angle"
 headBobbing_rollDescription: "The maximum roll angle in degrees (default: 0.2)."
 
+dialogueSettings: "Conversations"
+
+dialogueFraming: "Frame the NPC in conversations"
+dialogueFramingDescription: |
+    In controller menus mode and first person, turns the camera so the NPC's face sits above the dialogue panel, and
+    back when the conversation ends. It stays off while Dynamic Actors is loaded, which aims the camera itself.

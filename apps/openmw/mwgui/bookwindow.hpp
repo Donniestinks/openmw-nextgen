@@ -1,10 +1,12 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/widgets/imagebutton.hpp>
 
+#include "readingpanel.hpp"
 #include "windowbase.hpp"
 
 namespace MWGui
@@ -13,6 +15,11 @@ namespace MWGui
     {
     public:
         BookWindow();
+        ~BookWindow() override;
+
+        void onOpen() override;
+        void onClose() override;
+        void onFrame(float duration) override;
 
         void setPtr(const MWWorld::Ptr& book) override;
         void setInventoryAllowed(bool allowed);
@@ -60,6 +67,10 @@ namespace MWGui
 
         bool mTakeButtonShow;
         bool mTakeButtonAllowed;
+
+        // In controller menus mode, the text shows in a panel in the style of the controller screens instead.
+        std::unique_ptr<ReadingPanel> mPanel;
+        void showPanel();
     };
 
 }

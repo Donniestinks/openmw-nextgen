@@ -1,10 +1,12 @@
 #include "scalinglayer.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 
 #include <MyGUI_RenderManager.h>
+#include <MyGUI_StringUtility.h>
 
 namespace MyGUIPlatform
 {
@@ -124,7 +126,51 @@ namespace MyGUIPlatform
 
     void ScalingLayer::resizeView(const MyGUI::IntSize& /*viewSize*/)
     {
-        // do nothing
+        // A fixed-size layer keeps its size. A fixed-height layer follows the screen's aspect ratio.
+        if (mFixedHeight > 0)
+            updateFixedHeightViewSize();
+    }
+
+    void ScalingLayer::setFixedHeight(std::int32_t height)
+    {
+        mFixedHeight = height;
+        if (mFixedHeight > 0)
+            updateFixedHeightViewSize();
+    }
+
+    void ScalingLayer::updateFixedHeightViewSize()
+    {
+        const MyGUI::IntSize globalViewSize = MyGUI::RenderManager::getInstance().getViewSize();
+        if (globalViewSize.height <= 0)
+            return;
+        mViewSize = fixedHeightViewSize(globalViewSize, mFixedHeight);
+    }
+
+    MyGUI::IntCoord ScalingLayer::layerToScreenCoords(const MyGUI::IntCoord& coord) const
+    {
+        return layerToScreen(
+            coord, mViewSize, MyGUI::RenderManager::getInstance().getViewSize(), getScaleFactor(mViewSize));
+    }
+
+    MyGUI::IntSize fixedHeightViewSize(const MyGUI::IntSize& screen, std::int32_t height)
+    {
+        return MyGUI::IntSize(
+            static_cast<std::int32_t>(std::lround(screen.width * static_cast<double>(height) / screen.height)), height);
+    }
+
+    MyGUI::IntCoord layerToScreen(
+        const MyGUI::IntCoord& coord, const MyGUI::IntSize& layer, const MyGUI::IntSize& screen, float scale)
+    {
+        const auto toScreen = [scale](std::int32_t value, std::int32_t layerSize, std::int32_t screenSize) {
+            return static_cast<std::int32_t>(
+                std::lround((static_cast<float>(value) - static_cast<float>(layerSize) / 2.f) * scale
+                    + static_cast<float>(screenSize) / 2.f));
+        };
+        const std::int32_t left = toScreen(coord.left, layer.width, screen.width);
+        const std::int32_t top = toScreen(coord.top, layer.height, screen.height);
+        const std::int32_t right = toScreen(coord.right(), layer.width, screen.width);
+        const std::int32_t bottom = toScreen(coord.bottom(), layer.height, screen.height);
+        return MyGUI::IntCoord(left, top, right - left, bottom - top);
     }
 
     void ScalingLayer::deserialization(MyGUI::xml::ElementPtr node, MyGUI::Version version)
@@ -142,6 +188,10 @@ namespace MyGUIPlatform
                 if (key == "Size")
                 {
                     mViewSize = MyGUI::IntSize::parse(value);
+                }
+                else if (key == "Height")
+                {
+                    setFixedHeight(MyGUI::utility::parseInt(value));
                 }
             }
         }

@@ -12,6 +12,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -91,10 +92,15 @@ namespace Gui
 namespace MWGui
 {
     class HUD;
+    class QuestMarkers;
     class MapWindow;
     class MainMenu;
     class StatsWindow;
     class InventoryWindow;
+    class InventoryScreen;
+    class MagicScreen;
+    class StatsScreen;
+    class JournalScreen;
     struct JournalWindow;
     class TextInputDialog;
     class InfoBoxDialog;
@@ -119,7 +125,6 @@ namespace MWGui
     class JailScreen;
     class KeyboardNavigation;
     class ItemTransfer;
-    class ControllerButtonsOverlay;
     class InventoryTabsOverlay;
 
     class WindowManager : public MWBase::WindowManager
@@ -144,6 +149,7 @@ namespace MWGui
         /// @note This method will block until the video finishes playing
         /// (and will continually update the window while doing so)
         void playVideo(std::string_view name, bool allowSkipping, bool overrideSounds = true) override;
+        bool skipVideo() override;
 
         /// Warning: do not use MyGUI::InputManager::setKeyFocusWidget directly. Instead use this.
         void setKeyFocusWidget(MyGUI::Widget* widget) override;
@@ -182,10 +188,14 @@ namespace MWGui
 
         /// \todo investigate, if we really need to expose every single lousy UI element to the outside world
         MWGui::InventoryWindow* getInventoryWindow() override;
+        MWGui::QuickKeysMenu* getQuickKeysMenu() override;
         MWGui::CountDialog* getCountDialog() override;
         MWGui::ConfirmationDialog* getConfirmationDialog() override;
         MWGui::TradeWindow* getTradeWindow() override;
         MWGui::HUD* getHud() override;
+        MWGui::QuestMarkers* getQuestMarkers() override;
+        void setModLevelProgress(std::optional<ModLevelProgress> progress) override { mModLevelProgress = progress; }
+        std::optional<ModLevelProgress> getModLevelProgress() const override { return mModLevelProgress; }
         MWGui::PostProcessorHud* getPostProcessorHud() override;
         std::vector<MWGui::WindowBase*> getGuiModeWindows(GuiMode mode) override;
 
@@ -229,7 +239,6 @@ namespace MWGui
         // sets the visibility of the hud health/magicka/stamina bars
         void setHMSVisibility(bool visible) override;
         // sets the visibility of the hud minimap
-        void setMinimapVisibility(bool visible) override;
         void setWeaponVisibility(bool visible) override;
         void setSpellVisibility(bool visible) override;
         void setSneakVisibility(bool visible) override;
@@ -312,6 +321,8 @@ namespace MWGui
         MWWorld::Ptr getWatchedActor() const override;
 
         void executeInConsole(const std::filesystem::path& path) override;
+        void executeConsoleCommand(const std::string& command) override;
+        void setConsolePrintListener(std::function<void(const std::string&, std::string_view)> listener) override;
 
         void enableRest() override { mRestAllowed = true; }
         bool getRestEnabled() override;
@@ -414,6 +425,7 @@ namespace MWGui
         WindowBase* getActiveControllerWindow() override;
         std::int32_t getControllerMenuHeight() override;
         void cycleActiveControllerWindow(bool next) override;
+        void controllerTriggerPressed(bool right) override;
         void setActiveControllerWindow(GuiMode mode, std::size_t activeIndex) override;
         bool getControllerTooltipVisible() const override { return mControllerTooltipVisible; }
         void setControllerTooltipVisible(bool visible) override;
@@ -421,6 +433,7 @@ namespace MWGui
         void setControllerTooltipEnabled(bool enabled) override;
         void restoreControllerTooltips() override;
         void updateControllerButtonsOverlay() override;
+        void setPlacingItem(bool placing) override;
 
         // Used in Lua bindings
         const std::vector<GuiMode>& getGuiModeStack() const override { return mGuiModes; }
@@ -456,6 +469,8 @@ namespace MWGui
         // Markers placed manually by the player. Must be shared between both map views (the HUD map and the map
         // window).
         CustomMarkerCollection mCustomMarkers;
+        std::unique_ptr<QuestMarkers> mQuestMarkers;
+        std::optional<ModLevelProgress> mModLevelProgress;
 
         HUD* mHud;
         MapWindow* mMap;
@@ -468,6 +483,11 @@ namespace MWGui
         std::unique_ptr<DragAndDrop> mDragAndDrop;
         std::unique_ptr<ItemTransfer> mItemTransfer;
         InventoryWindow* mInventoryWindow;
+        // Replaces the inventory window in the inventory tabs, in controller menus mode
+        InventoryScreen* mInventoryScreen = nullptr;
+        MagicScreen* mMagicScreen = nullptr;
+        StatsScreen* mStatsScreen = nullptr;
+        JournalScreen* mJournalScreen = nullptr;
         ScrollWindow* mScrollWindow;
         BookWindow* mBookWindow;
         CountDialog* mCountDialog;
@@ -481,6 +501,8 @@ namespace MWGui
         std::unique_ptr<SoulgemDialog> mSoulgemDialog;
         MyGUI::ImageBox* mVideoBackground;
         VideoWidget* mVideoWidget;
+        /// Whether a video plays that the player can skip.
+        bool mSkippableVideo = false;
         ScreenFader* mWerewolfFader;
         ScreenFader* mBlindnessFader;
         ScreenFader* mHitFader;
@@ -489,7 +511,6 @@ namespace MWGui
         PostProcessorHud* mPostProcessorHud;
         JailScreen* mJailScreen;
         ContainerWindow* mContainerWindow;
-        ControllerButtonsOverlay* mControllerButtonsOverlay;
         InventoryTabsOverlay* mInventoryTabsOverlay;
 
         std::vector<std::unique_ptr<WindowBase>> mWindows;
@@ -537,6 +558,7 @@ namespace MWGui
         bool mControllerTooltipVisible = false;
         // User preference for tooltips (persists across mouse/controller switches)
         bool mControllerTooltipEnabled = false;
+        bool mPlacingItem = false;
 
         void reapplyActiveControllerWindow();
 

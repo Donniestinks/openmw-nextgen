@@ -70,8 +70,8 @@
 #include "confirmationdialog.hpp"
 #include "console.hpp"
 #include "container.hpp"
-#include "controllerbuttonsoverlay.hpp"
 #include "controllers.hpp"
+#include "controllerscreen.hpp"
 #include "countdialog.hpp"
 #include "cursor.hpp"
 #include "debugwindow.hpp"
@@ -79,6 +79,7 @@
 #include "enchantingdialog.hpp"
 #include "exposedwindow.hpp"
 #include "hud.hpp"
+#include "inventoryscreen.hpp"
 #include "inventorytabsoverlay.hpp"
 #include "inventorywindow.hpp"
 #include "itemchargeview.hpp"
@@ -86,14 +87,18 @@
 #include "itemview.hpp"
 #include "itemwidget.hpp"
 #include "jailscreen.hpp"
+#include "journalscreen.hpp"
 #include "journalviewmodel.hpp"
 #include "journalwindow.hpp"
 #include "keyboardnavigation.hpp"
 #include "levelupdialog.hpp"
 #include "loadingscreen.hpp"
+#include "magicscreen.hpp"
 #include "mainmenu.hpp"
+#include "menutabs.hpp"
 #include "merchantrepair.hpp"
 #include "postprocessorhud.hpp"
+#include "questmarkers.hpp"
 #include "quickkeysmenu.hpp"
 #include "recharge.hpp"
 #include "repair.hpp"
@@ -104,6 +109,7 @@
 #include "spellbuyingwindow.hpp"
 #include "spellview.hpp"
 #include "spellwindow.hpp"
+#include "statsscreen.hpp"
 #include "statswindow.hpp"
 #include "tradewindow.hpp"
 #include "trainingwindow.hpp"
@@ -169,7 +175,6 @@ namespace MWGui
         , mPostProcessorHud(nullptr)
         , mJailScreen(nullptr)
         , mContainerWindow(nullptr)
-        , mControllerButtonsOverlay(nullptr)
         , mInventoryTabsOverlay(nullptr)
         , mTranslationDataStorage(translationDataStorage)
         , mInputBlocker(nullptr)
@@ -231,7 +236,7 @@ namespace MWGui
             "Resource", "ResourceImageSetPointer");
         MyGUI::FactoryManager::getInstance().registerFactory<AutoSizedResourceSkin>(
             "Resource", "AutoSizedResourceSkin");
-        MyGUI::ResourceManager::getInstance().load("core.xml");
+        MyGUI::ResourceManager::getInstance().load("mm_core.xml");
 
         const bool keyboardNav = Settings::gui().mKeyboardNavigation;
         mKeyboardNavigation = std::make_unique<KeyboardNavigation>();
@@ -302,7 +307,8 @@ namespace MWGui
         mWindows.push_back(std::move(menu));
 
         mLocalMapRender = MWBase::Environment::get().getWorld()->getRenderingManager()->createLocalMap();
-        auto map = std::make_unique<MapWindow>(mCustomMarkers, mDragAndDrop.get(), mLocalMapRender.get(), mWorkQueue);
+        auto map = std::make_unique<MapWindow>(
+            mCustomMarkers, mDragAndDrop.get(), mLocalMapRender.get(), mWorkQueue, mCfgMgr.getUserDataPath());
         mMap = map.get();
         mWindows.push_back(std::move(map));
         mMap->renderGlobalMap();
@@ -322,7 +328,34 @@ namespace MWGui
         mWindows.push_back(std::move(spellWindow));
         trackWindow(mSpellWindow, makeSpellsWindowSettingValues());
 
-        mGuiModeStates[GM_Inventory] = GuiModeState({ mMap, mInventoryWindow, mSpellWindow, mStatsWindow });
+        // In controller menus mode, the inventory, magic and stats tabs show full screen menus, and the journal is a
+        // tab beside them. The inventory window still handles using items, and the container and barter screens. The
+        // spell window still handles cycling through spells during play.
+        if (Settings::gui().mControllerMenus)
+        {
+            auto inventoryScreen = std::make_unique<InventoryScreen>();
+            mInventoryScreen = inventoryScreen.get();
+            mWindows.push_back(std::move(inventoryScreen));
+            auto magicScreen = std::make_unique<MagicScreen>();
+            mMagicScreen = magicScreen.get();
+            mWindows.push_back(std::move(magicScreen));
+            auto statsScreen = std::make_unique<StatsScreen>();
+            mStatsScreen = statsScreen.get();
+            mWindows.push_back(std::move(statsScreen));
+            auto journalScreen = std::make_unique<JournalScreen>();
+            mJournalScreen = journalScreen.get();
+            mWindows.push_back(std::move(journalScreen));
+        }
+        WindowBase* inventoryTab = mInventoryScreen != nullptr ? static_cast<WindowBase*>(mInventoryScreen)
+                                                               : static_cast<WindowBase*>(mInventoryWindow);
+        WindowBase* magicTab
+            = mMagicScreen != nullptr ? static_cast<WindowBase*>(mMagicScreen) : static_cast<WindowBase*>(mSpellWindow);
+        WindowBase* statsTab
+            = mStatsScreen != nullptr ? static_cast<WindowBase*>(mStatsScreen) : static_cast<WindowBase*>(mStatsWindow);
+        if (mJournalScreen != nullptr)
+            mGuiModeStates[GM_Inventory] = GuiModeState({ mMap, inventoryTab, magicTab, statsTab, mJournalScreen });
+        else
+            mGuiModeStates[GM_Inventory] = GuiModeState({ mMap, inventoryTab, magicTab, statsTab });
         mGuiModeStates[GM_None] = GuiModeState({ mMap, mInventoryWindow, mSpellWindow, mStatsWindow });
 
         auto tradeWindow = std::make_unique<TradeWindow>();
@@ -366,6 +399,7 @@ namespace MWGui
         trackWindow(mContainerWindow, makeContainerWindowSettingValues());
         mGuiModeStates[GM_Container] = GuiModeState({ mContainerWindow, mInventoryWindow });
 
+        mQuestMarkers = std::make_unique<QuestMarkers>();
         auto hud = std::make_unique<HUD>(mCustomMarkers, mDragAndDrop.get(), mLocalMapRender.get());
         mHud = hud.get();
         mWindows.push_back(std::move(hud));
@@ -485,10 +519,6 @@ namespace MWGui
         mWindows.push_back(std::move(postProcessorHud));
         trackWindow(mPostProcessorHud, makePostprocessorWindowSettingValues());
 
-        auto controllerButtonsOverlay = std::make_unique<ControllerButtonsOverlay>();
-        mControllerButtonsOverlay = controllerButtonsOverlay.get();
-        mWindows.push_back(std::move(controllerButtonsOverlay));
-
         auto inventoryTabsOverlay = std::make_unique<InventoryTabsOverlay>();
         mInventoryTabsOverlay = inventoryTabsOverlay.get();
         mWindows.push_back(std::move(inventoryTabsOverlay));
@@ -601,7 +631,17 @@ namespace MWGui
         if (!mMap)
             return; // UI not created yet
 
-        mHud->setVisible(mHudEnabled && !loading);
+        // In controller menus mode, conversations, looting, the merchant services, sharing with a companion, the
+        // level up, reading and the pause menu show over the world without the HUD.
+        const bool controllerOverlay = Settings::gui().mControllerMenus
+            && (getMode() == GM_Dialogue || getMode() == GM_Container || getMode() == GM_Barter
+                || getMode() == GM_SpellBuying || getMode() == GM_Training || getMode() == GM_Travel
+                || getMode() == GM_MerchantRepair || getMode() == GM_Levelup || getMode() == GM_Book
+                || getMode() == GM_Scroll || getMode() == GM_Companion
+                || (getMode() == GM_MainMenu
+                    && MWBase::Environment::get().getStateManager()->getState()
+                        == MWBase::StateManager::State_Running));
+        mHud->setVisible(mHudEnabled && !loading && !controllerOverlay);
         mToolTips->setVisible(mHudEnabled && !loading);
 
         // A refit under a load, drawn once the load's cells stand.
@@ -624,7 +664,6 @@ namespace MWGui
             setKeyFocusWidget(nullptr);
 
         // Icons of forced hidden windows are displayed
-        setMinimapVisibility((mAllowed & GW_Map) && (!mMap->pinned() || (mForceHidden & GW_Map)));
         setWeaponVisibility(
             (mAllowed & GW_Inventory) && (!mInventoryWindow->pinned() || (mForceHidden & GW_Inventory)));
         setSpellVisibility((mAllowed & GW_Magic) && (!mSpellWindow->pinned() || (mForceHidden & GW_Magic)));
@@ -642,14 +681,17 @@ namespace MWGui
                 && !(mForceHidden & GW_Inventory) && (mAllowed & GW_Inventory));
             mSpellWindow->setVisible(
                 mSpellWindow->pinned() && !isConsoleMode() && !(mForceHidden & GW_Magic) && (mAllowed & GW_Magic));
+            if (mInventoryScreen != nullptr)
+                mInventoryScreen->setVisible(false);
+            if (mMagicScreen != nullptr)
+                mMagicScreen->setVisible(false);
+            if (mStatsScreen != nullptr)
+                mStatsScreen->setVisible(false);
+            if (mJournalScreen != nullptr)
+                mJournalScreen->setVisible(false);
 
-            if (Settings::gui().mControllerMenus)
-            {
-                if (mControllerButtonsOverlay)
-                    mControllerButtonsOverlay->setVisible(false);
-                if (mInventoryTabsOverlay)
-                    mInventoryTabsOverlay->setVisible(false);
-            }
+            if (Settings::gui().mControllerMenus && mInventoryTabsOverlay)
+                mInventoryTabsOverlay->setVisible(false);
             return;
         }
         else if (getMode() != GM_Inventory)
@@ -658,8 +700,19 @@ namespace MWGui
             mStatsWindow->setVisible(false);
             mSpellWindow->setVisible(false);
             mHud->setDrowningBarVisible(false);
+            // In controller menus mode, the loot, barter and companion panels show without the player's inventory
+            // window.
             mInventoryWindow->setVisible(
-                getMode() == GM_Container || getMode() == GM_Barter || getMode() == GM_Companion);
+                (getMode() == GM_Container || getMode() == GM_Barter || getMode() == GM_Companion)
+                && !Settings::gui().mControllerMenus);
+            if (mInventoryScreen != nullptr)
+                mInventoryScreen->setVisible(false);
+            if (mMagicScreen != nullptr)
+                mMagicScreen->setVisible(false);
+            if (mStatsScreen != nullptr)
+                mStatsScreen->setVisible(false);
+            if (mJournalScreen != nullptr)
+                mJournalScreen->setVisible(false);
         }
 
         GuiMode mode = mGuiModes.back();
@@ -674,9 +727,29 @@ namespace MWGui
             // windows we are allowed to show (the 'allowed' var.)
             std::int32_t eff = mShown & mAllowed & ~mForceHidden;
             mMap->setVisible(eff & GW_Map);
-            mInventoryWindow->setVisible(eff & GW_Inventory);
-            mSpellWindow->setVisible(eff & GW_Magic);
-            mStatsWindow->setVisible(eff & GW_Stats);
+            mInventoryWindow->setVisible(mInventoryScreen == nullptr && (eff & GW_Inventory));
+            mSpellWindow->setVisible(mMagicScreen == nullptr && (eff & GW_Magic));
+            mStatsWindow->setVisible(mStatsScreen == nullptr && (eff & GW_Stats));
+
+            // The controller menus' screens stand in for the windows, so a window that Lua hides hides its screen.
+            std::int32_t hiddenByLua = GW_None;
+            if (mInventoryWindow->isDisabledByLua())
+                hiddenByLua |= GW_Inventory;
+            if (mSpellWindow->isDisabledByLua())
+                hiddenByLua |= GW_Magic;
+            if (mStatsWindow->isDisabledByLua())
+                hiddenByLua |= GW_Stats;
+            if (mMap->isDisabledByLua())
+                hiddenByLua |= GW_Map;
+            const MenuTabs tabs = shownMenuTabs(eff, hiddenByLua, getJournalAllowed());
+            if (mInventoryScreen != nullptr)
+                mInventoryScreen->setVisible(tabs.mInventory);
+            if (mMagicScreen != nullptr)
+                mMagicScreen->setVisible(tabs.mMagic);
+            if (mStatsScreen != nullptr)
+                mStatsScreen->setVisible(tabs.mStats);
+            if (mJournalScreen != nullptr)
+                mJournalScreen->setVisible(tabs.mJournal);
         }
 
         updateControllerButtonsOverlay();
@@ -755,6 +828,9 @@ namespace MWGui
                 mKeyboardNavigation->onFrame();
                 mMessageBoxManager->onFrame(dt);
                 MWBase::Environment::get().getInputManager()->update(dt, true, false);
+                // The mouse's actions run here too, while the message box they were for still exists. Left for the
+                // next update, they would outlive it, because the box is gone by then.
+                ControllerUi::runPointerActions();
 
                 if (!mWindowVisible)
                     mRenderer.skipGuiFrame();
@@ -906,6 +982,16 @@ namespace MWGui
             setActiveControllerWindow(mode, activeIndex);
     }
 
+    void WindowManager::controllerTriggerPressed(bool right)
+    {
+        if (!Settings::gui().mControllerMenus)
+            return;
+        WindowBase* active = getActiveControllerWindow();
+        if (active != nullptr && active->isVisible() && active->onControllerTrigger(right))
+            return;
+        cycleActiveControllerWindow(right);
+    }
+
     void WindowManager::reapplyActiveControllerWindow()
     {
         if (!Settings::gui().mControllerMenus || mGuiModes.empty())
@@ -954,6 +1040,8 @@ namespace MWGui
 
     void WindowManager::update(float frameDuration)
     {
+        // The mouse's actions run first, while the message boxes they were for still exist.
+        ControllerUi::runPointerActions();
         handleScheduledMessageBoxes();
 
         bool gameRunning
@@ -961,6 +1049,8 @@ namespace MWGui
 
         if (gameRunning)
             updateMap();
+        if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_Running)
+            mQuestMarkers->update(frameDuration);
 
         if (!mGuiModes.empty())
         {
@@ -1012,9 +1102,6 @@ namespace MWGui
         if (isSettingsWindowVisible())
             mSettingsWindow->onFrame(frameDuration);
 
-        if (mControllerButtonsOverlay && mControllerButtonsOverlay->isVisible())
-            mControllerButtonsOverlay->onFrame(frameDuration);
-
         if (mInventoryTabsOverlay && mInventoryTabsOverlay->isVisible())
             mInventoryTabsOverlay->onFrame(frameDuration);
 
@@ -1059,6 +1146,8 @@ namespace MWGui
         mDragAndDrop->onFrame();
 
         mHud->onFrame(frameDuration);
+
+        mLoadingScreen->updateSaveNotice(frameDuration);
 
         mPostProcessorHud->onFrame(frameDuration);
 
@@ -1115,11 +1204,6 @@ namespace MWGui
     void WindowManager::setHMSVisibility(bool visible)
     {
         mHud->setHmsVisible(visible);
-    }
-
-    void WindowManager::setMinimapVisibility(bool visible)
-    {
-        mHud->setMinimapVisible(visible);
     }
 
     bool WindowManager::toggleFogOfWar()
@@ -1275,6 +1359,8 @@ namespace MWGui
 
             else if (setting.first == "Video" && setting.second == "vsync mode")
                 mRenderer.setVSync(Settings::video().mVsyncMode);
+            else if (setting.first == "HUD" && setting.second == "size")
+                mHud->updateSize();
         }
 
         if (changeRes)
@@ -1478,6 +1564,15 @@ namespace MWGui
 
     void WindowManager::pushGuiMode(GuiMode mode, const MWWorld::Ptr& arg, bool force)
     {
+        // In controller menus mode, the journal is a tab of the menus, so opening the journal opens the menus on it.
+        if (mode == GM_Journal && mJournalScreen != nullptr)
+        {
+            const std::vector<WindowBase*>& tabs = mGuiModeStates[GM_Inventory].mWindows;
+            mActiveControllerWindows[GM_Inventory]
+                = static_cast<std::size_t>(std::find(tabs.begin(), tabs.end(), mJournalScreen) - tabs.begin());
+            mode = GM_Inventory;
+        }
+
         if (mode == GM_Inventory && mAllowed == GW_None)
             return;
 
@@ -1526,10 +1621,14 @@ namespace MWGui
             }
             else
             {
-                // Activate first visible window. This needs to be called after updateVisible.
-                if (mActiveControllerWindows[mode] != 0)
-                    mActiveControllerWindows[mode] = mActiveControllerWindows[mode] - 1;
-                cycleActiveControllerWindow(true);
+                // Return to the window that was active when this mode was last open, or the next visible one if
+                // that one is hidden now. This needs to be called after updateVisible.
+                const std::size_t remembered = mActiveControllerWindows[mode];
+                const std::vector<WindowBase*>& windows = mGuiModeStates[mode].mWindows;
+                if (remembered < windows.size() && windows[remembered]->isVisible())
+                    setActiveControllerWindow(mode, remembered);
+                else
+                    cycleActiveControllerWindow(true);
             }
         }
     }
@@ -1617,6 +1716,7 @@ namespace MWGui
         mSelectedSpell = spellId;
         mSelectedEnchantItem = MWWorld::Ptr();
         mHud->setSelectedSpell(spellId, successChancePercent);
+        MWBase::Environment::get().getWorld()->getPlayer().addRecentSpell(spellId);
 
         const ESM::Spell* spell = mStore->get<ESM::Spell>().find(spellId);
 
@@ -1627,6 +1727,7 @@ namespace MWGui
     {
         mSelectedEnchantItem = item;
         mSelectedSpell = ESM::RefId();
+        MWBase::Environment::get().getWorld()->getPlayer().addRecentSpell(item.getCellRef().getRefId());
         const ESM::Enchantment* ench = mStore->get<ESM::Enchantment>().find(item.getClass().getEnchantment(item));
 
         auto chargePercent = static_cast<std::int32_t>(item.getCellRef().getNormalizedEnchantmentCharge(*ench) * 100);
@@ -1718,6 +1819,16 @@ namespace MWGui
         mConsole->executeFile(path);
     }
 
+    void WindowManager::executeConsoleCommand(const std::string& command)
+    {
+        mConsole->execute(command);
+    }
+
+    void WindowManager::setConsolePrintListener(std::function<void(const std::string&, std::string_view)> listener)
+    {
+        mConsole->setPrintListener(std::move(listener));
+    }
+
     std::vector<MWGui::WindowBase*> WindowManager::getGuiModeWindows(GuiMode mode)
     {
         return mGuiModeStates[mode].mWindows;
@@ -1726,6 +1837,12 @@ namespace MWGui
     {
         return mInventoryWindow;
     }
+
+    MWGui::QuickKeysMenu* WindowManager::getQuickKeysMenu()
+    {
+        return mQuickKeysMenu;
+    }
+
     MWGui::CountDialog* WindowManager::getCountDialog()
     {
         return mCountDialog;
@@ -1737,6 +1854,11 @@ namespace MWGui
     MWGui::HUD* WindowManager::getHud()
     {
         return mHud;
+    }
+
+    MWGui::QuestMarkers* WindowManager::getQuestMarkers()
+    {
+        return mQuestMarkers.get();
     }
     MWGui::TradeWindow* WindowManager::getTradeWindow()
     {
@@ -2133,6 +2255,7 @@ namespace MWGui
 
         mSelectedSpell = ESM::RefId();
         mCustomMarkers.clear();
+        mQuestMarkers->clear();
 
         mForceHidden = GW_None;
         mRestAllowed = true;
@@ -2232,11 +2355,27 @@ namespace MWGui
             MWBase::Environment::get().getSoundManager()->pauseSounds(
                 MWSound::VideoPlayback, ~MWSound::Type::Movie & MWSound::Type::Mask);
 
+        // A controller skips the video with A, B or Start. Only a new press counts, so a button still held from
+        // the menu that started the video doesn't skip it.
+        const auto skipButtonPressed = [] {
+            const MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
+            return input->isControllerButtonPressed(SDL_GAMEPAD_BUTTON_SOUTH)
+                || input->isControllerButtonPressed(SDL_GAMEPAD_BUTTON_EAST)
+                || input->isControllerButtonPressed(SDL_GAMEPAD_BUTTON_START);
+        };
+        bool skipButtonWasPressed = skipButtonPressed();
+        mSkippableVideo = allowSkipping;
+
         while (mVideoWidget->update() && !MWBase::Environment::get().getStateManager()->hasQuitRequest())
         {
             const float dt = mRenderer.openNestedFrame();
 
             MWBase::Environment::get().getInputManager()->update(dt, true, false);
+
+            const bool skipButtonIsPressed = skipButtonPressed();
+            if (allowSkipping && skipButtonIsPressed && !skipButtonWasPressed)
+                mVideoWidget->stop();
+            skipButtonWasPressed = skipButtonIsPressed;
 
             if (!mWindowVisible)
             {
@@ -2254,6 +2393,7 @@ namespace MWGui
             }
         }
         mVideoWidget->stop();
+        mSkippableVideo = false;
 
         MWBase::Environment::get().getSoundManager()->resumeSounds(MWSound::VideoPlayback);
 
@@ -2265,6 +2405,14 @@ namespace MWGui
         updateVisible();
 
         mVideoBackground->setVisible(false);
+    }
+
+    bool WindowManager::skipVideo()
+    {
+        if (!mSkippableVideo)
+            return false;
+        mVideoWidget->stop();
+        return true;
     }
 
     void WindowManager::sizeVideo(std::int32_t screenWidth, std::int32_t screenHeight)
@@ -2808,8 +2956,6 @@ namespace MWGui
     std::int32_t WindowManager::getControllerMenuHeight()
     {
         std::int32_t height = MyGUI::RenderManager::getInstance().getViewSize().height;
-        if (mControllerButtonsOverlay != nullptr && mControllerButtonsOverlay->isVisible())
-            height -= mControllerButtonsOverlay->getHeight();
         if (mInventoryTabsOverlay != nullptr && mInventoryTabsOverlay->isVisible())
             height -= mInventoryTabsOverlay->getHeight();
         return height;
@@ -2842,22 +2988,19 @@ namespace MWGui
 
     void WindowManager::updateControllerButtonsOverlay()
     {
-        if (!Settings::gui().mControllerMenus || !mControllerButtonsOverlay)
+        if (!Settings::gui().mControllerMenus || !mInventoryTabsOverlay)
             return;
 
         if (mWindows.empty())
             return;
 
         WindowBase* topWin = getActiveControllerWindow();
-        if (!topWin || !topWin->isVisible())
+        if (!topWin || !topWin->isVisible() || mPlacingItem)
         {
-            mControllerButtonsOverlay->setVisible(false);
             mInventoryTabsOverlay->setVisible(false);
             return;
         }
 
-        // setButtons will handle setting visibility based on if any buttons are defined.
-        mControllerButtonsOverlay->setButtons(topWin->getControllerButtons());
         if (getMode() == GM_Inventory)
         {
             mInventoryTabsOverlay->setVisible(true);
@@ -2865,6 +3008,12 @@ namespace MWGui
         }
         else
             mInventoryTabsOverlay->setVisible(false);
+    }
+
+    void WindowManager::setPlacingItem(bool placing)
+    {
+        mPlacingItem = placing;
+        updateControllerButtonsOverlay();
     }
 
     void WindowManager::inventoryUpdated(const MWWorld::Ptr& ptr) const

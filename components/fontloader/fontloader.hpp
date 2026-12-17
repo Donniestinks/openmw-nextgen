@@ -95,7 +95,7 @@ namespace Gui
         bool mExportFonts;
         FontFit mFit;
 
-        /// The journal's book layer, as `openmw_layers.xml` lays it out: read once, at the load.
+        /// The journal's book layer, as `mm_layers.xml` lays it out: read once, at the load.
         MyGUI::IntSize mBookSize;
 
         std::vector<TrueTypeFace> mFaces;

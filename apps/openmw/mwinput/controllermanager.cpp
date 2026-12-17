@@ -1,11 +1,15 @@
 #include "controllermanager.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <utility>
 
 #include <MyGUI_Button.h>
 #include <MyGUI_InputManager.h>
+#include <SDL3/SDL_timer.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/inputmanager.hpp>
@@ -22,6 +26,32 @@
 #include "actions.hpp"
 #include "bindingsmanager.hpp"
 #include "mousemanager.hpp"
+#include "touchmanager.hpp"
+
+namespace
+{
+    // The keys that stand in for controller buttons in controller menus mode. The arrow keys are the d-pad, Enter and
+    // Space are A, Escape and Backspace are B, and X and Y are themselves. Q and E are the shoulder buttons, which
+    // switch a screen's own tabs, and F and R are the sticks' clicks. Tab and Shift+Tab stand in for the triggers, and
+    // W, A, S and D for the right stick, which pans the map and scrolls long text.
+    constexpr std::pair<SDL_Scancode, SDL_GamepadButton> sKeyButtons[] = {
+        { SDL_SCANCODE_UP, SDL_GAMEPAD_BUTTON_DPAD_UP },
+        { SDL_SCANCODE_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN },
+        { SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT },
+        { SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT },
+        { SDL_SCANCODE_RETURN, SDL_GAMEPAD_BUTTON_SOUTH },
+        { SDL_SCANCODE_KP_ENTER, SDL_GAMEPAD_BUTTON_SOUTH },
+        { SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH },
+        { SDL_SCANCODE_ESCAPE, SDL_GAMEPAD_BUTTON_EAST },
+        { SDL_SCANCODE_BACKSPACE, SDL_GAMEPAD_BUTTON_EAST },
+        { SDL_SCANCODE_X, SDL_GAMEPAD_BUTTON_WEST },
+        { SDL_SCANCODE_Y, SDL_GAMEPAD_BUTTON_NORTH },
+        { SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER },
+        { SDL_SCANCODE_E, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER },
+        { SDL_SCANCODE_F, SDL_GAMEPAD_BUTTON_LEFT_STICK },
+        { SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_RIGHT_STICK },
+    };
+}
 
 namespace MWInput
 {
@@ -136,6 +166,16 @@ namespace MWInput
         if (!Settings::input().mEnableController || mBindingsManager->isDetectingBindingState())
             return;
 
+        // A or B turns a page of the touch controls' tutorial, and does nothing else.
+        if ((arg.button == SDL_GAMEPAD_BUTTON_SOUTH || arg.button == SDL_GAMEPAD_BUTTON_EAST)
+            && mTouchManager != nullptr && mTouchManager->tutorialShowing())
+        {
+            mTouchManager->nextTutorialPage();
+            mTutorialButtons.insert(arg.button);
+            mJoystickLastUsed = true;
+            return;
+        }
+
         MWBase::Environment::get().getLuaManager()->inputEvent(
             { MWBase::LuaManager::InputEvent::ControllerPressed, arg.button });
 
@@ -183,6 +223,8 @@ namespace MWInput
             mBindingsManager->controllerButtonReleased(deviceID, arg);
             return;
         }
+        if (mTutorialButtons.erase(arg.button) != 0)
+            return;
 
         if (Settings::input().mEnableController)
         {
@@ -372,14 +414,12 @@ namespace MWInput
             // Left and right triggers toggle through open GUI windows.
             if (arg.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
             {
-                handleTriggerPress(
-                    arg.value, mRightTriggerGuiPressed, [&] { winMgr->cycleActiveControllerWindow(true); });
+                handleTriggerPress(arg.value, mRightTriggerGuiPressed, [&] { winMgr->controllerTriggerPressed(true); });
                 return true;
             }
             else if (arg.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
             {
-                handleTriggerPress(
-                    arg.value, mLeftTriggerGuiPressed, [&] { winMgr->cycleActiveControllerWindow(false); });
+                handleTriggerPress(arg.value, mLeftTriggerGuiPressed, [&] { winMgr->controllerTriggerPressed(false); });
                 return true;
             }
 
@@ -453,9 +493,17 @@ namespace MWInput
     {
         SDL_Gamepad* cntrl = mBindingsManager->getControllerOrNull();
         constexpr float axisMaxAbsoluteValue = 32768;
+        float value = 0;
         if (cntrl != nullptr)
-            return static_cast<float>(SDL_GetGamepadAxis(cntrl, axis)) / axisMaxAbsoluteValue;
-        return 0;
+            value = static_cast<float>(SDL_GetGamepadAxis(cntrl, axis)) / axisMaxAbsoluteValue;
+        if (value != 0 || (axis != SDL_GAMEPAD_AXIS_RIGHTX && axis != SDL_GAMEPAD_AXIS_RIGHTY)
+            || !keysStandInForButtons())
+            return value;
+
+        const auto held = [&](SDL_Scancode key) { return isKeyHeld(key) ? 1.f : 0.f; };
+        if (axis == SDL_GAMEPAD_AXIS_RIGHTX)
+            return held(SDL_SCANCODE_D) - held(SDL_SCANCODE_A);
+        return held(SDL_SCANCODE_S) - held(SDL_SCANCODE_W);
     }
 
     void ControllerManager::catchUpAxes()
@@ -472,10 +520,92 @@ namespace MWInput
     bool ControllerManager::isButtonPressed(SDL_GamepadButton button) const
     {
         SDL_Gamepad* cntrl = mBindingsManager->getControllerOrNull();
-        if (cntrl)
-            return SDL_GetGamepadButton(cntrl, button);
-        else
+        if (cntrl != nullptr && SDL_GetGamepadButton(cntrl, button))
+            return true;
+        if (mPressedMenuButtons.contains(button))
+            return true;
+        if (!keysStandInForButtons())
             return false;
+        for (const auto& [key, keyButton] : sKeyButtons)
+            if (keyButton == button && isKeyHeld(key))
+                return true;
+        return false;
+    }
+
+    bool ControllerManager::keysStandInForButtons() const
+    {
+        if (!Settings::gui().mControllerMenus || mBindingsManager->isDetectingBindingState())
+            return false;
+        MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+        if (!winMgr->isGuiMode() || winMgr->isConsoleMode())
+            return false;
+        MWGui::WindowBase* topWin = winMgr->getActiveControllerWindow();
+        return topWin != nullptr && topWin->isVisible() && !topWin->takesTypedText();
+    }
+
+    void ControllerManager::pressMenuButton(SDL_GamepadButton button)
+    {
+        if (!Settings::gui().mControllerMenus)
+            return;
+        MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+        MWGui::WindowBase* topWin = winMgr->isGuiMode() ? winMgr->getActiveControllerWindow() : nullptr;
+        if (topWin == nullptr || !topWin->isVisible())
+            return;
+        mPressedMenuButtons.insert(button);
+        SDL_GamepadButtonEvent event{};
+        event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+        event.timestamp = SDL_GetTicksNS();
+        event.button = static_cast<Uint8>(button);
+        event.down = true;
+        topWin->onControllerButtonEvent(event);
+    }
+
+    void ControllerManager::keyReleased(const SDL_KeyboardEvent& arg)
+    {
+        mHeldKeys.erase(arg.scancode);
+    }
+
+    bool ControllerManager::keyToMenuButton(const SDL_KeyboardEvent& arg)
+    {
+        const SDL_Scancode key = arg.scancode;
+        mHeldKeys.insert(key);
+        if (!keysStandInForButtons())
+        {
+            // A menu that takes typing, such as for a name, gets the keys as they are, except Escape, which still goes
+            // back.
+            MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+            MWGui::WindowBase* topWin = Settings::gui().mControllerMenus && winMgr->isGuiMode()
+                ? winMgr->getActiveControllerWindow()
+                : nullptr;
+            if (key != SDL_SCANCODE_ESCAPE || topWin == nullptr || !topWin->isVisible() || !topWin->takesTypedText())
+                return false;
+        }
+
+        if (key == SDL_SCANCODE_TAB)
+        {
+            if (!arg.repeat)
+                MWBase::Environment::get().getWindowManager()->controllerTriggerPressed(
+                    (arg.mod & SDL_KMOD_SHIFT) == 0);
+            return true;
+        }
+
+        const auto found = std::find_if(std::begin(sKeyButtons), std::end(sKeyButtons),
+            [&](const auto& keyButton) { return keyButton.first == key; });
+        if (found == std::end(sKeyButtons))
+            return false;
+        // A held key repeats through isButtonPressed, as a held button does, so the key's own repeats are left out.
+        if (arg.repeat)
+            return true;
+
+        // The menu works as it does for a controller, which hides the mouse pointer.
+        mJoystickLastUsed = true;
+        SDL_GamepadButtonEvent event{};
+        event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+        event.timestamp = arg.timestamp;
+        event.button = static_cast<Uint8>(found->second);
+        event.down = true;
+        gamepadToGuiControl(event);
+        return true;
     }
 
     void ControllerManager::enableGyroSensor()

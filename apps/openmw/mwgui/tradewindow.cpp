@@ -25,6 +25,7 @@
 #include <components/settings/values.hpp>
 #include <components/widgets/numericeditbox.hpp>
 
+#include "barterpanel.hpp"
 #include "containeritemmodel.hpp"
 #include "countdialog.hpp"
 #include "inventorywindow.hpp"
@@ -200,7 +201,38 @@ namespace MWGui
             mControllerButtons.mX = "#{Interface:Offer}";
             mControllerButtons.mR3 = "#{Interface:Info}";
             mControllerButtons.mL2 = "#{Interface:Inventory}";
+
+            mPanel = std::make_unique<BarterPanel>(*this);
+            mDisableGamepadCursor = true;
         }
+    }
+
+    TradeWindow::~TradeWindow() = default;
+
+    std::int32_t TradeWindow::getTradePrice(
+        const MWWorld::Ptr& merchant, const MWWorld::Ptr& item, std::int32_t count, bool playerBuys)
+    {
+        // The price is capped at 75% of the base price to avoid exploits connected to buying and selling the same
+        // item. This value has been determined by researching the limitations of the vanilla formula and may not be
+        // sufficient if getBarterOffer behavior has been changed.
+        const std::int32_t basePrice = getEffectiveValue(item, count);
+        const std::int32_t cap = static_cast<std::int32_t>(std::max(1.f, 0.75f * static_cast<float>(basePrice)));
+        const std::int32_t offer
+            = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(merchant, basePrice, playerBuys);
+        if (playerBuys)
+            return std::max(cap, offer);
+        return merchant.getClass().isNpc() ? std::min(cap, offer) : offer;
+    }
+
+    void TradeWindow::onOpen()
+    {
+        if (mPanel == nullptr)
+            return;
+        // The panel shows the trade, so this window stays invisible.
+        mMainWidget->setAlpha(0.f);
+        if (MyGUI::Widget* client = mMainWidget->getClientWidget())
+            client->setVisible(false);
+        mPanel->show();
     }
 
     void TradeWindow::setPtr(const MWWorld::Ptr& actor)
@@ -238,11 +270,17 @@ namespace MWGui
         // Cycle to the buy window if it's not active.
         if (Settings::gui().mControllerMenus && !mActiveControllerWindow)
             MWBase::Environment::get().getWindowManager()->cycleActiveControllerWindow(true);
+
+        if (mPanel != nullptr)
+            mPanel->show();
     }
 
     void TradeWindow::onFrame(float dt)
     {
         checkReferenceAvailable();
+
+        if (mPanel != nullptr)
+            mPanel->onFrame(dt);
 
         if (isVisible() && mUpdateNextFrame)
         {
@@ -622,33 +660,10 @@ namespace MWGui
 
         std::int32_t merchantOffer = 0;
 
-        // The offered price must be capped at 75% of the base price to avoid exploits
-        // connected to buying and selling the same item.
-        // This value has been determined by researching the limitations of the vanilla formula
-        // and may not be sufficient if getBarterOffer behavior has been changed.
-        const std::vector<ItemStack>& playerBorrowed = playerTradeModel->getItemsBorrowedToUs();
-        for (const ItemStack& itemStack : playerBorrowed)
-        {
-            const std::int32_t basePrice
-                = getEffectiveValue(itemStack.mBase, static_cast<std::int32_t>(itemStack.mCount));
-            const std::int32_t cap = static_cast<std::int32_t>(
-                std::max(1.f, 0.75f * static_cast<float>(basePrice))); // Minimum buying price -- 75% of the base
-            const std::int32_t buyingPrice
-                = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(mPtr, basePrice, true);
-            merchantOffer -= std::max(cap, buyingPrice);
-        }
-
-        const std::vector<ItemStack>& merchantBorrowed = mTradeModel->getItemsBorrowedToUs();
-        for (const ItemStack& itemStack : merchantBorrowed)
-        {
-            const std::int32_t basePrice
-                = getEffectiveValue(itemStack.mBase, static_cast<std::int32_t>(itemStack.mCount));
-            const std::int32_t cap = static_cast<std::int32_t>(
-                std::max(1.f, 0.75f * static_cast<float>(basePrice))); // Maximum selling price -- 75% of the base
-            const std::int32_t sellingPrice
-                = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(mPtr, basePrice, false);
-            merchantOffer += mPtr.getClass().isNpc() ? std::min(cap, sellingPrice) : sellingPrice;
-        }
+        for (const ItemStack& itemStack : playerTradeModel->getItemsBorrowedToUs())
+            merchantOffer -= getTradePrice(mPtr, itemStack.mBase, static_cast<std::int32_t>(itemStack.mCount), true);
+        for (const ItemStack& itemStack : mTradeModel->getItemsBorrowedToUs())
+            merchantOffer += getTradePrice(mPtr, itemStack.mBase, static_cast<std::int32_t>(itemStack.mCount), false);
 
         std::int32_t diff = merchantOffer - mCurrentMerchantOffer;
         mCurrentMerchantOffer = merchantOffer;
@@ -680,6 +695,8 @@ namespace MWGui
 
     void TradeWindow::onClose()
     {
+        if (mPanel != nullptr)
+            mPanel->hide();
         // Make sure the window was actually closed and not temporarily hidden.
         if (MWBase::Environment::get().getWindowManager()->containsMode(GM_Barter))
             return;
@@ -692,8 +709,17 @@ namespace MWGui
             MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Barter);
     }
 
+    bool TradeWindow::onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg)
+    {
+        // The panel reads both sticks every frame.
+        return mPanel != nullptr && mPanel->onControllerThumbstickEvent(arg);
+    }
+
     bool TradeWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+            return mPanel->onControllerButtonEvent(arg);
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             std::int32_t index = mItemView->getControllerFocus();

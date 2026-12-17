@@ -14,6 +14,8 @@
 #include <components/settings/values.hpp>
 
 #include "companionitemmodel.hpp"
+#include "companionpanel.hpp"
+#include "controllerscreen.hpp"
 #include "countdialog.hpp"
 #include "draganddrop.hpp"
 #include "itemtransfer.hpp"
@@ -68,7 +70,12 @@ namespace MWGui
         mControllerButtons.mB = "#{Interface:Close}";
         mControllerButtons.mR3 = "#{Interface:Info}";
         mControllerButtons.mL2 = "#{Interface:Inventory}";
+
+        if (Settings::gui().mControllerMenus)
+            mPanel = std::make_unique<CompanionPanel>(*this);
     }
+
+    CompanionWindow::~CompanionWindow() = default;
 
     void CompanionWindow::onItemSelected(std::int32_t index)
     {
@@ -154,6 +161,9 @@ namespace MWGui
         mItemView->resetScrollBars();
 
         setTitle(actor.getClass().getName(actor));
+
+        if (mPanel != nullptr)
+            mPanel->update();
     }
 
     void CompanionWindow::onFrame(float dt)
@@ -165,7 +175,12 @@ namespace MWGui
             updateEncumbranceBar();
             mItemView->update();
             mUpdateNextFrame = false;
+            if (mPanel != nullptr)
+                mPanel->update();
         }
+
+        if (mPanel != nullptr)
+            mPanel->onFrame(dt);
     }
 
     void CompanionWindow::updateEncumbranceBar()
@@ -237,15 +252,30 @@ namespace MWGui
     void CompanionWindow::onOpen()
     {
         mItemTransfer->addTarget(*mItemView);
+        if (mPanel != nullptr)
+        {
+            hideForPanel();
+            mPanel->show();
+        }
     }
 
     void CompanionWindow::onClose()
     {
         mItemTransfer->removeTarget(*mItemView);
+        if (mPanel != nullptr)
+            mPanel->hide();
+        // Once the window is closed, rather than hidden under another window, it forgets the companion, as the
+        // container and barter windows do. The companion may be gone by the time the window opens again, and the
+        // window opens before it is given its next one.
+        if (!MWBase::Environment::get().getWindowManager()->containsMode(GM_Companion))
+            resetReference();
     }
 
     bool CompanionWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+            return mPanel->onControllerButtonEvent(arg);
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             std::int32_t index = mItemView->getControllerFocus();

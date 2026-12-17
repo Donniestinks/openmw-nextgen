@@ -2,9 +2,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
+#include "servicepanel.hpp"
 #include "windowbase.hpp"
 
 namespace MWGui
@@ -14,8 +16,11 @@ namespace MWGui
     {
     public:
         MerchantRepair();
+        ~MerchantRepair() override;
 
         void onOpen() override;
+        void onClose() override;
+        void onFrame(float dt) override;
 
         void setPtr(const MWWorld::Ptr& actor) override;
 
@@ -31,6 +36,10 @@ namespace MWGui
         MWWorld::Ptr mActor;
 
         std::size_t mControllerFocus = 0;
+
+        // In controller menus mode, a panel on the right side of the screen shows the service instead of this window.
+        std::unique_ptr<ServicePanel> mPanel;
+        std::vector<ServicePanel::Entry> controllerEntries();
 
     protected:
         void onMouseWheel(MyGUI::Widget* sender, std::int32_t rel);

@@ -32,6 +32,9 @@
 #include <components/widgets/list.hpp>
 
 #include "bookpage.hpp"
+#include "controllerdialog.hpp"
+#include "controllerscreen.hpp"
+#include "dialoguepanel.hpp"
 #include "textcolours.hpp"
 
 namespace MWGui
@@ -92,6 +95,18 @@ namespace MWGui
         mDisableGamepadCursor = Settings::gui().mControllerMenus;
         mControllerButtons.mA = "#{Interface:Select}";
         mControllerButtons.mB = "#{Interface:Cancel}";
+
+        if (Settings::gui().mControllerMenus)
+            mPanel = std::make_unique<ControllerDialog>();
+    }
+
+    PersuasionDialog::~PersuasionDialog() = default;
+
+    void PersuasionDialog::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->hide();
+        WindowModal::onClose();
     }
 
     void PersuasionDialog::adjustAction(MyGUI::Widget* action, std::int32_t& totalHeight)
@@ -167,6 +182,25 @@ namespace MWGui
         }
 
         WindowModal::onOpen();
+
+        if (mPanel != nullptr)
+        {
+            // The message says who is being persuaded, how they feel about the player, and how much gold the
+            // player has for bribes. The bribes the player can't afford are left out.
+            hideForPanel();
+            mPanelButtons = mButtons;
+            std::vector<std::string> answers;
+            answers.reserve(mPanelButtons.size());
+            for (MyGUI::Button* button : mPanelButtons)
+                answers.push_back(button->getCaption().asUTF8());
+            std::string message;
+            if (const MWWorld::Ptr actor = mCallback->getWindow()->getActor(); !actor.isEmpty())
+                message = std::string(actor.getClass().getName(actor)) + ".  #{Interface:DialogueDisposition} "
+                    + std::to_string(MWBase::Environment::get().getMechanicsManager()->getDerivedDisposition(actor))
+                    + ".  ";
+            message += "#{Interface:BarterYourGold} " + std::to_string(playerGold) + ".";
+            mPanel->show(message, answers, 0, std::nullopt);
+        }
     }
 
     MyGUI::Widget* PersuasionDialog::getDefaultKeyFocus()
@@ -176,6 +210,18 @@ namespace MWGui
 
     bool PersuasionDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+        {
+            if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+                onCancel(mCancelButton);
+            else if (const std::optional<std::size_t> picked = mPanel->onControllerButtonEvent(arg))
+            {
+                MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+                onPersuade(mPanelButtons[*picked]);
+            }
+            return true;
+        }
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             onPersuade(mButtons[mControllerFocus]);
@@ -356,7 +402,16 @@ namespace MWGui
         mControllerButtons.mA = "#{Interface:Ask}";
         mControllerButtons.mB = "#{Interface:Goodbye}";
         mControllerButtons.mRStick = "#{Interface:ScrollUp}";
+
+        if (Settings::gui().mControllerMenus)
+        {
+            mPanel = std::make_unique<DialoguePanel>(*this);
+            mControllerScrollWidget = nullptr;
+            mDisableGamepadCursor = true;
+        }
     }
+
+    DialogueWindow::~DialogueWindow() = default;
 
     void DialogueWindow::onTradeComplete()
     {
@@ -546,12 +601,29 @@ namespace MWGui
         mDeleteLater.clear();
     }
 
+    void DialogueWindow::onOpen()
+    {
+        if (mPanel == nullptr)
+            return;
+        // The panel shows the conversation, so this window stays invisible. Its text ignores the window's alpha, so
+        // its contents are hidden too.
+        mMainWidget->setAlpha(0.f);
+        if (MyGUI::Widget* client = mMainWidget->getClientWidget())
+            client->setVisible(false);
+        mPanel->show();
+    }
+
     void DialogueWindow::onClose()
     {
+        if (mPanel != nullptr)
+            mPanel->hide(!MWBase::Environment::get().getWindowManager()->containsMode(GM_Dialogue));
         if (MWBase::Environment::get().getWindowManager()->containsMode(GM_Dialogue))
             return;
         // Reset history
         mHistoryContents.clear();
+        // Saying goodbye forgets the actor, but some ways of ending a conversation skip it, such as being sent to
+        // jail. The actor may be gone by the next conversation, and the window opens before it is given the next one.
+        resetReference();
     }
 
     bool DialogueWindow::setKeywords(const std::list<std::string>& keyWords)
@@ -584,41 +656,8 @@ namespace MWGui
         mTopicLinks.clear();
         mKeywordSearch.clear();
 
-        std::int32_t services = mPtr.getClass().getServices(mPtr);
-
-        bool travel = (mPtr.getType() == ESM::NPC::sRecordId && !mPtr.get<ESM::NPC>()->mBase->getTransport().empty())
-            || (mPtr.getType() == ESM::Creature::sRecordId
-                && !mPtr.get<ESM::Creature>()->mBase->getTransport().empty());
-
-        const MWWorld::Store<ESM::GameSetting>& gmst
-            = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
-
-        if (mPtr.getType() == ESM::NPC::sRecordId)
-            mTopicsList->addItem(gmst.find("sPersuasion")->mValue.getString());
-
-        if (services & ESM::NPC::AllItems)
-            mTopicsList->addItem(gmst.find("sBarter")->mValue.getString());
-
-        if (services & ESM::NPC::Spells)
-            mTopicsList->addItem(gmst.find("sSpells")->mValue.getString());
-
-        if (travel)
-            mTopicsList->addItem(gmst.find("sTravel")->mValue.getString());
-
-        if (services & ESM::NPC::Spellmaking)
-            mTopicsList->addItem(gmst.find("sSpellmakingMenuTitle")->mValue.getString());
-
-        if (services & ESM::NPC::Enchanting)
-            mTopicsList->addItem(gmst.find("sEnchanting")->mValue.getString());
-
-        if (services & ESM::NPC::Training)
-            mTopicsList->addItem(gmst.find("sServiceTrainingTitle")->mValue.getString());
-
-        if (services & ESM::NPC::Repair)
-            mTopicsList->addItem(gmst.find("sRepair")->mValue.getString());
-
-        if (isCompanion())
-            mTopicsList->addItem(gmst.find("sCompanionShare")->mValue.getString());
+        for (const std::string& service : getServiceNames())
+            mTopicsList->addItem(service);
 
         if (mTopicsList->getItemCount() > 0)
             mTopicsList->addSeparator();
@@ -645,6 +684,51 @@ namespace MWGui
 
         if (Settings::gui().mControllerMenus)
             setControllerFocus(mControllerFocus, true);
+    }
+
+    std::vector<std::string> DialogueWindow::getServiceNames()
+    {
+        std::vector<std::string> names;
+        if (mPtr.isEmpty())
+            return names;
+
+        const std::int32_t services = mPtr.getClass().getServices(mPtr);
+        const bool travel
+            = (mPtr.getType() == ESM::NPC::sRecordId && !mPtr.get<ESM::NPC>()->mBase->getTransport().empty())
+            || (mPtr.getType() == ESM::Creature::sRecordId
+                && !mPtr.get<ESM::Creature>()->mBase->getTransport().empty());
+
+        const MWWorld::Store<ESM::GameSetting>& gmst
+            = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
+
+        if (mPtr.getType() == ESM::NPC::sRecordId)
+            names.push_back(gmst.find("sPersuasion")->mValue.getString());
+
+        if (services & ESM::NPC::AllItems)
+            names.push_back(gmst.find("sBarter")->mValue.getString());
+
+        if (services & ESM::NPC::Spells)
+            names.push_back(gmst.find("sSpells")->mValue.getString());
+
+        if (travel)
+            names.push_back(gmst.find("sTravel")->mValue.getString());
+
+        if (services & ESM::NPC::Spellmaking)
+            names.push_back(gmst.find("sSpellmakingMenuTitle")->mValue.getString());
+
+        if (services & ESM::NPC::Enchanting)
+            names.push_back(gmst.find("sEnchanting")->mValue.getString());
+
+        if (services & ESM::NPC::Training)
+            names.push_back(gmst.find("sServiceTrainingTitle")->mValue.getString());
+
+        if (services & ESM::NPC::Repair)
+            names.push_back(gmst.find("sRepair")->mValue.getString());
+
+        if (isCompanion(mPtr))
+            names.push_back(gmst.find("sCompanionShare")->mValue.getString());
+
+        return names;
     }
 
     void DialogueWindow::updateHistory(bool scrollbar)
@@ -736,6 +820,9 @@ namespace MWGui
 
         bool topicsEnabled = !MWBase::Environment::get().getDialogueManager()->isInChoice() && !mGoodbye;
         mTopicsList->setEnabled(topicsEnabled);
+
+        if (mPanel != nullptr)
+            mPanel->update();
     }
 
     void DialogueWindow::notifyLinkClicked(TypesetBook::InteractiveId link)
@@ -833,6 +920,21 @@ namespace MWGui
         updateDisposition();
         deleteLater();
 
+        if (mPanel != nullptr)
+            mPanel->onFrame(dt);
+
+        // The player's answer when asked before a line that closes off other content.
+        MWBase::DialogueManager* dialogueManager = MWBase::Environment::get().getDialogueManager();
+        if (dialogueManager->isAskingBeforeLockout())
+        {
+            const std::int32_t button = MWBase::Environment::get().getWindowManager()->readPressedButton();
+            if (button != -1)
+            {
+                dialogueManager->answerLockout(button);
+                updateTopics();
+            }
+        }
+
         if (mChoices != MWBase::Environment::get().getDialogueManager()->getChoices()
             || mGoodbye != MWBase::Environment::get().getDialogueManager()->isGoodbye())
             updateHistory();
@@ -879,7 +981,12 @@ namespace MWGui
     {
         // Topic formatting needs to be updated regardless of whether the topic list has changed
         if (!setKeywords(MWBase::Environment::get().getDialogueManager()->getAvailableTopics()))
+        {
             updateTopicFormat();
+            // Asking a topic can mark it as asked without changing the list of topics.
+            if (mPanel != nullptr)
+                mPanel->update();
+        }
     }
 
     bool DialogueWindow::isCompanion()
@@ -932,8 +1039,17 @@ namespace MWGui
         }
     }
 
+    bool DialogueWindow::onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg)
+    {
+        // The panel reads both sticks every frame.
+        return mPanel != nullptr;
+    }
+
     bool DialogueWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+            return mPanel->onControllerButtonEvent(arg);
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             if (!mChoices.empty())

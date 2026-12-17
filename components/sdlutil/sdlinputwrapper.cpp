@@ -32,6 +32,7 @@ namespace SDLUtil
         , mKeyboardListener(nullptr)
         , mWindowListener(nullptr)
         , mConListener(nullptr)
+        , mTouchListener(nullptr)
         , mWarpX(0)
         , mWarpY(0)
         , mWarpCompensate(false)
@@ -82,6 +83,7 @@ namespace SDLUtil
             SDL_FlushEvent(SDL_EVENT_MOUSE_BUTTON_DOWN);
             SDL_FlushEvent(SDL_EVENT_MOUSE_MOTION);
             SDL_FlushEvent(SDL_EVENT_MOUSE_WHEEL);
+            SDL_FlushEvent(SDL_EVENT_FINGER_DOWN);
 
             return;
         }
@@ -93,6 +95,14 @@ namespace SDLUtil
                 handleWindowEvent(evt);
                 continue;
             }
+
+            // The touch listener reads the fingers itself, so the mouse that SDL makes from them would act twice.
+            if (mTouchListener != nullptr
+                && (((evt.type == SDL_EVENT_MOUSE_MOTION) && evt.motion.which == SDL_TOUCH_MOUSEID)
+                    || ((evt.type == SDL_EVENT_MOUSE_BUTTON_DOWN || evt.type == SDL_EVENT_MOUSE_BUTTON_UP)
+                        && evt.button.which == SDL_TOUCH_MOUSEID)
+                    || (evt.type == SDL_EVENT_MOUSE_WHEEL && evt.wheel.which == SDL_TOUCH_MOUSEID)))
+                continue;
 
             switch (evt.type)
             {
@@ -241,8 +251,17 @@ namespace SDLUtil
                     break; // We don't need this event, clipboard is retrieved on demand
 
                 case SDL_EVENT_FINGER_DOWN:
+                    if (mTouchListener)
+                        mTouchListener->fingerPressed(evt.tfinger);
+                    break;
                 case SDL_EVENT_FINGER_UP:
+                    if (mTouchListener)
+                        mTouchListener->fingerReleased(evt.tfinger);
+                    break;
                 case SDL_EVENT_FINGER_MOTION:
+                    if (mTouchListener)
+                        mTouchListener->fingerMoved(evt.tfinger);
+                    break;
                 case SDL_EVENT_FINGER_CANCELED:
                 case SDL_EVENT_PINCH_BEGIN:
                 case SDL_EVENT_PINCH_UPDATE:
@@ -393,6 +412,8 @@ namespace SDLUtil
 
     void InputWrapper::warpInWindow(float x, float y)
     {
+        if (!mPointerWarpAllowed)
+            return;
         SDL_WarpMouseInWindow(mSDLWindow, x, y);
         mWarpCompensate = true;
         mWarpX = x;

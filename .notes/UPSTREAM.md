@@ -787,3 +787,48 @@ or the install, which the merge places in this layout:
 tooling (`CMakePresets.json`, `.clangd`, `.zed/`, `omw`, `omw.cmd`, `.claude/skills/`, `.gitattributes`, `.gitignore`);
 and `AUTHORS.md` rewritten as Markdown, every list sorted, the fork's section first, no name dropped. Cost: a conflict
 with every upstream edit to `AUTHORS.md`, which the merge resolves by adding the name to its list.
+
+**OpenMW NextGen: Modern Morrow's gameplay options** (the user's yes, 2026-12-15, to merging Modern Morrow's gameplay
+tweaks, off by default). Cherry-picked from DurhamG/modern-morrow, each commit naming its source:
+
+- Run fatigue, retroactive health, keeping unused skill increases, glancing blows and minimum run speed, in
+  `mwmechanics/` (`runfatigue.hpp`, `levelling.hpp`, `glancingblows.hpp`, `runspeed.hpp`, `character.cpp`,
+  `combat.cpp`, `npcstats.cpp`, `mechanicsmanagerimp.cpp`) with their settings in `[Game]` and their tests in
+  `apps/openmw_tests/mwmechanics/`.
+- NPCs making way for the player, and the player walking through chosen actors: `mwmechanics/makeway.cpp`,
+  `actors.cpp`, `mwphysics/actor.hpp`, `actorconvexcallback.cpp` and `World::setActorPassesPlayer`.
+- Cost: a conflict with upstream edits to those lines, and with Modern Morrow's own later edits to them.
+
+**OpenMW NextGen: Modern Morrow's controller-first interface** (the user's yes, 2026-12-15, to merging Modern
+Morrow's menus and its SDL3 port onto this tree). Merged from DurhamG/modern-morrow; its changes reach upstream's
+`mwgui/`, `mwinput/`, `mwstate/`, `mwdialogue/`, `mwworld/`, `components/esm3/` (its save additions),
+`components/sdlutil/` (touch events) and `components/myguiplatform/` (the scaling layer's fixed height). The
+interface files it changes carry an `mm_` prefix, so `mm_layers.xml` is the layers file the font loader reads.
+Cost: a conflict with upstream edits to those windows and input managers, and with Modern Morrow's own later edits.
+Its map came later, below.
+
+**OpenMW NextGen: Modern Morrow's map** (the user's yes, 2026-12-16, to Milestone 4: Modern Morrow's map on the ray
+tracer). Modern Morrow's map window replaces this tree's (`mwgui/mapwindow.*`, `mm_map_window.layout` in place of
+`openmw_map_window.layout`), merged three ways against the upstream base so this tree's own changes to it stay. What it
+asks of the map renderers, which upstream's do not have:
+
+- `mwrender/localmap.*`: the fog of war as one image over a square of cells or a whole interior
+  (`makeExteriorFogImage`, `makeInteriorFogImage`, `getInteriorBounds`), with the saved fog's decoding taken out of
+  `loadFogOfWar` into `readFogImage` so both read it one way.
+- `mwrender/globalmap.*`: the map's bounds, which cells show explored, the image-to-world conversion, and the sharp
+  pictures of explored cells (`WorldMapTiles`, Modern Morrow's, files on disk), taken from the copy of the local map's
+  tile that the overlay is painted from, scaled to 256 pixels.
+- `mwrender/map3d.*`: Modern Morrow's 3D view, rewritten over `Renderer::createWorldView`, made by
+  `RenderingManager::createMap3D`. Its header says where it differs from Modern Morrow's and why: it draws on a change
+  and a few times a second, looks straight down indoors, and works its fog out in main memory.
+- `mwrender/linemeetsland.*`, Modern Morrow's, unchanged.
+
+Cost: a conflict with upstream edits to the map window, the local map's fog and the global map, and with Modern
+Morrow's own later edits to its map. Render scale is not ported: the upscaler's modes are this tree's render scale.
+
+**OpenMW NextGen: a leveling mod's progress on the stats screen** (the user's yes, 2026-12-16, to showing Natural
+Character Growth's progress). A leveling mod that keeps its own level progress leaves Morrowind's counter at 0, which
+the stats screen showed. `MWBase::WindowManager::setModLevelProgress`, set from Lua by `openmw.ui._setModLevelProgress`,
+holds a mod's progress and requirement; `scripts/omw/levelprogress.lua` reads Natural Character Growth's
+(`I.NCG.levelProgress()` and its `skillPointsRequiredToLevelUp` setting) every frame and hands over a change. Cost: a
+conflict with upstream edits beside those lines in `windowmanager.hpp`, `windowmanagerimp.hpp` and `uibindings.cpp`.

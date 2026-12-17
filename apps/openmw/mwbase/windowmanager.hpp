@@ -3,8 +3,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -61,6 +63,7 @@ namespace MWGui
     class Layout;
 
     class Console;
+    class QuestMarkers;
     class SpellWindow;
     class TradeWindow;
     class TravelWindow;
@@ -70,6 +73,7 @@ namespace MWGui
     class ScrollWindow;
     class BookWindow;
     class InventoryWindow;
+    class QuickKeysMenu;
     class ContainerWindow;
     class DialogueWindow;
     class WindowModal;
@@ -117,6 +121,9 @@ namespace MWBase
         /// (and will continually update the window while doing so)
         virtual void playVideo(std::string_view name, bool allowSkipping, bool overrideSounds = true) = 0;
 
+        /// Stops the video that plays, if it can be skipped, as a tap on a touch screen does. Returns whether it did.
+        virtual bool skipVideo() = 0;
+
         virtual void setNewGame(bool newgame) = 0;
 
         virtual void pushGuiMode(MWGui::GuiMode mode, const MWWorld::Ptr& arg) = 0;
@@ -155,10 +162,23 @@ namespace MWBase
 
         /// \todo investigate, if we really need to expose every single lousy UI element to the outside world
         virtual MWGui::InventoryWindow* getInventoryWindow() = 0;
+        virtual MWGui::QuickKeysMenu* getQuickKeysMenu() = 0;
         virtual MWGui::CountDialog* getCountDialog() = 0;
         virtual MWGui::ConfirmationDialog* getConfirmationDialog() = 0;
         virtual MWGui::TradeWindow* getTradeWindow() = 0;
         virtual MWGui::HUD* getHud() = 0;
+        virtual MWGui::QuestMarkers* getQuestMarkers() = 0;
+
+        /// Progress toward the next level as a leveling mod keeps it, in place of Morrowind's counter, which such a mod
+        /// leaves alone: what the player has and what a level takes, in the mod's own units. Empty where no mod gave
+        /// one, and the stats screen then shows Morrowind's.
+        struct ModLevelProgress
+        {
+            float mProgress = 0.f;
+            float mRequired = 0.f;
+        };
+        virtual void setModLevelProgress(std::optional<ModLevelProgress> progress) = 0;
+        virtual std::optional<ModLevelProgress> getModLevelProgress() const = 0;
         virtual MWGui::PostProcessorHud* getPostProcessorHud() = 0;
         virtual std::vector<MWGui::WindowBase*> getGuiModeWindows(MWGui::GuiMode mode) = 0;
 
@@ -222,7 +242,6 @@ namespace MWBase
         virtual void setHMSVisibility(bool visible) = 0;
 
         /// sets the visibility of the hud minimap
-        virtual void setMinimapVisibility(bool visible) = 0;
         virtual void setWeaponVisibility(bool visible) = 0;
         virtual void setSpellVisibility(bool visible) = 0;
         virtual void setSneakVisibility(bool visible) = 0;
@@ -291,6 +310,13 @@ namespace MWBase
         virtual void processChangedSettings(const std::set<std::pair<std::string, std::string>>& changed) = 0;
 
         virtual void executeInConsole(const std::filesystem::path& path) = 0;
+
+        /// Runs one command as if it was typed into the console.
+        virtual void executeConsoleCommand(const std::string& command) = 0;
+
+        /// Calls the listener with every message printed to the console, and its color. An empty function removes
+        /// the listener.
+        virtual void setConsolePrintListener(std::function<void(const std::string&, std::string_view)> listener) = 0;
 
         virtual void enableRest() = 0;
         virtual bool getRestEnabled() = 0;
@@ -411,6 +437,8 @@ namespace MWBase
         virtual std::int32_t getControllerMenuHeight() = 0;
         /// Cycle to the next window to receive controller events
         virtual void cycleActiveControllerWindow(bool next) = 0;
+        /// Handles L2 or R2: the active window may use it, and otherwise it cycles the windows.
+        virtual void controllerTriggerPressed(bool right) = 0;
         virtual void setActiveControllerWindow(MWGui::GuiMode mode, std::size_t activeIndex) = 0;
         virtual bool getControllerTooltipVisible() const = 0;
         virtual void setControllerTooltipVisible(bool visible) = 0;
@@ -419,6 +447,9 @@ namespace MWBase
         /// Restore tooltip visibility if user has them enabled but they were hidden by mouse movement
         virtual void restoreControllerTooltips() = 0;
         virtual void updateControllerButtonsOverlay() = 0;
+        /// Hides the controller menus' tab bar while the player places an item in the world, so the world shows, and
+        /// shows it again after.
+        virtual void setPlacingItem(bool placing) = 0;
 
         // Used in Lua bindings
         virtual const std::vector<MWGui::GuiMode>& getGuiModeStack() const = 0;

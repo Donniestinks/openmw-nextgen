@@ -11,6 +11,7 @@ I.Settings.registerPage({
 
 local thirdPersonGroup = 'SettingsOMWCameraThirdPerson'
 local headBobbingGroup = 'SettingsOMWCameraHeadBobbing'
+local dialogueGroup = 'SettingsOMWCameraDialogue'
 
 local function boolSetting(prefix, key, default)
     return {
@@ -68,6 +69,18 @@ I.Settings.registerGroup({
         floatSetting('headBobbing_', 'step', 90),
         floatSetting('headBobbing_', 'height', 3),
         floatSetting('headBobbing_', 'roll', 0.2),
+    },
+})
+
+I.Settings.registerGroup({
+    key = dialogueGroup,
+    page = 'OMWCamera',
+    l10n = 'OMWCamera',
+    name = 'dialogueSettings',
+    permanentStorage = true,
+    order = 2,
+    settings = {
+        boolSetting('', 'dialogueFraming', true),
     },
 })
 

@@ -1,14 +1,19 @@
 #include "savegamedialog.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <sstream>
+#include <tuple>
 
 #include <MyGUI_ComboBox.h>
+#include <MyGUI_Gui.h>
+#include <MyGUI_ILayer.h>
 #include <MyGUI_ImageBox.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_LanguageManager.h>
+#include <MyGUI_LayerManager.h>
 #include <MyGUI_UString.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -27,6 +32,7 @@
 #include <components/myguiplatform/myguitexture.hpp>
 #include <components/settings/values.hpp>
 
+#include "cloudtab.hpp"
 #include "confirmationdialog.hpp"
 
 namespace MWGui
@@ -63,6 +69,363 @@ namespace MWGui
 
         mControllerButtons.mA = "#{Interface:Select}";
         mControllerButtons.mB = "#{Interface:Cancel}";
+
+        if (Settings::gui().mControllerMenus)
+            if (MyGUI::ILayer* layer = MyGUI::LayerManager::getInstance().getByName("ControllerModal", false))
+            {
+                mPanel = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>(
+                    "", MyGUI::IntCoord(MyGUI::IntPoint(), layer->getSize()), MyGUI::Align::Default, "ControllerModal");
+                mPanel->setVisible(false);
+                mCloud = std::make_unique<CloudTab>();
+                mCloud->mRedraw = [this] { drawPanel(); };
+                mCloud->mLoad = [this](const std::filesystem::path& file) {
+                    setVisible(false);
+                    MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_MainMenu);
+                    MWBase::Environment::get().getStateManager()->loadCloudSave(file);
+                };
+            }
+    }
+
+    SaveGameDialog::~SaveGameDialog()
+    {
+        if (mPanel != nullptr)
+            MyGUI::Gui::getInstance().destroyWidget(mPanel);
+    }
+
+    void SaveGameDialog::showPanel()
+    {
+        if (mPanel == nullptr)
+            return;
+        hideForPanel();
+        mList.reset();
+        mList.resetHeld();
+        mPanel->setVisible(true);
+        MyGUI::LayerManager::getInstance().upLayerItem(mPanel);
+        drawPanel();
+    }
+
+    std::size_t SaveGameDialog::panelEntryCount() const
+    {
+        if (mTab == Tab::Cloud)
+            return mCloud->entryCount();
+        return mSaveList->getItemCount() + (mSaving ? 1 : 0);
+    }
+
+    void SaveGameDialog::selectPanelEntry()
+    {
+        // When saving, the first entry is the new save, and the others overwrite the saves in the list.
+        const std::size_t count = panelEntryCount();
+        const std::size_t focus = count == 0 ? 0 : std::min(static_cast<std::size_t>(mList.getFocus()), count - 1);
+        mList.setFocus(static_cast<std::int32_t>(focus));
+        if (mTab == Tab::Cloud)
+            return;
+        if (mSaving && focus == 0)
+        {
+            mSaveList->setIndexSelected(MyGUI::ITEM_NONE);
+            onSlotSelected(mSaveList, MyGUI::ITEM_NONE);
+            mSaveNameEdit->setCaption(MyGUI::UString(mNewSaveName));
+            return;
+        }
+        const std::size_t slot = focus - (mSaving ? 1 : 0);
+        if (slot < mSaveList->getItemCount())
+        {
+            mSaveList->setIndexSelected(slot);
+            onSlotSelected(mSaveList, slot);
+        }
+    }
+
+    void SaveGameDialog::changeCharacter(std::int32_t delta)
+    {
+        const std::size_t count = mCharacterSelection->getItemCount();
+        if (mSaving || mTab == Tab::Cloud || count < 2)
+            return;
+        std::size_t index = mCharacterSelection->getIndexSelected();
+        index = wrap(index == MyGUI::ITEM_NONE ? 0 : index, count, delta);
+        mCharacterSelection->setIndexSelected(index);
+        onCharacterSelected(mCharacterSelection, index);
+        mList.reset();
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+    }
+
+    std::vector<SaveGameDialog::Tab> SaveGameDialog::tabs() const
+    {
+        std::vector<Tab> result{ Tab::Own };
+        if (mPanel == nullptr)
+            return result;
+        // Saving can create OpenMW's first save. Loading needs saves there to load.
+        using SaveFolder = MWBase::StateManager::SaveFolder;
+        MWBase::StateManager* mgr = MWBase::Environment::get().getStateManager();
+        if (mgr->hasSaveFolder(SaveFolder::OpenMW)
+            && (mSaving || mgr->characterBegin(SaveFolder::OpenMW) != mgr->characterEnd(SaveFolder::OpenMW)))
+            result.push_back(Tab::OpenMW);
+        result.push_back(Tab::Cloud);
+        return result;
+    }
+
+    void SaveGameDialog::selectTab(Tab tab)
+    {
+        if (tab == mTab || (mTab == Tab::Cloud && mCloud->busy()))
+            return;
+        mTab = tab;
+        mList.reset();
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+        if (tab == Tab::Cloud)
+        {
+            mCurrentSlot = nullptr;
+            mCloud->open(mSaving, mNewSaveName);
+            return;
+        }
+        mFolder = tab == Tab::Own ? MWBase::StateManager::SaveFolder::Own : MWBase::StateManager::SaveFolder::OpenMW;
+        fillCharacters();
+    }
+
+    void SaveGameDialog::changeTab(std::int32_t delta)
+    {
+        const std::vector<Tab> shown = tabs();
+        if (shown.size() < 2)
+            return;
+        std::size_t index = 0;
+        while (index < shown.size() && shown[index] != mTab)
+            ++index;
+        selectTab(shown[wrap(index == shown.size() ? 0 : index, shown.size(), delta)]);
+    }
+
+    bool SaveGameDialog::onControllerTrigger(bool right)
+    {
+        // L2 and R2 switch characters. Saving has nothing for them to do, but they still shouldn't switch between the
+        // windows behind the saves.
+        if (mPanel == nullptr || !mPanel->getVisible())
+            return false;
+        changeCharacter(right ? 1 : -1);
+        drawPanel();
+        return true;
+    }
+
+    void SaveGameDialog::onFrame(float duration)
+    {
+        if (mPanel == nullptr || !mPanel->getVisible())
+            return;
+        if (mTab == Tab::Cloud && mCloud->update())
+            drawPanel();
+        // The confirmations that loading, saving over a save and deleting ask for take the controller meanwhile.
+        if (MWBase::Environment::get().getWindowManager()->getActiveControllerWindow() != this)
+        {
+            mList.resetHeld();
+            return;
+        }
+        if (mList.updateHeld(duration, static_cast<std::int32_t>(panelEntryCount())))
+            drawPanel();
+    }
+
+    void SaveGameDialog::drawPanel()
+    {
+        using namespace ControllerUi;
+        if (mPanel == nullptr || !mPanel->getVisible())
+            return;
+        selectPanelEntry();
+        mPanel->setSize(mPanel->getLayer()->getSize());
+        while (mPanel->getChildCount() > 0)
+            MyGUI::Gui::getInstance().destroyWidget(mPanel->getChildAt(0));
+        const MyGUI::IntSize size = mPanel->getSize();
+        addRect(mPanel, 0, 0, size.width, size.height, MyGUI::Colour::Black, 0.6f)->setNeedMouseFocus(true);
+        const std::int32_t x = sMargin;
+        const std::int32_t y = 24;
+        const std::int32_t w = size.width - 2 * sMargin;
+        const std::int32_t h = size.height - 48;
+        addRect(mPanel, x, y, w, h, MyGUI::Colour::parse("#0d0b08"));
+        addRect(mPanel, x, y, w, 1, sAccentColour, 0.6f);
+
+        // The title, and the character whose saves these are. Loading can switch characters with L2 and R2.
+        addText(mPanel, x + 24, y + 12, w - 48, 36,
+            mSaving ? "#{Interface:SavesSaveTitle}" : "#{Interface:SavesLoadTitle}", sFontTitle, sBrightColour);
+        // The Cloud tab has no character of its own.
+        const std::size_t character = mCharacterSelection->getIndexSelected();
+        std::string characterName;
+        if (mTab != Tab::Cloud && character != MyGUI::ITEM_NONE && character < mCharacterSelection->getItemCount())
+            characterName = mCharacterSelection->getItemNameAt(character).asUTF8();
+        // Clicking a trigger's glyph does what pressing the trigger does.
+        const bool switchCharacters = !mSaving && mTab != Tab::Cloud && mCharacterSelection->getItemCount() > 1;
+        std::int32_t cx = x + w - 24;
+        if (switchCharacters)
+        {
+            addGlyph(mPanel, cx - 22, y + 20, 22, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+            addPointerTarget(mPanel, cx - 26, y + 16, 30, 30, nullptr, [this] { onControllerTrigger(true); });
+            cx -= 30;
+        }
+        MyGUI::TextBox* nameText = addText(mPanel, x + 24, y + 12, cx - x - 24, 36, escaped(characterName), sFontNormal,
+            sTextColour, MyGUI::Align::Right | MyGUI::Align::VCenter);
+        if (switchCharacters)
+        {
+            const std::int32_t gx = cx - nameText->getTextSize().width - 30;
+            addGlyph(mPanel, gx, y + 20, 22, SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
+            addPointerTarget(mPanel, gx - 4, y + 16, 30, 30, nullptr, [this] { onControllerTrigger(false); });
+        }
+
+        // The tabs, switched with L1 and R1. Clicking a glyph presses the shoulder button, and clicking a tab chooses
+        // it.
+        std::int32_t contentTop = y + 64;
+        if (const std::vector<Tab> shown = tabs(); shown.size() > 1)
+        {
+            const std::int32_t ty = y + 52;
+            std::int32_t tx = x + 24;
+            addGlyph(mPanel, tx, ty + 9, 22, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+            addPointerTarget(
+                mPanel, tx - 4, ty + 4, 30, 32, nullptr, [] { pressButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER); });
+            tx += 34;
+            for (const Tab tab : shown)
+            {
+                const std::string caption = tab == Tab::Own ? "#{Interface:SavesFolderOwn}"
+                    : tab == Tab::OpenMW                    ? "#{Interface:SavesFolderOpenMW}"
+                                                            : "#{Interface:SavesFolderCloud}";
+                const bool selected = tab == mTab;
+                MyGUI::TextBox* label = addText(mPanel, tx, ty, 200, 40, caption, sFontNormal,
+                    selected ? sBrightColour : sDimColour, MyGUI::Align::Left | MyGUI::Align::VCenter);
+                const std::int32_t labelW = label->getTextSize().width + 24;
+                label->setCoord(tx, ty, labelW, 40);
+                label->setTextAlign(MyGUI::Align::Center);
+                if (selected)
+                    addRect(mPanel, tx + 8, ty + 34, labelW - 16, 2, sAccentColour);
+                else
+                    addPointerTarget(mPanel, tx, ty, labelW, 40, nullptr, [this, tab] {
+                        selectTab(tab);
+                        drawPanel();
+                    });
+                tx += labelW + 6;
+            }
+            addGlyph(mPanel, tx + 4, ty + 9, 22, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+            addPointerTarget(
+                mPanel, tx, ty + 4, 30, 32, nullptr, [] { pressButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER); });
+            contentTop = ty + 56;
+        }
+        addRect(mPanel, x + 24, contentTop - 8, w - 48, 1, sAccentColour, 0.2f);
+
+        // The saves on the left.
+        constexpr std::int32_t entryH = 52;
+        const std::int32_t listX = x + 16;
+        const std::int32_t listW = static_cast<std::int32_t>(static_cast<float>(w) * 0.5f) - 16;
+        const std::int32_t listBottom = y + h - 56;
+        const auto count = static_cast<std::int32_t>(panelEntryCount());
+        const std::vector<ControllerList::Row> rows(
+            static_cast<std::size_t>(count), ControllerList::Row{ entryH, true });
+        const auto drawRow = [&](std::size_t row, std::int32_t ry, bool focused) {
+            const auto i = static_cast<std::int32_t>(row);
+            if (focused)
+            {
+                addRect(mPanel, listX, ry, listW, entryH - 2, sAccentColour, 0.16f);
+                addRect(mPanel, listX, ry, 3, entryH - 2, sAccentColour);
+            }
+            std::string name;
+            std::string subtitle;
+            if (mTab == Tab::Cloud)
+                std::tie(name, subtitle) = mCloud->entry(row);
+            else if (mSaving && i == 0)
+            {
+                name = "#{Interface:SavesNewSave}";
+                subtitle = escaped(mNewSaveName);
+            }
+            else
+            {
+                const auto slot = static_cast<std::size_t>(i - (mSaving ? 1 : 0));
+                name = escaped(mSaveList->getItemNameAt(slot).asUTF8());
+                std::size_t index = 0;
+                for (auto it = mCurrentCharacter->begin(); it != mCurrentCharacter->end(); ++it, ++index)
+                    if (index == slot)
+                        subtitle = localised(std::format("#{{sCell={}}}", it->mProfile.mPlayerCellName)) + ",  "
+                            + Misc::fileTimeToString(it->mTimeStamp, "%Y.%m.%d %H:%M");
+            }
+            addText(
+                mPanel, listX + 14, ry + 3, listW - 28, 26, name, sFontNormal, focused ? sActiveColour : sBrightColour);
+            addText(mPanel, listX + 14, ry + 27, listW - 28, 20, subtitle, sFontSmall, sDimColour);
+        };
+        // Pointing at a save shows its details. Clicking it saves over it or loads it, as A does. The panel draws
+        // again first, so that A acts on the save that was clicked.
+        if (!mList.draw(
+                mPanel, listX, contentTop, listW, listBottom - contentTop, rows, drawRow, [this] { drawPanel(); },
+                [this] {
+                    drawPanel();
+                    pressButton(SDL_GAMEPAD_BUTTON_SOUTH);
+                }))
+        {
+            // With no saves of this game's own to load, the message points at OpenMW's tab, when there is one.
+            const std::vector<Tab> shown = tabs();
+            const bool pointAtOpenMW
+                = !mSaving && mTab == Tab::Own && std::find(shown.begin(), shown.end(), Tab::OpenMW) != shown.end();
+            const std::string message = mTab == Tab::Cloud ? mCloud->emptyMessage()
+                : pointAtOpenMW                            ? "#{Interface:SavesNoneSeeOpenMW}"
+                                                           : "#{Interface:SavesNone}";
+            std::int32_t ty = contentTop;
+            for (const std::string& line : wrapText(mPanel, localised(message), listW - 24, sFontNormal, 4))
+            {
+                addText(mPanel, listX + 12, ty, listW - 24, 30, escaped(line), sFontNormal, sDimColour);
+                ty += 26;
+            }
+        }
+
+        // The highlighted save's screenshot and details on the right.
+        const std::int32_t dx = x + static_cast<std::int32_t>(static_cast<float>(w) * 0.5f) + 16;
+        const std::int32_t dw = x + w - 24 - dx;
+        if (mTab == Tab::Cloud)
+            mCloud->drawDetails(mPanel, dx, contentTop, dw, listBottom);
+        else if (mCurrentSlot != nullptr)
+        {
+            const std::int32_t shotH = dw * 9 / 16;
+            addRect(mPanel, dx, contentTop, dw, shotH, MyGUI::Colour::Black);
+            if (mScreenshotTexture != nullptr)
+            {
+                auto* shot = mPanel->createWidget<MyGUI::ImageBox>(
+                    "ImageBox", MyGUI::IntCoord(dx, contentTop, dw, shotH), MyGUI::Align::Default);
+                shot->setRenderItemTexture(mScreenshotTexture.get());
+                // The widget is Y-down, the screenshot is Y-up, so this UV is inverted
+                shot->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
+                shot->setNeedMouseFocus(false);
+            }
+            std::int32_t ty = contentTop + shotH + 14;
+            addText(mPanel, dx, ty, dw, 30, escaped(mCellName->getCaption().asUTF8()), sFontLarge, sBrightColour);
+            ty += 34;
+            std::istringstream info(mInfoText->getCaption().asUTF8());
+            for (std::string line; std::getline(info, line);)
+            {
+                if (line.empty() || ty + 26 > listBottom)
+                    continue;
+                addText(mPanel, dx, ty, dw, 26, escaped(line), sFontNormal, sTextColour);
+                ty += 26;
+            }
+        }
+        else if (mSaving)
+        {
+            std::int32_t ty = contentTop;
+            const bool ownFolder = mFolder == MWBase::StateManager::SaveFolder::Own;
+            for (const std::string& line : wrapText(mPanel,
+                     localised(ownFolder ? "#{Interface:SavesNewSaveText}" : "#{Interface:SavesNewSaveTextOpenMW}"), dw,
+                     sFontNormal, 6))
+            {
+                addText(mPanel, dx, ty, dw, 26, escaped(line), sFontNormal, sTextColour);
+                ty += 26;
+            }
+        }
+
+        // The button hints along the bottom.
+        std::int32_t hx = x + 24;
+        const std::int32_t hintY = y + h - 44;
+        const auto hint = [&](SDL_GamepadButton button, const std::string& label) {
+            addGlyph(mPanel, hx, hintY + 4, 22, button);
+            MyGUI::TextBox* text = addText(mPanel, hx + 30, hintY, 220, 30, label, sFontNormal, sBrightColour);
+            const std::int32_t hintW = 30 + text->getTextSize().width;
+            // Clicking a hint presses its button.
+            addPointerTarget(mPanel, hx, hintY, hintW, 30, nullptr, [button] { pressButton(button); });
+            hx += hintW + 22;
+        };
+        if (mTab == Tab::Cloud)
+        {
+            for (const auto& [button, label] : mCloud->hints())
+                hint(button, label);
+            return;
+        }
+        if (count > 0)
+            hint(SDL_GAMEPAD_BUTTON_SOUTH, mSaving ? "#{Interface:SavesSave}" : "#{Interface:SavesLoad}");
+        // OpenMW's saves can't be deleted from here, since they may be the only copy of a game played there.
+        if (!mSaving && mCurrentSlot != nullptr && mFolder == MWBase::StateManager::SaveFolder::Own)
+            hint(SDL_GAMEPAD_BUTTON_WEST, "#{Interface:SavesDelete}");
     }
 
     void SaveGameDialog::onSlotActivated(MyGUI::ListBox* sender, std::size_t pos)
@@ -93,6 +456,9 @@ namespace MWGui
     {
         MWBase::Environment::get().getStateManager()->deleteGame(mCurrentCharacter, mCurrentSlot);
         mSaveList->removeItemAt(mSaveList->getIndexSelected());
+        const std::int32_t focus = mList.getFocus();
+        if (focus > 0 && static_cast<std::size_t>(focus) >= mSaveList->getItemCount())
+            mList.setFocus(focus - 1);
         onSlotSelected(mSaveList, mSaveList->getIndexSelected());
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mSaveList);
 
@@ -110,6 +476,7 @@ namespace MWGui
             else
                 mCharacterSelection->setIndexSelected(MyGUI::ITEM_NONE);
         }
+        drawPanel();
     }
 
     void SaveGameDialog::onDeleteSlotCancel()
@@ -135,6 +502,8 @@ namespace MWGui
     void SaveGameDialog::onClose()
     {
         mSaveList->setIndexSelected(MyGUI::ITEM_NONE);
+        if (mPanel != nullptr)
+            mPanel->setVisible(false);
 
         WindowModal::onClose();
     }
@@ -157,6 +526,7 @@ namespace MWGui
                 timeManager.getTimeStamp().getDay(), currentDate.mDay, month, timeOfDay);
 
             mSaveNameEdit->setCaptionWithReplacing(autoFilename);
+            mNewSaveName = mSaveNameEdit->getCaption().asUTF8();
         }
         if (mSaving)
             MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mSaveNameEdit);
@@ -165,13 +535,6 @@ namespace MWGui
 
         center();
 
-        mCharacterSelection->setCaption({});
-        mCharacterSelection->removeAllItems();
-        mCurrentCharacter = nullptr;
-        mCurrentSlot = nullptr;
-        mSaveList->removeAllItems();
-        onSlotSelected(mSaveList, MyGUI::ITEM_NONE);
-
         if (Settings::gui().mControllerMenus)
         {
             mOkButtonFocus = true;
@@ -179,17 +542,39 @@ namespace MWGui
             mCancelButton->setStateSelected(false);
         }
 
+        // OpenMW may have changed its saves while this game ran. The screen always opens on this game's own saves, even
+        // when there are none, so the Cloud tab doesn't look like the usual way to keep a game.
+        MWBase::Environment::get().getStateManager()->rescanSaveFolder(MWBase::StateManager::SaveFolder::OpenMW);
+        mTab = Tab::Own;
+        mFolder = MWBase::StateManager::SaveFolder::Own;
+
+        fillCharacters();
+        showPanel();
+    }
+
+    void SaveGameDialog::fillCharacters()
+    {
+        mCharacterSelection->setCaption({});
+        mCharacterSelection->removeAllItems();
+        mCurrentCharacter = nullptr;
+        mCurrentSlot = nullptr;
+        mSaveList->removeAllItems();
+        onSlotSelected(mSaveList, MyGUI::ITEM_NONE);
+
         MWBase::StateManager* mgr = MWBase::Environment::get().getStateManager();
-        if (mgr->characterBegin() == mgr->characterEnd())
+        if (mgr->characterBegin(mFolder) == mgr->characterEnd(mFolder))
             return;
 
-        mCurrentCharacter = mgr->getCurrentCharacter();
+        // Saving writes to the current character, or in OpenMW's folder, to the character of the same name.
+        // Loading starts on the current character, or the last one played.
+        const bool ownFolder = mFolder == MWBase::StateManager::SaveFolder::Own;
+        mCurrentCharacter = mSaving ? mgr->getSaveCharacter(mFolder) : ownFolder ? mgr->getCurrentCharacter() : nullptr;
 
         const std::string& directory = Settings::saves().mCharacter;
 
         std::size_t selectedIndex = MyGUI::ITEM_NONE;
 
-        for (auto it = mgr->characterBegin(); it != mgr->characterEnd(); ++it)
+        for (auto it = mgr->characterBegin(mFolder); it != mgr->characterEnd(mFolder); ++it)
         {
             if (it->begin() != it->end())
             {
@@ -221,7 +606,7 @@ namespace MWGui
                 mCharacterSelection->addItem(playerDesc, &*it);
 
                 if (mCurrentCharacter == &*it
-                    || (!mCurrentCharacter && !mSaving
+                    || (!mCurrentCharacter && !mSaving && ownFolder
                         && Misc::StringUtils::ciEqual(directory, Files::pathToUnicodeString(it->getPath().filename()))))
                 {
                     mCurrentCharacter = &*it;
@@ -289,7 +674,9 @@ namespace MWGui
             if (mCurrentSlot != nullptr && !reallySure)
             {
                 ConfirmationDialog* dialog = MWBase::Environment::get().getWindowManager()->getConfirmationDialog();
-                dialog->askForConfirmation("#{OMWEngine:OverwriteGameConfirmation}");
+                dialog->askForConfirmation(mFolder == MWBase::StateManager::SaveFolder::Own
+                        ? "#{OMWEngine:OverwriteGameConfirmation}"
+                        : "#{Interface:SavesOverwriteOpenMW}");
                 dialog->eventOkClicked.clear();
                 dialog->eventOkClicked += MyGUI::newDelegate(this, &SaveGameDialog::onConfirmationGiven);
                 dialog->eventCancelClicked.clear();
@@ -324,7 +711,7 @@ namespace MWGui
 
         if (mSaving)
         {
-            MWBase::Environment::get().getStateManager()->saveGame(mSaveNameEdit->getCaption(), mCurrentSlot);
+            MWBase::Environment::get().getStateManager()->saveGame(mSaveNameEdit->getCaption(), mCurrentSlot, mFolder);
         }
         else
         {
@@ -495,6 +882,53 @@ namespace MWGui
 
     bool SaveGameDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+        {
+            MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+            // While a cloud request runs, the screen waits for it.
+            if (mTab == Tab::Cloud && mCloud->busy())
+                return true;
+            switch (arg.button)
+            {
+                case SDL_GAMEPAD_BUTTON_SOUTH:
+                    if (panelEntryCount() > 0)
+                    {
+                        winMgr->playSound(ESM::RefId::stringRefId("Menu Click"));
+                        if (mTab == Tab::Cloud)
+                        {
+                            mCloud->activate();
+                            drawPanel();
+                        }
+                        else
+                            accept();
+                    }
+                    break;
+                case SDL_GAMEPAD_BUTTON_WEST:
+                    if (!mSaving && mCurrentSlot != nullptr && mTab == Tab::Own)
+                        confirmDeleteSave();
+                    break;
+                case SDL_GAMEPAD_BUTTON_NORTH:
+                    if (mTab == Tab::Cloud)
+                    {
+                        winMgr->playSound(ESM::RefId::stringRefId("Menu Click"));
+                        mCloud->changePhrase();
+                    }
+                    break;
+                case SDL_GAMEPAD_BUTTON_EAST:
+                    onCancelButtonClicked(mCancelButton);
+                    break;
+                case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:
+                case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER:
+                    changeTab(arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER ? 1 : -1);
+                    drawPanel();
+                    break;
+                default:
+                    // The d-pad is read every frame in onFrame, so it can repeat while held.
+                    break;
+            }
+            return true;
+        }
+
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
         {
             if (mOkButtonFocus)

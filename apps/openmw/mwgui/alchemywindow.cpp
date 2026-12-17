@@ -30,6 +30,8 @@
 #include <components/settings/values.hpp>
 #include <components/widgets/comboboxitems.hpp>
 
+#include "alchemypanel.hpp"
+#include "controllerscreen.hpp"
 #include "inventoryitemmodel.hpp"
 #include "itemview.hpp"
 #include "itemwidget.hpp"
@@ -106,7 +108,12 @@ namespace MWGui
         }
 
         center();
+
+        if (Settings::gui().mControllerMenus)
+            mPanel = std::make_unique<AlchemyPanel>(*this);
     }
+
+    AlchemyWindow::~AlchemyWindow() = default;
 
     void AlchemyWindow::onAccept(MyGUI::EditBox* sender)
     {
@@ -301,6 +308,24 @@ namespace MWGui
 
         if (Settings::gui().mControllerMenus)
             mItemView->setActiveControllerWindow(true);
+
+        if (mPanel != nullptr)
+        {
+            hideForPanel();
+            mPanel->show();
+        }
+    }
+
+    void AlchemyWindow::onClose()
+    {
+        if (mPanel != nullptr)
+            mPanel->hide();
+    }
+
+    void AlchemyWindow::onFrame(float duration)
+    {
+        if (mPanel != nullptr)
+            mPanel->onFrame(duration);
     }
 
     void AlchemyWindow::onIngredientSelected(MyGUI::Widget* sender)
@@ -572,6 +597,9 @@ namespace MWGui
 
     bool AlchemyWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     {
+        if (mPanel != nullptr)
+            return mPanel->onControllerButtonEvent(arg);
+
         MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getKeyFocusWidget();
         bool isFilterListOpen
             = focus != nullptr && focus->getParent() != nullptr && focus->getParent()->getParent() == mFilterValue;

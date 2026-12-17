@@ -41,6 +41,7 @@ namespace MWInput
     class MouseManager;
     class SensorManager;
     class GyroManager;
+    class TouchManager;
 
     /**
      * @brief Class that provides a high-level API for game input
@@ -51,7 +52,7 @@ namespace MWInput
         InputManager(MWRender::Renderer& renderer, std::unique_ptr<SDLUtil::InputWrapper> inputWrapper,
             const std::filesystem::path& userFile, bool userFileExists,
             const std::filesystem::path& userControllerBindingsFile,
-            const std::filesystem::path& controllerBindingsFile);
+            const std::filesystem::path& controllerBindingsFile, const std::filesystem::path& touchTutorialFile);
 
         ~InputManager() final;
 
@@ -83,6 +84,7 @@ namespace MWInput
 
         float getActionValue(std::int32_t action) const override;
         bool isControllerButtonPressed(SDL_GamepadButton button) const override;
+        void pressControllerMenuButton(SDL_GamepadButton button) override;
         float getControllerAxisValue(SDL_GamepadAxis axis) const override;
         float getMouseMoveX() const override;
         float getMouseMoveY() const override;
@@ -97,6 +99,7 @@ namespace MWInput
 
         void setJoystickLastUsed(bool enabled) override;
         bool joystickLastUsed() override;
+        bool isMousePointerShown() const override { return mMousePointerShown; }
         std::string getControllerButtonIcon(std::int32_t button) override;
         std::string getControllerAxisIcon(std::int32_t axis) override;
 
@@ -113,6 +116,7 @@ namespace MWInput
 
     private:
         bool mControlsDisabled;
+        bool mMousePointerShown = false;
 
         void saveBindings() override;
 
@@ -125,5 +129,9 @@ namespace MWInput
         std::unique_ptr<ControllerManager> mControllerManager;
         std::unique_ptr<SensorManager> mSensorManager;
         std::unique_ptr<GyroManager> mGyroManager;
+        std::unique_ptr<TouchManager> mTouchManager;
+
+        /// Gives the fingers to the touch manager while the setting is on.
+        void updateTouchControls();
     };
 }
